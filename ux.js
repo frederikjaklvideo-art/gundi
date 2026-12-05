@@ -32,6 +32,7 @@ const TIPS = {
   orte: 'Drehorte mit allen Infos. ★ = Stammort, beim Planen schnell auswählbar.',
   refs: 'Gute Bilder als Vorlage, mit Schlagworten wiederfinden.',
   gear: 'Dein Equipment. Lampen mit Lux-Wert erscheinen im Setplan.',
+  musik: 'Sounds und Tracks mit Link, Stimmung und Lizenz – für den Schnitt griffbereit.',
 };
 const infoBtn = k => TIPS[k] ? `<button class="info-btn" data-fx="tip" data-k="${k}" aria-label="Was ist das?">i</button>` : '';
 

@@ -129,7 +129,7 @@ UI.lastTab = UI.lastTab || {};
 function parseRoute() {
   const p = (location.hash || '#start').slice(1).split('/');
   if (p[0] === 'p' && p[1]) return { name: 'project', id: p[1], tab: p[2] || 'ueberblick' };
-  if (p[0] === 'lib') return { name: 'lib', sub: ['ideen', 'kontakte', 'orte', 'refs', 'gear'].includes(p[1]) ? p[1] : 'ideen' };
+  if (p[0] === 'lib') return { name: 'lib', sub: ['ideen', 'kontakte', 'orte', 'refs', 'musik', 'gear'].includes(p[1]) ? p[1] : 'ideen' };
   if (p[0] === 'einladung' && p[1]) return { name: 'invite', id: p[1] };
   if (p[0] === 'refs') return { name: 'lib', sub: 'refs' };
   if (p[0] === 'gear') return { name: 'lib', sub: 'gear' };
@@ -422,6 +422,7 @@ function tabOverview(p) {
   const b = (f, ph = '') => `data-bind="projects|${p.id}|${f}" placeholder="${h(ph)}"`;
   return `${steps.length ? `<div class="card next-up"><div class="eyebrow">Als Nächstes</div><div class="agenda">${steps.slice(0, 3).map(x => `<a href="${x.href}"><div class="d"><b>→</b></div><div class="w"><b>${h(x.t)}</b><span class="faint">${h(x.why)}</span></div><span class="faint">›</span></a>`).join('')}</div></div>` : `<div class="card flat next-up"><b>Alles vorbereitet.</b> <span class="muted">Am Drehtag: Dreh-Knopf.</span></div>`}
     <div class="road">${road}</div>
+    ${timeCard(p, false)}
     <details class="more card" style="margin-top:18px"><summary>Projekt-Details: Name, Kunde, Idee, Links</summary><div class="stack" style="margin-top:14px">
       <div class="grid2"><div class="stack">
         ${fld('Name', `<input class="inp" ${b('name')} value="${h(p.name)}" data-rerender="nav">`)}
@@ -902,9 +903,9 @@ function tabLocation(p) {
 // ======================================================================
 // REFERENZEN
 // ======================================================================
-const LIB = [['ideen', 'Ideen'], ['kontakte', 'Kontakte'], ['orte', 'Locations'], ['refs', 'Referenzen'], ['gear', 'Equipment']];
+const LIB = [['ideen', 'Ideen'], ['kontakte', 'Kontakte'], ['orte', 'Locations'], ['refs', 'Referenzen'], ['musik', 'Musik'], ['gear', 'Equipment']];
 function viewLib(sub) {
-  const body = { ideen: viewIdeas, kontakte: viewContacts, orte: viewLocations, refs: viewRefs, gear: viewGear }[sub] || viewIdeas;
+  const body = { ideen: viewIdeas, kontakte: viewContacts, orte: viewLocations, refs: viewRefs, musik: viewMusic, gear: viewGear }[sub] || viewIdeas;
   return `<div class="page-head"><div><div class="eyebrow">Für alle Projekte</div><h1>Bibliothek</h1></div>${infoBtn(sub)}</div>
     <div class="chips" style="margin:-8px 0 20px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${LIB.map(([k, l]) => `<a class="chip ${sub === k ? 'on' : ''}" href="#lib/${k}" style="text-decoration:none">${l}</a>`).join('')}</div>` + body();
 }
@@ -978,6 +979,7 @@ function gearSheet(id) {
 function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
+    <div class="card stack"><h2>Deine Angaben für Links</h2><p class="faint">Stehen in Einladungen und beim Feedback-Knopf für Kunden.</p><div class="form-grid">${fld('Name / Firma', `<input class="inp" data-ls="gundi.owner" value="${h(localStorageGet('gundi.owner') || '')}" placeholder="Frederik Till">`)}${fld('Telefon (für WhatsApp-Feedback)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(localStorageGet('gundi.ownerPhone') || '')}" inputmode="tel" placeholder="0179 …">`)}</div></div>
     <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}</p></div>
     <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der Gundi-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
@@ -1062,7 +1064,7 @@ async function onClick(e) {
     case 'del-project': {
       const p = project(id);
       if (!(await confirmSheet(`„${p.name}“ mit allen Shots, Drehtagen, Packliste, Takes und Moodboard löschen? Das lässt sich nicht rückgängig machen.`))) break;
-      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks', 'posts']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
+      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks', 'posts', 'time']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
       Store.del('setplans', id, { silent: true }); Store.del('projects', id, { silent: true });
       go('#projekte'); toast('Projekt gelöscht'); break;
     }
@@ -1198,7 +1200,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.6';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

@@ -45,7 +45,7 @@ function tabChecks(p) {
     <p class="faint" style="margin-top:14px">Die Punkte für danach stehen unter „Danach → Sicherung & Bilanz“.</p>`;
 }
 function tabBackup(p) {
-  return `<div class="sec-head"><h2>Sicherung & Bilanz</h2></div><div class="grid2"><div class="stack">${backupBlock(p)}</div><div class="stack">${checkColumn(p, 'nach', 'Nach dem Dreh')}${balanceBlock(p)}</div></div>`;
+  return `<div class="sec-head"><h2>Sicherung & Bilanz</h2></div><div class="grid2"><div class="stack">${backupBlock(p)}${checkColumn(p, 'nach', 'Nach dem Dreh')}</div><div class="stack">${timeCard(p, true)}${balanceBlock(p)}</div></div>`;
 }
 
 // ---------- Sicherungs-Log: Karte erst formatieren, wenn zweimal gesichert ----------
@@ -200,7 +200,7 @@ async function releaseImage(lines, sig, sig2, name) {
 async function showRelease(personId) {
   const x = Store.get('people', personId); if (!x || !x.releaseDoc) return;
   const s = openSheet(`Einverständnis ${x.name}`, `<img data-blob="${x.releaseDoc.blob}" alt="Unterschriebenes Einverständnis" style="width:100%;border:1px solid var(--line);border-radius:8px"><p class="faint" style="margin:0">Unterschrieben am ${new Date(x.releaseDoc.signedAt).toLocaleString('de-DE')} · ${h(x.releaseDoc.version)}</p>`,
-    `<button class="btn danger left" id="rl-revoke">Widerrufen / löschen</button><button class="btn" id="rl-dl">Als Bild speichern</button><button class="btn primary" data-close>Schließen</button>`);
+    `<button class="btn danger left" id="rl-revoke">Widerrufen / löschen</button><button class="btn" id="rl-dl">Als Bild</button><button class="btn" data-fx="release-pdf" data-id="${x.id}">Als PDF</button><button class="btn primary" data-close>Schließen</button>`);
   hydrate(s);
   s.querySelector('#rl-dl').onclick = async () => { const b = await Store.getBlob(x.releaseDoc.blob); if (b) download(`Einverstaendnis_${(x.name || 'Person').replace(/\s+/g, '_')}.png`, b); };
   s.querySelector('#rl-revoke').onclick = async () => { closeSheet(); if (await confirmSheet(`Einverständnis von ${x.name} löschen? Der Status springt auf „offen“.`)) { const b = x.releaseDoc.blob; x.releaseDoc = null; x.release = 'offen'; Store.put('people', x); Store.delBlob(b); } };

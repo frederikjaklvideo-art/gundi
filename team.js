@@ -203,6 +203,8 @@ function buildInvite(pid, personId, withPhones) {
     tasks: tasksOf(pid).filter(t => t.who === personId).map(t => ({ text: t.text, due: t.due || '', done: !!t.done })),
     links: (p.links || []).filter(l => l.share && /^https?:\/\//.test(l.url || '')).map(l => ({ label: l.label || 'Link', url: l.url })),
     loc: p.loc ? { contact: p.loc.contact || '', parking: p.loc.parking || '', guest: p.loc.guest || '' } : null,
+    fromPhone: localStorageGet('gundi.ownerPhone') || '',
+    client_view: me && me.role === 'Kunde' ? clientExtras(pid) : null,
   };
 }
 async function inviteSheet(personId) {
@@ -272,9 +274,10 @@ function viewInvite(id) {
   const d0 = days[0] || {}, n0 = d0.date ? daysUntil(d0.date) : null;
   const after = n0 != null && n0 < 0;
   return `<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from ? 'Einladung von ' + h(d.from) : 'Einladung'}</div>
-      <h1>${after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
+      <h1>${me.role === 'Kunde' ? `Hallo ${h(first)}!` : after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
       ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum Dreh` : n0 === 1 ? '<b>Morgen</b> ist Dreh' : n0 === 0 ? '<b>Heute</b> ist Dreh' : 'Der Dreh ist vorbei – deine Bilder findest du unten'}</div>` : ''}</div>
     ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>${after ? 'Deine Bilder & Videos' : 'Ordner & Links'}</h2>${d.links.map(l => `<a class="btn ${after ? 'primary' : ''}" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
+    ${clientSections(d)}
     ${(d.tasks || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>Deine Aufgaben</h2>${d.tasks.map(t => `<div class="row" style="gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${t.done ? '✓' : '○'}</span><span style="flex:1">${h(t.text)}</span>${t.due ? `<span class="pill">${fmtDate(t.due, false)}</span>` : ''}</div>`).join('')}</div>` : ''}
     ${days.map(dayHtml).join('') || '<div class="empty"><h3>Termin folgt</h3></div>'}
     ${(d.team || []).length ? `<div class="card stack"><h2>Wer ist dabei</h2><div class="ppl">${d.team.map(x => `<div class="person"><div><b>${h(x.name)}</b><div class="faint">${h(x.task || x.role || '')}</div></div>${telLink(x.phone)}</div>`).join('')}</div></div>` : ''}
@@ -380,3 +383,5 @@ document.addEventListener('click', async e => {
   const url = `${location.origin}${location.pathname}#teil=${await packData(inv.data)}`;
   try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch (err) { openSheet('Link', `<textarea class="inp" readonly style="min-height:140px">${h(url)}</textarea>`); }
 }, true);
+
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ls; if (k) { localStorageSet(k, e.target.value.trim()); toast('Gespeichert'); } }, true);
