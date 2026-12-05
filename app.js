@@ -898,7 +898,7 @@ function viewMore() {
     <div class="card stack"><h2>Daten sichern</h2><p class="muted" style="margin:0">Alles (auch Bilder) als eine Datei speichern oder eine Sicherung zurückholen – z.B. um Daten vom Mac aufs Handy zu bringen.</p>
       <div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><button class="btn" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
     ${installCard() || '<div class="card flat"><h3>Gundi läuft als App</h3><p class="muted" style="margin:6px 0 0">Neue Versionen lädt die App von selbst, sobald Internet da ist.</p></div>'}
-    <p class="faint">Gundi · Version 0.1 · ${Store.persistent ? 'Daten auf diesem Gerät gespeichert' : 'Achtung: Speicher nicht verfügbar – Daten gehen beim Schließen verloren'}</p></div>`;
+    <div class="row"><span class="faint">Gundi · Version ${APP_VERSION}</span><button class="btn small" data-act="update-now">Nach Update suchen</button></div><p class="faint">${Store.persistent ? 'Daten auf diesem Gerät gespeichert' : 'Achtung: Speicher nicht verfügbar – Daten gehen beim Schließen verloren'}</p></div>`;
 }
 function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -1082,6 +1082,7 @@ async function onClick(e) {
       break;
     }
     case 'restore': $('#file-backup').click(); break;
+    case 'update-now': checkUpdateNow(b); break;
   }
 }
 function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -1100,6 +1101,36 @@ function onSubmit(e) {
 // ======================================================================
 // Start
 // ======================================================================
+// ======================================================================
+// Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
+// ======================================================================
+const APP_VERSION = '2.1';
+let swReg = null;
+function setupUpdates() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    swReg = reg;
+    const check = () => reg.update().catch(() => { });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    window.addEventListener('focus', check);
+    setInterval(check, 20 * 60 * 1000);
+  }).catch(() => { });
+  let hadController = !!navigator.serviceWorker.controller, reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; } // erste Installation: nichts tun
+    if (reloading) return;
+    const busy = $('#sheet-root').innerHTML || (document.activeElement && document.activeElement.matches('input, textarea, select'));
+    if (busy) { toast('Neue Version geladen – beim nächsten Öffnen aktiv'); return; }
+    reloading = true; location.reload();
+  });
+}
+async function checkUpdateNow(btn) {
+  if (!swReg) { location.reload(); return; }
+  btn.disabled = true; btn.textContent = 'Suche …';
+  try { await swReg.update(); } catch (e) { }
+  setTimeout(() => location.reload(), 800);
+}
+
 async function boot() {
   if (new URLSearchParams(location.search).get('frame') === 'phone') document.documentElement.classList.add('fake-notch');
   applyTheme();
@@ -1125,6 +1156,6 @@ async function boot() {
   });
   render();
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => { const el = $('#storage-info'); if (el) el.textContent = `Belegt: ${num(s.usage / 1e6, 1)} MB`; }).catch(() => { });
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  setupUpdates();
 }
 boot();

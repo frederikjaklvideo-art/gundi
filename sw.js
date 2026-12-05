@@ -1,6 +1,6 @@
 /* Gundi – Offline-Fähigkeit. Erst Netz, bei Funkloch aus dem Speicher. */
-const CACHE = 'gundi-v10';
-const SHELL = ['./', './index.html', './app.css?v=10', './store.js?v=10', './app.js?v=10', './features.js?v=10', './viewfinder.js?v=10', './vorschau.html', './manifest.webmanifest',
+const CACHE = 'gundi-v11';
+const SHELL = ['./', './index.html', './app.css?v=11', './store.js?v=11', './app.js?v=11', './features.js?v=11', './viewfinder.js?v=11', './vorschau.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png',
   './setplan/index.html', './setplan/style.css', './setplan/model.js', './setplan/light.js', './setplan/render.js', './setplan/ui.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -10,7 +10,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  e.respondWith(fetch(req).then(res => {
+  const same = new URL(req.url).origin === location.origin;
+  // Eigene Dateien immer beim Server nachfragen (umgeht den Browser-Zwischenspeicher), offline aus dem Speicher
+  e.respondWith(fetch(req, same ? { cache: 'no-cache' } : {}).then(res => {
     if (res.ok && (new URL(req.url).origin === location.origin || req.url.includes('fonts.g'))) {
       const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy));
     }
