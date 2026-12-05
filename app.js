@@ -545,7 +545,7 @@ function dayView(p, d) {
     </div>
     ${missingRelease.length ? `<div class="alert">⚠︎ Einverständnis fehlt noch: ${missingRelease.map(x => h(x.name)).join(', ')}</div>` : ''}
     <div class="dispo-grid">
-      <section><h3>Ort</h3>${d.place ? `<b>${h(d.place)}</b>` : ''}${d.address ? `<div class="muted">${h(d.address)}</div><a class="btn small" href="${mapsUrl(d.address)}" target="_blank" rel="noopener">Route in Google Maps ↗</a>` : '<div class="faint">Noch keine Adresse – unter „Bearbeiten“ eintragen.</div>'}</section>
+      <section><h3>Ort</h3>${d.place ? `<b>${h(d.place)}</b>` : ''}${d.address ? `<div class="muted">${h(d.address)}</div><a class="btn small" href="${mapsUrl(d.address)}" target="_blank" rel="noopener">Route in Google Maps ↗</a>` : '<div class="faint">Noch keine Adresse – unter „Bearbeiten“ eintragen.</div>'}${(p.loc || {}).parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(p.loc.parking)}</div>` : ''}${(p.loc || {}).contact ? `<div><b>Vor Ort:</b> ${phoneLinks(p.loc.contact)}</div>` : ''}${(p.loc || {}).guest ? `<div class="faint" style="margin-top:4px">${h(p.loc.guest)}</div>` : ''}</section>
       <section><h3>Wetter & Licht</h3>${w ? `<div class="wx"><b>${WMO(w.code)}</b><span class="mono">${num(w.tmin)}–${num(w.tmax)} °C</span></div>
         <div class="muted">Regen ${w.rain ?? '–'} % · Wind bis ${num(w.wind)} km/h</div>
         <div class="sun"><span>☀︎ Aufgang <b class="mono">${hhmm(w.sunrise)}</b></span><span>Untergang <b class="mono">${hhmm(w.sunset)}</b></span></div>
@@ -604,6 +604,10 @@ function dispoText(d) {
   let t = `🎬 ${p.name}\n📅 ${fmtDate(d.date)}${d.call ? `\n⏰ Treffpunkt ${d.call} Uhr` : ''}${d.wrap ? ` · Drehschluss ${d.wrap} Uhr` : ''}`;
   if (d.place || d.address) t += `\n📍 ${[d.place, d.address].filter(Boolean).join(', ')}`;
   if (d.address) t += `\n${mapsUrl(d.address)}`;
+  const L = p.loc || {};
+  if (L.parking) t += `\n🚗 ${L.parking}`;
+  if (L.contact) t += `\n📞 Vor Ort: ${L.contact}`;
+  if (L.guest) t += `\nℹ️ ${L.guest}`;
   const w = d.weather && d.weather.date === d.date ? d.weather : null;
   if (w) t += `\n🌤 ${WMO(w.code).replace(/\s\S+$/, '')}, ${num(w.tmin)}–${num(w.tmax)} °C, Regen ${w.rain ?? '–'} % · Sonnenuntergang ${hhmm(w.sunset)}`;
   const sch = (d.schedule || []).filter(r => r.t || r.title);
@@ -825,7 +829,8 @@ function tabLocation(p) {
       ${fld('Adresse', `<input class="inp" ${b('address')} value="${h(l.address)}" placeholder="Straße, Ort">`)}
       ${l.address ? `<div><a class="btn small" href="${mapsUrl(l.address)}" target="_blank" rel="noopener">In Google Maps öffnen ↗</a></div>` : ''}
       ${fld('Ansprechpartner vor Ort', `<input class="inp" ${b('contact')} value="${h(l.contact)}" placeholder="Name, Telefon">`)}
-      ${fld('Parken & Anfahrt', `<input class="inp" ${b('parking')} value="${h(l.parking)}">`)}
+      ${fld('Zugang & Parken', `<input class="inp" ${b('parking')} value="${h(l.parking)}">`)}
+      ${fld('Hinweise für Models & Helfer', `<input class="inp" ${b('guest')} value="${h(l.guest)}" placeholder="z.B. keine Heizung – warm anziehen">`)}
     </div>
     <div class="card stack"><h2>Technik vor Ort</h2>
       ${fld('Strom & Steckdosen', `<input class="inp" ${b('power')} value="${h(l.power)}" placeholder="z.B. 2 Steckdosen an der Fensterwand">`)}
@@ -1127,7 +1132,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

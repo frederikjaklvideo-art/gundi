@@ -91,7 +91,7 @@ function pickContactsSheet(pid) {
 // ======================================================================
 // Locations (projektübergreifend)
 // ======================================================================
-const LOC_FIELDS = [['address', 'Adresse', 'Straße Nr., PLZ Ort'], ['contact', 'Ansprechpartner', 'Name, Telefon'], ['parking', 'Parken & Anfahrt', ''], ['power', 'Strom & Steckdosen', ''], ['light', 'Licht & Sonne', 'Fenster nach Westen …'], ['notes', 'Maße & Notizen', 'Raum 5,00 × 4,00 m …']];
+const LOC_FIELDS = [['address', 'Adresse', 'Straße Nr., PLZ Ort'], ['contact', 'Ansprechpartner vor Ort', 'Name, Telefon'], ['parking', 'Zugang & Parken', ''], ['guest', 'Hinweise für Models & Helfer', 'z.B. keine Heizung – warm anziehen'], ['power', 'Strom & Steckdosen', ''], ['light', 'Licht & Sonne', 'Fenster nach Westen …'], ['notes', 'Maße & Notizen', 'Raum 5,00 × 4,00 m …']];
 function viewLocations() {
   const all = locationsAll();
   return `<div class="sec-head"><h2>Locations</h2><button class="btn primary" data-fx="loc-new">+ Location</button></div>
@@ -126,7 +126,7 @@ function locationSheet(id, fromProject) {
 function applyLocation(pid, lid) {
   const p = project(pid), l = Store.get('locations', lid); if (!p || !l) return;
   p.locId = l.id;
-  p.loc = { name: l.name, address: l.address || '', contact: l.contact || '', parking: l.parking || '', power: l.power || '', light: l.light || '', notes: l.notes || '' };
+  p.loc = { name: l.name, address: l.address || '', contact: l.contact || '', parking: l.parking || '', guest: l.guest || '', power: l.power || '', light: l.light || '', notes: l.notes || '' };
   Store.put('projects', p, { silent: true });
   daysOf(pid).forEach(d => { if (!d.address) { d.address = l.address || ''; d.place = d.place || l.name; Store.put('days', d, { silent: true }); } });
   Store.emit('projects'); toast(`Location „${l.name}“ übernommen`);
@@ -204,6 +204,7 @@ function buildInvite(pid, personId, withPhones) {
     team: crew.map(x => ({ name: x.name, role: x.role, task: x.task || '', phone: withPhones && x.role !== 'Model / Darsteller' ? x.phone || '' : '' })),
     tasks: tasksOf(pid).filter(t => t.who === personId).map(t => ({ text: t.text, due: t.due || '', done: !!t.done })),
     links: (p.links || []).filter(l => l.share && /^https?:\/\//.test(l.url || '')).map(l => ({ label: l.label || 'Link', url: l.url })),
+    loc: p.loc ? { contact: p.loc.contact || '', parking: p.loc.parking || '', guest: p.loc.guest || '' } : null,
   };
 }
 async function inviteSheet(personId) {
@@ -259,10 +260,11 @@ function viewInvite(id) {
       <div class="dispo-top"><div class="dispo-date"><div class="eyebrow">Drehtag</div><h2>${x.date ? fmtDate(x.date) : 'Datum folgt'}</h2>${n != null ? `<span class="pill ${n >= 0 && n <= 3 ? 'warm' : ''}">${untilText(n)}</span>` : ''}</div>
         <div class="dispo-times"><div><small>Treffpunkt</small><b>${h(x.call || '--:--')}</b></div><div><small>Ende ca.</small><b>${h(x.wrap || '--:--')}</b></div></div></div>
       <div class="dispo-grid">
-        <section><h3>Wo</h3>${x.place ? `<b>${h(x.place)}</b>` : ''}${x.address ? `<div class="muted">${h(x.address)}</div><a class="btn small" href="${mapsUrl(x.address)}" target="_blank" rel="noopener">Route ↗</a>` : '<div class="faint">Adresse folgt</div>'}</section>
+        <section><h3>Wo</h3>${x.place ? `<b>${h(x.place)}</b>` : ''}${x.address ? `<div class="muted">${h(x.address)}</div><a class="btn small" href="${mapsUrl(x.address)}" target="_blank" rel="noopener">Route ↗</a>` : '<div class="faint">Adresse folgt</div>'}${d.loc && d.loc.parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(d.loc.parking)}</div>` : ''}${d.loc && d.loc.contact ? `<div><b>Vor Ort:</b> ${phoneLinks(d.loc.contact)}</div>` : ''}</section>
         <section class="sos"><h3>Notfall</h3><div class="sos-nums"><a href="tel:112"><b>112</b> Rettung</a><a href="tel:110"><b>110</b> Polizei</a></div>${hp.name ? `<div><b>${h(hp.name)}</b>${hp.address ? `<div class="muted">${h(hp.address)}</div>` : ''}${hp.phone ? telLink(hp.phone) : ''}</div>` : ''}</section>
       </div>
       ${(x.schedule || []).length ? `<section><h3>Ablauf</h3><div class="timeline">${x.schedule.map(r => `<div><span class="mono">${h(r.t || '--:--')}</span><span>${h(r.title || '')}</span></div>`).join('')}</div></section>` : ''}
+      ${d.loc && d.loc.guest ? `<section><h3>Gut zu wissen</h3><p style="white-space:pre-wrap">${h(d.loc.guest)}</p></section>` : ''}
       ${x.notes ? `<section><h3>Info</h3><p style="white-space:pre-wrap">${h(x.notes)}</p></section>` : ''}
     </article>`;
   };
@@ -358,3 +360,8 @@ function stammortField() {
 document.addEventListener('change', e => {
   if (e.target.name === '_loc') { e.target.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.contains(e.target))); }
 }, true);
+
+// Telefonnummern in einem Freitext antippbar machen
+function phoneLinks(text) {
+  return h(text).replace(/(\+?\d[\d\s\/-]{6,}\d)/g, m => `<a href="tel:${m.replace(/[^\d+]/g, '')}" class="mono">${m}</a>`);
+}
