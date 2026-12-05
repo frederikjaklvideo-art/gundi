@@ -188,6 +188,7 @@ function render() {
     $('#view').innerHTML = `<div class="wrap narrow">${viewInstall()}</div>`; return;
   }
   if (location.hash.startsWith('#teil=')) { handleInvite(location.hash.slice(6)); return; }
+  if (localStorageGet('gundi.pendingTeil')) { handleInvite(localStorageGet('gundi.pendingTeil')); return; }
   if (location.hash.startsWith('#paket=')) {
     if (getMode() === 'team') { localStorageSet('gundi.pendingPaket', ''); handlePaket(location.hash.slice(7)); return; }
     if (getMode() === 'none') { localStorageSet('gundi.pendingPaket', location.hash.slice(7)); setTimeout(() => toast('Erst Code eingeben – das Paket wird danach übernommen'), 400); }
@@ -396,6 +397,8 @@ function nextSteps(p) {
   else if (d0 && !d0.address) L('Adresse in die Dispo', `#p/${p.id}/drehtag`, 'Für Route, Wetter und Krankenhaus');
   else if (d0 && !(d0.hospital || {}).name) L('Nächstes Krankenhaus eintragen', `#p/${p.id}/drehtag`, 'Ein Knopf in der Dispo');
   if (!ppl.length) L('Personen eintragen', `#p/${p.id}/personen`, 'Models, Crew, Kunde mit Telefon');
+  const noSb = ppl.filter(x => x.role === 'Model / Darsteller' && !hasSteckbrief(x));
+  if (noSb.length) L(`Steckbrief fehlt (${noSb.length})`, `#p/${p.id}/personen`, noSb.map(x => x.name).join(', ') + (noSb.some(x => !x.invited) ? ' – noch einladen' : ' – eingeladen'));
   const miss = ppl.filter(x => x.role === 'Model / Darsteller' && x.release === 'offen');
   if (miss.length) L(`Einverständnis fehlt (${miss.length})`, `#p/${p.id}/personen`, miss.map(x => x.name).join(', '));
   const nd = d0 && d0.date ? daysUntil(d0.date) : null;
@@ -759,8 +762,10 @@ function tabPeople(p) {
   if (!ppl.length) return html + `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Wähle Leute aus deinen Kontakten oder leg sie neu an – sie landen dann automatisch in den Kontakten.</p><div class="row"><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten wählen</button><button class="btn" data-act="person-new" data-pid="${p.id}">Neue Person</button></div></div>`;
   return html + foodCard(ppl) + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
     <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
-    <div class="row" style="gap:6px"><button class="btn small" data-fx="invite" data-id="${x.id}">Link senden</button>${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
+    <div class="row" style="gap:6px">${x.role === 'Model / Darsteller' ? steckbriefPill(x) : ''}<button class="btn small ${x.role === 'Model / Darsteller' && !hasSteckbrief(x) && !x.invited ? 'primary' : ''}" data-fx="invite" data-id="${x.id}">${x.invited ? 'Nochmal einladen' : 'Einladen'}</button>${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
 }
+const hasSteckbrief = x => !!(x.cid && (Store.get('contacts', x.cid) || {}).steckbrief);
+function steckbriefPill(x) { return hasSteckbrief(x) ? '<span class="pill ok">Steckbrief ✓</span>' : `<span class="pill ${x.invited ? 'warm' : 'bad'}">${x.invited ? 'eingeladen' : 'Steckbrief fehlt'}</span>`; }
 // Essen am Set: aus den Steckbriefen der Kontakte
 function foodCard(ppl) {
   const rows = ppl.map(x => { const c = x.cid ? Store.get('contacts', x.cid) || {} : {}; return { name: x.name, diet: x.diet || c.diet || '', allergies: x.allergies || c.allergies || '' }; });
@@ -773,7 +778,7 @@ function foodCard(ppl) {
 function personSheet(pid, id) {
   const x = id ? Store.get('people', id) : { name: '', role: 'Model / Darsteller', task: '', phone: '', email: '', emergency: '', release: 'offen', note: '' };
   const s = openSheet(id ? x.name : 'Neue Person', `
-    ${fld('Name', `<input class="inp" name="name" value="${h(x.name)}" placeholder="Vor- und Nachname">`)}
+    ${fld('Name', `<input class="inp" name="name" value="${h(x.name)}" placeholder="${id ? 'Vor- und Nachname' : 'Vorname reicht – den Rest füllt das Model selbst aus'}">`)}
     <div class="form-grid">${fld('Rolle', sel('role', x.role, ROLES))}${fld('Aufgabe', `<input class="inp" name="task" value="${h(x.task)}" placeholder="z.B. Kamera B, Styling, Hauptdarsteller">`)}</div>
     <div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="${h(x.phone)}" inputmode="tel" placeholder="+49 …">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="${h(x.email)}">`)}</div>
     <details class="more"><summary>Mehr Optionen</summary><div class="stack">
@@ -788,8 +793,10 @@ function personSheet(pid, id) {
     const save = d._save; delete d._save;
     Object.assign(x, d, { pid: x.pid || pid });
     if (!id && save) { const c = Store.put('contacts', { name: x.name, role: x.role, task: x.task, phone: x.phone, email: x.email, emergency: x.emergency, note: x.note, insta: '' }, { silent: true }); x.cid = c.id; }
+    const isNewModel = !id && x.role === 'Model / Darsteller';
     if (id && x.cid) { const c = Store.get('contacts', x.cid); if (c) { Object.assign(c, { name: x.name, phone: x.phone, email: x.email, emergency: x.emergency }); Store.put('contacts', c, { silent: true }); } }
     Store.put('people', x); closeSheet();
+    if (isNewModel) setTimeout(() => inviteSheet(x.id), 250);
   };
   const del = s.querySelector('#ps-del');
   if (del) del.onclick = async () => { closeSheet(); if (await confirmSheet(`${x.name} aus dem Projekt löschen?`)) Store.del('people', x.id); };
@@ -1229,7 +1236,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.3';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

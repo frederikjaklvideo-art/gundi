@@ -84,7 +84,7 @@ document.addEventListener('submit', async e => {
   const pend = localStorageGet('gundi.pendingPaket');
   if (pend && role !== 'model') { localStorageSet('gundi.pendingPaket', ''); closeSheet(); toast(`Freigeschaltet als ${ROLE_LABEL[role]}`); location.hash = '#paket=' + pend; return; }
   const inv = localStorageGet('gundi.pendingInvite');
-  if (inv && role === 'model' && Store.get('invites', inv)) { localStorageSet('gundi.pendingInvite', ''); closeSheet(); go(`#einladung/${inv}`); render(); toast('Freigeschaltet'); return; }
+  if (inv && role === 'model' && Store.get('invites', inv) && (getProfile() || {}).name) { localStorageSet('gundi.pendingInvite', ''); closeSheet(); go(`#einladung/${inv}`); render(); toast('Freigeschaltet'); return; }
   closeSheet(); go('#start'); render();
   toast(`Freigeschaltet als ${ROLE_LABEL[role]}`);
   if (!localStorageGet('gundi.tour.' + (role === 'model' ? 'gast' : 'team'))) setTimeout(() => showTour(role === 'model' ? 'gast' : 'team'), 500);

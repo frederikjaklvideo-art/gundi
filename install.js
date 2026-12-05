@@ -16,7 +16,11 @@ window.addEventListener('appinstalled', () => { installDone = true; installEvt =
 
 // Code aus dem Link merken (?c=M-XXXX-XXXX-XXXX)
 (function () {
-  const qc = new URLSearchParams(location.search).get('c');
+  const q = new URLSearchParams(location.search), qc = q.get('c'), qk = q.get('k');
+  try {
+    if (qk) localStorage.setItem('gundi.inviteKey', qk);
+    if (location.hash.startsWith('#teil=')) localStorage.setItem('gundi.pendingTeil', location.hash.slice(6));
+  } catch (e) { }
   if (!qc) return;
   try { localStorage.setItem('gundi.prefillCode', qc.trim().toUpperCase()); } catch (e) { }
   // iPhone: Ohne Manifest übernimmt der Home-Bildschirm die aktuelle Adresse samt Code –

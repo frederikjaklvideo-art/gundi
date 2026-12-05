@@ -208,35 +208,49 @@ function buildInvite(pid, personId, withPhones) {
     fromPhone: localStorageGet('gundi.ownerPhone') || '',
   };
 }
+// Einladen: eigener Code für genau diese Person + Dreh-Infos. Der Steckbrief, der zurückkommt,
+// füllt dann automatisch diesen Eintrag (über den Schlüssel k im Link).
+async function ensureInviteKey(x) {
+  let c = x.cid ? Store.get('contacts', x.cid) : null;
+  if (!c) { c = Store.put('contacts', { name: x.name, role: x.role, task: x.task || '', phone: x.phone || '', email: x.email || '', emergency: x.emergency || '' }, { silent: true }); x.cid = c.id; }
+  if (!c.key) { c.key = 'm-' + Math.random().toString(36).slice(2, 10); Store.put('contacts', c, { silent: true }); }
+  if (!x.code) { x.code = await makeCode('model'); Store.put('codes', { code: x.code, role: 'model', who: x.name }, { silent: true }); }
+  Store.put('people', x, { silent: true });
+  return c.key;
+}
 async function inviteSheet(personId) {
   const x = Store.get('people', personId); if (!x) return;
   const p = project(x.pid);
+  const key = await ensureInviteKey(x);
   let withPhones = true;
-  const s = openSheet(`Link für ${x.name}`, `
-    <p class="muted">${h(x.name)} bekommt einen Link. Ein Tipp darauf öffnet den EXAKT Planer – mit ihrem Drehtag: Zeit, Ort, Ablauf, ihre Aufgaben, Notfall${(p.links || []).some(l => l.share) ? ' und die freigegebenen Ordner' : ''}. Ändert sich etwas, schick den Link einfach neu.</p>
-    <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="iv-ph" checked>Telefonnummern von Crew, Kunde und Location mitschicken <span class="faint">(Nummern anderer Models nie)</span></label>
+  const s = openSheet(`${x.name} einladen`, `
+    <p class="muted">${h(firstName(x.name))} bekommt einen Link: App installieren, Steckbrief ausfüllen, Dreh-Infos ansehen. Den Code braucht niemand abzutippen. Schickt ${h(firstName(x.name))} den Steckbrief zurück, füllt sich dieser Eintrag von selbst.</p>
+    <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="iv-ph" checked>Nummern von Crew und Location mitschicken <span class="faint">(Nummern anderer Models nie)</span></label>
     <div class="card flat" id="iv-prev"></div>`,
-    `<button class="btn" id="iv-copy">Link kopieren</button>${x.phone ? '<a class="btn" id="iv-wa" target="_blank" rel="noopener">WhatsApp</a>' : ''}<button class="btn primary" id="iv-share">Teilen …</button>`);
+    `<button class="btn" id="iv-copy">Kopieren</button>${x.phone ? '<a class="btn" id="iv-wa" target="_blank" rel="noopener">WhatsApp</a>' : ''}<button class="btn primary" id="iv-share">Teilen …</button>`);
   const make = async () => {
     const data = buildInvite(x.pid, personId, withPhones);
-    const url = `${location.origin}${location.pathname}#teil=${await packData(data)}`;
+    const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(x.code)}&k=${encodeURIComponent(key)}#teil=${await packData(data)}`;
     const d0 = data.days[0];
-    const text = `Hi ${x.name.split(' ')[0]}, hier alle Infos für unseren Dreh${d0 && d0.date ? ' am ' + fmtDate(d0.date) : ''} („${p.name}“):`;
-    s.querySelector('#iv-prev').innerHTML = `<b>${h(p.name)}</b><div class="faint">${data.days.length} Drehtag${data.days.length === 1 ? '' : 'e'} · ${data.tasks.length} Aufgabe${data.tasks.length === 1 ? '' : 'n'} · ${data.team.length} weitere Personen · ${data.links.length} Link${data.links.length === 1 ? '' : 's'}</div>${!data.days.length ? '<div class="alert" style="margin-top:8px">Noch kein Drehtag angelegt – der Link wäre ziemlich leer.</div>' : ''}`;
+    const text = `Hi ${firstName(x.name)}, du bist beim Exakt-Dreh${d0 && d0.date ? ' am ' + fmtDate(d0.date) : ''} dabei! Hier ist unsere App mit allen Infos. Link antippen, App installieren und kurz deinen Steckbrief ausfüllen:\n${url}\n\nFalls nach einem Code gefragt wird: ${x.code}`;
+    s.querySelector('#iv-prev').innerHTML = `<b>${h(p.name)}</b><div class="faint">Code ${h(x.code)} · ${data.days.length} Drehtag${data.days.length === 1 ? '' : 'e'} · ${data.tasks.length} Aufgabe${data.tasks.length === 1 ? '' : 'n'}</div>${!data.days.length ? '<div class="alert" style="margin-top:8px">Noch kein Drehtag angelegt – das Model sieht dann noch keinen Termin.</div>' : ''}`;
     const wa = s.querySelector('#iv-wa');
-    if (wa) { let n = String(x.phone).replace(/[^\d+]/g, ''); if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '49' + n.slice(1); n = n.replace('+', ''); wa.href = `https://wa.me/${n}?text=${encodeURIComponent(text + '\n' + url)}`; }
-    return { url, text };
+    if (wa) { let n = String(x.phone).replace(/[^\d+]/g, ''); if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '49' + n.slice(1); n = n.replace('+', ''); wa.href = `https://wa.me/${n}?text=${encodeURIComponent(text)}`; }
+    return { text };
   };
   let cur = await make();
+  const sent = () => { x.invited = Date.now(); Store.put('people', x, { silent: true }); };
   s.querySelector('#iv-ph').onchange = async e => { withPhones = e.target.checked; cur = await make(); };
-  s.querySelector('#iv-copy').onclick = async () => { try { await navigator.clipboard.writeText(cur.text + '\n' + cur.url); toast('Link kopiert'); } catch (e) { openSheet('Link', `<textarea class="inp" readonly style="min-height:160px">${h(cur.text + '\n' + cur.url)}</textarea>`); } };
+  const wa = s.querySelector('#iv-wa'); if (wa) wa.addEventListener('click', sent);
+  s.querySelector('#iv-copy').onclick = async () => { try { await navigator.clipboard.writeText(cur.text); toast('Kopiert – jetzt in WhatsApp einfügen'); sent(); } catch (e) { openSheet('Einladung', `<textarea class="inp" readonly style="min-height:200px">${h(cur.text)}</textarea>`); } };
   s.querySelector('#iv-share').onclick = async () => {
-    if (navigator.share) { try { await navigator.share({ title: `Dreh: ${p.name}`, text: cur.text, url: cur.url }); } catch (e) { } }
-    else { try { await navigator.clipboard.writeText(cur.text + '\n' + cur.url); toast('Teilen geht hier nicht – Link kopiert'); } catch (e) { } }
+    if (navigator.share) { try { await navigator.share({ text: cur.text }); sent(); } catch (e) { } }
+    else { try { await navigator.clipboard.writeText(cur.text); toast('Teilen geht hier nicht – kopiert'); sent(); } catch (e) { } }
   };
 }
 // Empfang: #teil=… öffnen → speichern → Ansicht
 async function handleInvite(code) {
+  localStorageSet('gundi.pendingTeil', '');
   try {
     const data = await unpackData(code);
     if (!data || data.app !== 'gundi') throw new Error('kein EXAKT-Planer-Link');
@@ -274,7 +288,7 @@ function viewInvite(id) {
   const first = (me.name || '').split(' ')[0] || 'du';
   const d0 = days[0] || {}, n0 = d0.date ? daysUntil(d0.date) : null;
   const after = n0 != null && n0 < 0;
-  return `<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from ? 'Einladung von ' + h(d.from) : 'Einladung'}</div>
+  return `${isGast() ? profileCard() : ''}<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from ? 'Einladung von ' + h(d.from) : 'Einladung'}</div>
       <h1>${after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
       ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum Dreh` : n0 === 1 ? '<b>Morgen</b> ist Dreh' : n0 === 0 ? '<b>Heute</b> ist Dreh' : 'Der Dreh ist vorbei – deine Bilder findest du unten'}</div>` : ''}</div>
     ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>${after ? 'Deine Bilder & Videos' : 'Ordner & Links'}</h2>${d.links.map(l => `<a class="btn ${after ? 'primary' : ''}" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
@@ -355,10 +369,13 @@ async function handlePaket(code) {
     }
     for (const c of d.contacts || []) {
       const ex = contactsAll().find(x => (c.key && x.key === c.key) || x.name === c.name);
-      Store.put('contacts', Object.assign(ex || {}, c), { silent: true }); names.push(c.name);
+      const doc = Store.put('contacts', Object.assign(ex || {}, c), { silent: true }); names.push(c.name);
+      if (c.steckbrief) Store.all('people').filter(x => x.cid === doc.id).forEach(x => { Object.assign(x, { name: doc.name, phone: doc.phone, email: doc.email || x.email, emergency: doc.emergency || x.emergency }); Store.put('people', x, { silent: true }); });
     }
     Store.emit('*');
-    location.replace(d.locations && d.locations.length ? '#lib/orte' : '#lib/kontakte');
+    const st = (d.contacts || []).find(c => c.steckbrief);
+    const pp = st ? Store.all('people').filter(x => { const c = x.cid && Store.get('contacts', x.cid); return c && c.key === st.key; }) : [];
+    location.replace(pp.length ? `#p/${pp[0].pid}/personen` : d.locations && d.locations.length ? '#lib/orte' : '#lib/kontakte');
     setTimeout(() => toast(`Hinzugefügt: ${names.join(', ')}`), 300);
   } catch (e) { location.replace('#start'); setTimeout(() => toast('Paket-Link lässt sich nicht öffnen'), 300); }
 }
