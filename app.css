@@ -714,3 +714,20 @@ body.locked #view { padding-bottom: 0; }
 .profile .seg label + label { border-left: 1px solid var(--line-2); }
 .profile .seg label.on { background: var(--ink); color: var(--bg); }
 @media (max-width: 760px) { .logo span { font-size: 17px; white-space: nowrap; } #crumbs { min-width: 0; overflow: hidden; } #crumbs b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } }
+/* Installieren */
+.inst { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 24px 0 120px; }
+.inst-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.inst-head img { border-radius: 22px; box-shadow: var(--shadow-1); }
+.inst-head h1 { font-size: 28px; }
+.inst-card { display: flex; flex-direction: column; gap: 12px; }
+.inst-card > b { font-size: 17px; }
+.inst-steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.inst-steps li { display: grid; grid-template-columns: 26px 40px 1fr; align-items: center; gap: 10px; font-size: 15px; line-height: 1.35; }
+.inst-n { width: 26px; height: 26px; border-radius: 50%; background: var(--tungsten); color: #1b1206; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+.inst-ic { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; color: var(--ink); }
+.inst-big { min-height: 58px; font-size: 18px; gap: 10px; }
+.inst-skip { align-self: center; }
+.inst-code { text-align: center; margin: 0; }
+.inst-arrow { position: fixed; left: 50%; bottom: calc(10px + var(--sab, 0px)); transform: translateX(-50%); font-size: 44px; color: var(--tungsten); font-weight: 700; animation: instBounce 1.1s ease-in-out infinite; pointer-events: none; z-index: 50; }
+@keyframes instBounce { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .inst-arrow { animation: none; } }

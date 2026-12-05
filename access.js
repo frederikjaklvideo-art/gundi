@@ -64,8 +64,8 @@ function viewAccess() {
 }
 async function shareCode(id) {
   const c = Store.get('codes', id); if (!c) return;
-  const url = `${location.origin}${location.pathname}`;
-  const text = `Hi${c.who ? ' ' + c.who.split(' ')[0] : ''}! Hol dir den EXAKT Planer: ${url}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“.\nDein Zugangscode: ${c.code}`;
+  const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.code)}`;
+  const text = `Hi${c.who ? ' ' + c.who.split(' ')[0] : ''}! Hier ist die EXAKT-Planer-App für unseren Dreh. Link antippen und installieren:\n${url}\n\nFalls nach einem Code gefragt wird: ${c.code}`;
   if (navigator.share) { try { await navigator.share({ title: 'EXAKT-Planer-Zugang', text }); return; } catch (e) { return; } }
   try { await navigator.clipboard.writeText(text); toast('Text mit Code kopiert'); } catch (e) { openSheet('Zugang', `<textarea class="inp" readonly style="min-height:140px">${h(text)}</textarea>`); }
 }
@@ -80,7 +80,7 @@ document.addEventListener('submit', async e => {
   }
   const role = await checkCode(f.querySelector('[name=code]').value);
   if (!role) { const err = f.querySelector('#unlock-err') || f.querySelector('.err'); if (err) err.textContent = 'Code stimmt nicht – bitte nochmal prüfen.'; return; }
-  setRole(role); localStorageSet('gundi.preview', '');
+  setRole(role); localStorageSet('gundi.preview', ''); afterUnlockCleanup();
   const pend = localStorageGet('gundi.pendingPaket');
   if (pend && role !== 'model') { localStorageSet('gundi.pendingPaket', ''); closeSheet(); toast(`Freigeschaltet als ${ROLE_LABEL[role]}`); location.hash = '#paket=' + pend; return; }
   const inv = localStorageGet('gundi.pendingInvite');

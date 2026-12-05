@@ -183,6 +183,10 @@ function renderNav() {
 }
 
 function render() {
+  if (shouldShowInstall()) {
+    document.body.classList.add('locked'); $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
+    $('#view').innerHTML = `<div class="wrap narrow">${viewInstall()}</div>`; return;
+  }
   if (location.hash.startsWith('#teil=')) { handleInvite(location.hash.slice(6)); return; }
   if (location.hash.startsWith('#paket=')) {
     if (getMode() === 'team') { localStorageSet('gundi.pendingPaket', ''); handlePaket(location.hash.slice(7)); return; }
@@ -194,7 +198,7 @@ function render() {
   if (getMode() === 'none') {
     closeSheet(); document.querySelectorAll('.coach, .onb').forEach(x => x.remove());
     $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
-    $('#view').innerHTML = `<div class="wrap narrow">${viewLocked()}</div>`; return;
+    $('#view').innerHTML = `<div class="wrap narrow">${viewLocked()}</div>`; setTimeout(tryPrefillUnlock, 150); return;
   }
   const r = parseRoute();
   const prev = UI.route;
