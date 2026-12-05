@@ -3,10 +3,10 @@
 'use strict';
 
 const PLATFORMS = ['TikTok', 'Instagram Reel', 'Instagram Post', 'Instagram Story', 'YouTube Shorts'];
-const ACCOUNTS = ['Exakt Clothing', 'Personal Brand', 'Kunde'];
+const ACCOUNTS = ['Exakt Clothing'];
 const HOOK_TYPES = ['Frage', 'Vibe', 'Rage Bait', 'Produkt', 'Sonstiges'];
 const PSTATUS = [['idee', 'Idee'], ['geplant', 'Geplant'], ['online', 'Online']];
-const CAPTION_BITS = ['Jetzt erhältlich bei Exakt Clothing', 'Link in Bio', 'exaktclothing.de', 'Code EXAKT10 = 10 % Rabatt'];
+const CAPTION_BITS = ['Jetzt erhältlich bei Exakt Clothing', 'Link in Bio', 'exaktclothing.de'];
 const METRICS = [['views', 'Aufrufe'], ['likes', 'Likes'], ['comments', 'Kommentare'], ['shares', 'Geteilt'], ['saves', 'Gespeichert'], ['watch', 'Ø Wiedergabe %'], ['follows', 'Neue Follower']];
 const postsOf = pid => Store.where('posts', 'pid', pid).sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')) || String(a.time || '').localeCompare(String(b.time || '')));
 const postsAll = () => Store.all('posts');
@@ -34,12 +34,12 @@ function postSheet(pid, id, fromDeliv) {
   const p = project(pid || (Store.get('posts', id) || {}).pid);
   const d = id ? Store.get('posts', id) : {
     pid, delivId: fromDeliv ? fromDeliv.id : '', platform: fromDeliv && /instagram/i.test(fromDeliv.platform || '') ? 'Instagram Reel' : 'TikTok',
-    account: p && p.type === 'exakt' ? 'Exakt Clothing' : p && p.type === 'brand' ? 'Personal Brand' : 'Kunde',
+    account: 'Exakt Clothing',
     date: '', time: '18:00', hook: fromDeliv ? fromDeliv.title || '' : '', hookType: 'Frage', caption: '', status: 'geplant', url: '', metrics: {}, notes: '',
   };
   const isNew = !id;
   const s = openSheet(isNew ? 'Post planen' : 'Post', `
-    <div class="form-grid">${fld('Plattform', sel('platform', d.platform, PLATFORMS))}${fld('Konto', sel('account', d.account, ACCOUNTS))}</div>
+    <div class="form-grid">${fld('Plattform', sel('platform', d.platform, PLATFORMS))}</div>
     <div class="form-grid">${fld('Datum', `<input class="inp" type="date" name="date" value="${h(d.date)}">`)}${fld('Uhrzeit', `<input class="inp mono" type="time" name="time" value="${h(d.time)}">`)}</div>
     <div class="form-grid">${fld('Hook (Text im ersten Bild)', `<input class="inp" name="hook" value="${h(d.hook)}" placeholder="z.B. Kannst du lesen, was auf dem Pulli steht?">`)}${fld('Art des Hooks', sel('hookType', d.hookType, HOOK_TYPES))}</div>
     <div class="field"><span>Caption <span class="faint" id="cap-n"></span></span><textarea class="inp" name="caption" id="cap" placeholder="Kurz: Produkt + jetzt erhältlich / Link in Bio">${h(d.caption)}</textarea>
@@ -90,7 +90,7 @@ function viewInsights() {
   const best = withNums.slice().sort((a, b) => b.metrics.views - a.metrics.views)[0];
   const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   let html = `<div class="page-head"><div><div class="eyebrow">Social Media</div><h1>Auswertung</h1></div></div>
-    <div class="chips" style="margin:-8px 0 18px">${['Alle', ...ACCOUNTS].map(a => `<button class="chip ${acc === a ? 'on' : ''}" data-fx="ins-acc" data-v="${h(a)}">${h(a)}</button>`).join('')}</div>`;
+`;
   if (!all.length) return html + `<div class="empty"><h3>Noch keine Posts</h3><p>Plane Posts im Projekt unter „Danach → Veröffentlichen“. Sobald Zahlen drin sind, siehst du hier, welche Hooks, Tage und Uhrzeiten am besten laufen.</p></div>`;
   html += `<div class="tiles" style="margin-bottom:18px">
     <div class="tile"><div class="k">Posts online</div><div class="v">${all.filter(x => x.status === 'online').length}</div></div>

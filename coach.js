@@ -20,7 +20,7 @@ const COACH = {
     if (!projects().length) loadDemo();
     const pid = firstProjectId();
     return [
-      { sel: '#btn-menu', t: 'Das Menü', d: 'Hier findest du jederzeit alles, was Gundi kann.', next: true },
+      { sel: '#btn-menu', t: 'Das Menü', d: 'Hier findest du jederzeit alles, was der EXAKT Planer kann.', next: true },
       { sel: ['#tabbar a[href="#projekte"]', '#side a.nav-link[href="#projekte"]'], t: 'Deine Projekte', d: 'Tipp hier drauf.', route: '#start' },
       { sel: [`.proj-card[href^="#p/${pid}"]`, '.proj-card'], t: 'Ein Projekt = ein Dreh', d: 'Öffne das Beispiel.', route: '#projekte' },
       { sel: ['.phase-switch', '#side .side-group'], t: '4 Phasen', d: 'Planen → Organisieren → Drehen → Danach. Hier wechselst du.', next: true, route: `#p/${pid}/ueberblick` },
@@ -52,7 +52,7 @@ const COACH = {
 };
 
 function runCoach(role, then, given, doneKey) {
-  if (document.querySelector('.coach')) return;
+  if (document.querySelector('.coach') || getMode() === 'none' || needsProfile()) return;
   const steps = given || COACH[role]();
   const mini = !!given;
   let i = 0, el = null, raf = 0;
@@ -149,8 +149,7 @@ const SECTION_TOURS = {
   ],
   checks: [{ sel: '[data-fx="tpl"]', t: 'Vorlagen', d: 'Fertige Checklisten mit einem Tipp übernehmen.' }],
   auswertung: [
-    { sel: '[data-fx="ins-acc"]', t: 'Account wählen', d: 'Zahlen pro Account vergleichen.' },
-    { sel: '[data-fx="post-open"]', t: 'Zahlen eintragen', d: 'Aufrufe, Likes, Shares nachtragen – dann zeigt Gundi, welcher Hook funktioniert.' },
+    { sel: '[data-fx="post-open"]', t: 'Zahlen eintragen', d: 'Aufrufe, Likes, Shares nachtragen – dann zeigt der Planer, welcher Hook funktioniert.' },
   ],
 };
 function maybeSectionTour(r) {

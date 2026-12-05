@@ -126,7 +126,7 @@ const Store = {
     return { app: 'gundi', v: 1, exported: new Date().toISOString(), docs, blobs };
   },
   async importAll(data, replace = false) {
-    if (!data || data.app !== 'gundi' || !data.docs) throw new Error('keine Gundi-Sicherung');
+    if (!data || data.app !== 'gundi' || !data.docs) throw new Error('keine EXAKT-Planer-Sicherung');
     if (replace) { for (const k of [...this.docs.keys()]) { this.docs.delete(k); await this._write('docs', k, undefined); } }
     for (const [id, url] of Object.entries(data.blobs || {})) {
       const blob = await (await fetch(url)).blob();

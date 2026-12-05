@@ -162,7 +162,7 @@ function renderNav() {
   if (dt && dt.today) side = `<a class="nav-link" href="#dreh" style="color:var(--tungsten);font-weight:700"><i>${ic('rec')}</i>Heute ist Dreh<span class="badge">live</span></a>` + side;
   if (r.name === 'project' && project(r.id)) {
     const p = project(r.id), c = projCounts(p);
-    side += `<div class="side-project"><div class="eyebrow"><span class="dot" style="background:${TYPE_COLOR[p.type]};margin-right:6px"></span>${h(TYPES[p.type] || '')}</div><div class="pname">${h(p.name)}</div><div class="faint">${projDate(p) ? fmtDate(projDate(p)) : 'Kein Termin'}</div></div>` +
+    side += `<div class="side-project"><div class="pname">${h(p.name)}</div><div class="faint">${projDate(p) ? fmtDate(projDate(p)) : 'Kein Termin'}</div></div>` +
       PROJ_NAV.map(g => `<div class="side-group"><div>${ic(g.icon)} ${g.label}</div>${g.tabs.map(([k, l]) => `<a class="side-tab ${r.tab === k ? 'on' : ''} ${k === 'set' ? 'dreh' : ''}" href="#p/${p.id}/${k}"><span>${l}</span>${c[k] ? `<span class="cnt">${c[k]}</span>` : ''}</a>`).join('')}</div>`).join('');
   } else {
     const act = projects().filter(p => p.status !== 'fertig').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 10);
@@ -190,7 +190,7 @@ function render() {
     else toast('Pakete können nur Chef und Mitarbeiter übernehmen');
     location.replace('#start'); return;
   }
-  document.body.classList.toggle('locked', getMode() === 'none');
+  document.body.classList.toggle('locked', getMode() === 'none' || needsProfile());
   if (getMode() === 'none') {
     closeSheet(); document.querySelectorAll('.coach, .onb').forEach(x => x.remove());
     $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
@@ -204,6 +204,7 @@ function render() {
     if (t) { location.replace(`#p/${t.p.id}/set`); return; }
   }
   if (isGast()) {
+    if (needsProfile()) { $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = ''; $('#view').innerHTML = `<div class="wrap narrow">${viewProfileForm(false)}</div>`; return; }
     if (!['start', 'invite', 'hilfe'].includes(r.name)) { location.replace('#start'); return; }
     renderGastNav();
     const v = $('#view');
@@ -317,7 +318,7 @@ function viewStart() {
 }
 function installCard() {
   if (isStandalone()) return '';
-  return `<div class="card flat" style="margin-top:24px"><h3>Gundi als App aufs Handy und in den Dock</h3>
+  return `<div class="card flat" style="margin-top:24px"><h3>EXAKT Planer als App aufs Handy und in den Dock</h3>
     <p class="muted" style="margin-top:6px"><b>iPhone:</b> in Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm“ → „Als Web-App öffnen“ an.<br><b>Mac:</b> in Safari öffnen → Menü „Ablage“ → „Zum Dock hinzufügen“.</p></div>`;
 }
 
@@ -329,7 +330,7 @@ function projCard(p) {
   const done = shots.filter(s => goodTake(p.id, s.id)).length;
   const n = d ? daysUntil(d) : null;
   return `<a class="proj-card" href="#p/${p.id}/${UI.lastTab[p.id] || 'ueberblick'}">
-    <div class="row" style="gap:6px"><span class="dot" style="background:${TYPE_COLOR[p.type]}"></span><span class="faint">${h(TYPES[p.type] || '')}${p.client ? ' · ' + h(p.client) : ''}</span><span class="spacer"></span><span class="pill ${STATUS_PILL[p.status] || ''}">${h(STATUS[p.status] || 'Idee')}</span></div>
+    <div class="row" style="gap:6px"><span class="faint">${h(FORMATS[p.format] || '')}</span><span class="spacer"></span><span class="pill ${STATUS_PILL[p.status] || ''}">${h(STATUS[p.status] || 'Idee')}</span></div>
     <div class="name">${h(p.name)}</div>
     <div class="meta">${d ? `<span>${fmtDate(d)}</span>${n != null && n >= 0 && n <= 14 ? `<span class="pill warm">${untilText(n)}</span>` : ''}` : '<span>Kein Termin</span>'}<span class="spacer"></span><span class="mono">${done}/${shots.length} Shots</span></div>
     ${shots.length ? `<div class="bar"><span style="width:${done / shots.length * 100}%"></span></div>` : ''}</a>`;
@@ -347,8 +348,7 @@ function viewProjects() {
 }
 function newProjectSheet() {
   const s = openSheet('Neues Projekt', `
-    ${fld('Name', `<input class="inp" name="name" placeholder="z.B. Januar-Drop, Imagefilm Café">`)}
-    <div class="form-grid">${fld('Art', sel('type', 'exakt', Object.entries(TYPES)))}${fld('Kunde', `<input class="inp" name="client" placeholder="Name des Kunden">`)}</div>
+    ${fld('Name', `<input class="inp" name="name" placeholder="z.B. Januar-Drop, Hoodie-Shooting">`)}
     <div class="form-grid">${fld('Drehtermin', `<input class="inp" type="date" name="date">`)}${fld('Format', sel('format', '9:16', Object.entries(FORMATS)))}</div>
     ${stammortField()}
     <label class="row" style="gap:10px"><input type="checkbox" name="tpl" class="chk" checked>Grundcheck-Liste gleich anlegen</label>`,
@@ -356,7 +356,7 @@ function newProjectSheet() {
   s.querySelector('#np-ok').onclick = () => {
     const d = formData(s);
     if (!d.name) { s.querySelector('[name=name]').focus(); toast('Gib dem Projekt einen Namen'); return; }
-    const p = Store.put('projects', { name: d.name, type: d.type, client: d.client, date: d.date, format: d.format, status: 'planung', idea: '', notes: '', loc: {} }, { silent: true });
+    const p = Store.put('projects', { name: d.name, type: 'exakt', date: d.date, format: d.format, status: 'planung', idea: '', notes: '', loc: {} }, { silent: true });
     if (d.date) Store.put('days', { pid: p.id, date: d.date, call: '', wrap: '', place: '', address: '', schedule: [], contacts: [], notes: '' }, { silent: true });
     if (d.tpl && typeof CHECK_TEMPLATES !== 'undefined') { let i = 0; for (const [ph, list] of Object.entries(CHECK_TEMPLATES.grund.items)) for (const text of list) Store.put('checks', { pid: p.id, phase: ph, text, done: false, n: i++ }, { silent: true }); }
     const lid = (s.querySelector('[name=_loc]:checked') || {}).value || (s.querySelector('[name=_loc2]') || {}).value;
@@ -368,7 +368,7 @@ function newProjectSheet() {
 function viewProject(p, tab) {
   const ph = phaseOf(tab);
   const c = projCounts(p);
-  const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><span class="dot" style="background:${TYPE_COLOR[p.type]}"></span>${h(TYPES[p.type] || '')}${p.client ? ' · ' + h(p.client) : ''}${projDate(p) ? ' · ' + fmtDate(projDate(p)) : ''}</div><h1>${h(p.name)}</h1></div>
+  const head = `<div class="proj-head"><div class="t"><div class="eyebrow">${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Drehtermin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
     <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
     <nav class="phase-switch">${PROJ_NAV.map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
@@ -430,10 +430,9 @@ function tabOverview(p) {
   return `${steps.length ? `<div class="card next-up"><div class="eyebrow">Als Nächstes</div><div class="agenda">${steps.slice(0, 3).map(x => `<a href="${x.href}"><div class="d"><b>→</b></div><div class="w"><b>${h(x.t)}</b><span class="faint">${h(x.why)}</span></div><span class="faint">›</span></a>`).join('')}</div></div>` : `<div class="card flat next-up"><b>Alles vorbereitet.</b> <span class="muted">Am Drehtag: Dreh-Knopf.</span></div>`}
     <div class="road">${road}</div>
     ${timeCard(p, false)}
-    <details class="more card" style="margin-top:18px"><summary>Projekt-Details: Name, Kunde, Idee, Links</summary><div class="stack" style="margin-top:14px">
+    <details class="more card" style="margin-top:18px"><summary>Projekt-Details: Name, Termin, Idee, Links</summary><div class="stack" style="margin-top:14px">
       <div class="grid2"><div class="stack">
         ${fld('Name', `<input class="inp" ${b('name')} value="${h(p.name)}" data-rerender="nav">`)}
-        <div class="form-grid">${fld('Art', `<select class="inp" ${b('type')} data-rerender="1">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}${fld('Kunde', `<input class="inp" ${b('client', 'Name')} value="${h(p.client)}">`)}</div>
         <div class="form-grid">${fld('Drehtermin (geplant)', `<input class="inp" type="date" ${b('date')} value="${h(p.date)}">`)}${fld('Format', `<select class="inp" ${b('format')}>${Object.entries(FORMATS).map(([k, l]) => `<option value="${k}" ${p.format === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
       </div><div class="stack">
         ${fld('Idee & Ziel', `<textarea class="inp" ${b('idea', 'Produkt, Hook, Stimmung, wo es laufen soll …')}>${h(p.idea)}</textarea>`)}
@@ -748,7 +747,7 @@ async function fetchWeather(geo, date) {
 }
 
 // ---------- Personen ----------
-const ROLES = ['Model / Darsteller', 'Crew', 'Kunde', 'Location', 'Sonstiges'];
+const ROLES = ['Model / Darsteller', 'Crew', 'Location', 'Sonstiges'];
 const RELEASE = [['offen', 'Einverständnis offen'], ['unterschrieben', 'Einverständnis unterschrieben'], ['nicht nötig', 'Nicht nötig']];
 function tabPeople(p) {
   const ppl = peopleOf(p.id);
@@ -986,16 +985,16 @@ function gearSheet(id) {
 function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
-    <div class="card stack"><h2>Deine Angaben für Links</h2><p class="faint">Stehen in Einladungen und beim Feedback-Knopf für Kunden.</p><div class="form-grid">${fld('Name / Firma', `<input class="inp" data-ls="gundi.owner" value="${h(localStorageGet('gundi.owner') || '')}" placeholder="Frederik Till">`)}${fld('Telefon (für WhatsApp-Feedback)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(localStorageGet('gundi.ownerPhone') || '')}" inputmode="tel" placeholder="0179 …">`)}</div></div>
+    <div class="card stack"><h2>Deine Angaben für Links</h2><p class="faint">Stehen in Einladungen an Models und Helfer.</p><div class="form-grid">${fld('Absender', `<input class="inp" data-ls="gundi.owner" value="${h(localStorageGet('gundi.owner') || '')}" placeholder="Exakt Clothing">`)}${fld('Telefon (für Rückfragen der Models)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(localStorageGet('gundi.ownerPhone') || '')}" inputmode="tel" placeholder="0179 …">`)}</div></div>
     <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps einschalten' : 'Kurz-Tipps neu zeigen'}</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}</p></div>
-    <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der Gundi-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
+    <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der EXAKT-Planer-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
-    <div class="card stack"><h2>Team</h2><p class="muted" style="margin:0">Gemeinsam mit dem Team arbeiten kommt als nächster Schritt: Dafür braucht Gundi einen Sync-Dienst, über den alle Geräte dieselben Projekte sehen. Bis dahin liegen deine Daten nur auf diesem Gerät.</p></div>
+    <div class="card stack"><h2>Team</h2><p class="muted" style="margin:0">Gemeinsam mit dem Team arbeiten kommt als nächster Schritt: Dafür braucht der Planer einen Sync-Dienst, über den alle Geräte dieselben Projekte sehen. Bis dahin liegen deine Daten nur auf diesem Gerät.</p></div>
     <div class="card stack"><h2>Daten sichern</h2><p class="muted" style="margin:0">Alles (auch Bilder) als eine Datei speichern oder eine Sicherung zurückholen – z.B. um Daten vom Mac aufs Handy zu bringen.</p>
       <p class="faint" style="margin:0">Letzte Sicherung: ${localStorageGet('gundi.lastBackup') ? new Date(+localStorageGet('gundi.lastBackup')).toLocaleString('de-DE') : 'noch nie'}</p><div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><button class="btn" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
-    ${installCard() || '<div class="card flat"><h3>Gundi läuft als App</h3><p class="muted" style="margin:6px 0 0">Neue Versionen lädt die App von selbst, sobald Internet da ist.</p></div>'}
-    <div class="row"><span class="faint">Gundi · Version ${APP_VERSION}</span><button class="btn small" data-act="update-now">Nach Update suchen</button></div><p class="faint">${Store.persistent ? 'Daten auf diesem Gerät gespeichert' : 'Achtung: Speicher nicht verfügbar – Daten gehen beim Schließen verloren'}</p></div>`;
+    ${installCard() || '<div class="card flat"><h3>EXAKT Planer läuft als App</h3><p class="muted" style="margin:6px 0 0">Neue Versionen lädt die App von selbst, sobald Internet da ist.</p></div>'}
+    <div class="row"><span class="faint">EXAKT Planer · Version ${APP_VERSION}</span><button class="btn small" data-act="update-now">Nach Update suchen</button></div><p class="faint">${Store.persistent ? 'Daten auf diesem Gerät gespeichert' : 'Achtung: Speicher nicht verfügbar – Daten gehen beim Schließen verloren'}</p></div>`;
 }
 function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -1024,7 +1023,7 @@ async function download(name, blob) {
 function loadDemo() {
   const d = new Date(); d.setDate(d.getDate() + 6);
   const date = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const p = Store.put('projects', { name: 'Beispiel: Hoodie-Drop', type: 'exakt', client: 'Beispielkunde', date, format: '9:16', status: 'planung', idea: 'Beispielprojekt zum Ausprobieren – kann gelöscht werden.', notes: '', loc: { address: '', power: '2 Steckdosen an der Fensterwand', light: 'Fenster nach Westen' } }, { silent: true });
+  const p = Store.put('projects', { name: 'Beispiel: Hoodie-Drop', type: 'exakt', date, format: '9:16', status: 'planung', idea: 'Beispielprojekt zum Ausprobieren – kann gelöscht werden.', notes: '', loc: { address: '', power: '2 Steckdosen an der Fensterwand', light: 'Fenster nach Westen' } }, { silent: true });
   [['Hoodie fliegt ins Bild', 'Nah', 35, 'Statisch', 2], ['Anziehen vor dem Spiegel', 'Halbnah', 24, 'Gimbal', 4], ['Detail Stick auf der Brust', 'Detail', 90, 'Slider', 1.5], ['Laufen Richtung Kamera', 'Totale', 18, 'Handheld', 3]]
     .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '' }, { silent: true }));
   Store.put('days', { pid: p.id, date, call: '10:00', wrap: '15:00', place: 'Studio', address: '', schedule: [{ t: '10:00', title: 'Ankommen, Aufbau A' }, { t: '10:45', title: 'Shot 1 und 2' }, { t: '12:30', title: 'Umbau auf Aufbau B, Pause' }, { t: '13:30', title: 'Shot 3 und 4' }], contacts: [], notes: 'Outfits in Tüten mitbringen, keine Logos außer Exakt.' }, { silent: true });
@@ -1184,7 +1183,7 @@ async function onClick(e) {
     case 'backup': {
       toast('Sicherung wird erstellt …');
       const data = await Store.exportAll();
-      if (await download(`Gundi-Sicherung_${todayIso()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' })) !== false) { localStorageSet('gundi.lastBackup', String(Date.now())); render(); }
+      if (await download(`EXAKT-Planer-Sicherung_${todayIso()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' })) !== false) { localStorageSet('gundi.lastBackup', String(Date.now())); render(); }
       break;
     }
     case 'restore': $('#file-backup').click(); break;
@@ -1200,7 +1199,7 @@ function onSubmit(e) {
   if (f.dataset.form === 'paste-link') {
     const v = (f.querySelector('[name=link]').value || '').trim();
     const m = v.match(/#(paket|teil)=([\w-]+)/);
-    if (!m) { toast('Das ist kein Gundi-Link'); return; }
+    if (!m) { toast('Das ist kein EXAKT-Planer-Link'); return; }
     location.hash = '#' + m[1] + '=' + m[2]; return;
   }
   if (f.dataset.form === 'pack-add') {
@@ -1217,7 +1216,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.9';
+const APP_VERSION = '4.0';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

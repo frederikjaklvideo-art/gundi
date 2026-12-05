@@ -40,7 +40,7 @@ async function checkCode(raw) {
 // ---------- Sperrbildschirm: Code eingeben ----------
 function viewLocked() {
   return `<div class="lock"><img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px">
-    <h1>${localStorageGet('gundi.pendingInvite') ? 'Deine Einladung ist da' : 'Willkommen bei Gundi'}</h1><p class="muted">${localStorageGet('gundi.pendingInvite') ? 'Gib jetzt deinen Code ein, dann siehst du alles zu deinem Dreh.' : 'Gib deinen Zugangscode ein.'}</p>
+    <h1>${localStorageGet('gundi.pendingInvite') ? 'Deine Einladung ist da' : 'Willkommen bei EXAKT Planer'}</h1><p class="muted">${localStorageGet('gundi.pendingInvite') ? 'Gib jetzt deinen Code ein, dann siehst du alles zu deinem Dreh.' : 'Gib deinen Zugangscode ein.'}</p>
     <form class="stack" data-form="unlock" style="width:100%;max-width:340px">
       <input class="inp mono" name="code" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;font-size:18px;letter-spacing:.06em">
       <div class="faint" id="unlock-err" style="color:var(--bad);min-height:18px;text-align:center"></div>
@@ -65,8 +65,8 @@ function viewAccess() {
 async function shareCode(id) {
   const c = Store.get('codes', id); if (!c) return;
   const url = `${location.origin}${location.pathname}`;
-  const text = `Hi${c.who ? ' ' + c.who.split(' ')[0] : ''}! Hol dir Gundi: ${url}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“.\nDein Zugangscode: ${c.code}`;
-  if (navigator.share) { try { await navigator.share({ title: 'Gundi-Zugang', text }); return; } catch (e) { return; } }
+  const text = `Hi${c.who ? ' ' + c.who.split(' ')[0] : ''}! Hol dir den EXAKT Planer: ${url}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“.\nDein Zugangscode: ${c.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'EXAKT-Planer-Zugang', text }); return; } catch (e) { return; } }
   try { await navigator.clipboard.writeText(text); toast('Text mit Code kopiert'); } catch (e) { openSheet('Zugang', `<textarea class="inp" readonly style="min-height:140px">${h(text)}</textarea>`); }
 }
 

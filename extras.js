@@ -59,32 +59,6 @@ function musicSheet(id) {
 }
 
 // ======================================================================
-// Kunden bekommen im Link mehr: Shotliste, Moodboard (Links/Notizen), Videos mit Versionen, Feedback-Knopf
-// ======================================================================
-function clientExtras(pid) {
-  const p = project(pid);
-  return {
-    idea: p.idea || '',
-    shots: shotsOf(pid).map(s => ({ n: s.n, title: s.title || '', size: s.size || '', dur: s.dur || null })),
-    board: boardOf(pid).filter(c => c.kind !== 'bild').map(c => ({ kind: c.kind, text: c.text || '', url: c.url || '', color: c.color || '' })),
-    delivs: delivsOf(pid).map(d => ({ title: d.title || 'Video', format: d.format || '', platform: d.platform || '', status: (DSTEPS.find(s => s[0] === d.status) || DSTEPS[0])[1], due: d.due || '', versions: (d.versions || []).filter(v => /^https?:\/\//.test(v.link || '')).map((v, i) => ({ v: i + 1, link: v.link })) })),
-  };
-}
-function clientSections(d) {
-  const c = d.client_view; if (!c) return '';
-  const ph = (d.fromPhone || '').replace(/[^\d+]/g, '').replace(/^00/, '').replace(/^0/, '49').replace('+', '');
-  const fb = (title, v) => ph ? `https://wa.me/${ph}?text=${encodeURIComponent(`Feedback zu „${title}“${v ? ' (V' + v + ')' : ''}:\n0:00 – `)}` : '';
-  let html = '';
-  if (c.delivs.length) html += `<div class="card stack" style="margin-bottom:16px"><h2>Videos</h2>${c.delivs.map(x => `<div class="person" style="flex-direction:column;align-items:stretch"><div class="row"><b style="flex:1">${h(x.title)}</b><span class="pill warm">${h(x.status)}</span></div><div class="faint">${[x.format, x.platform, x.due ? 'Abgabe ' + fmtDate(x.due, false) : ''].filter(Boolean).map(h).join(' · ')}</div>
-    ${x.versions.length ? `<div class="row">${x.versions.map(v => `<a class="btn small" href="${h(v.link)}" target="_blank" rel="noopener">V${v.v} ansehen ↗</a>`).join('')}${fb(x.title, x.versions.length) ? `<a class="btn small primary" href="${fb(x.title, x.versions.length)}" target="_blank" rel="noopener">Feedback geben</a>` : ''}</div>` : ''}</div>`).join('')}
-    <p class="faint">Feedback am besten mit Zeitangabe, z.B. „0:12 Logo größer“.</p></div>`;
-  if (c.shots.length) html += `<div class="card stack" style="margin-bottom:16px"><h2>Geplante Einstellungen</h2>${c.shots.map(s => `<div class="row" style="gap:10px;border-bottom:1px solid var(--line);padding:6px 0"><span class="mono faint" style="width:24px">${s.n}</span><span style="flex:1">${h(s.title)}</span><span class="faint">${h(s.size)}</span></div>`).join('')}</div>`;
-  if (c.board.length) html += `<div class="card stack" style="margin-bottom:16px"><h2>Look & Referenzen</h2>${c.board.map(b => b.kind === 'link' ? `<a class="btn" style="justify-content:space-between" href="${/^https?:\/\//.test(b.url) ? h(b.url) : '#'}" target="_blank" rel="noopener"><span>${h(b.text || b.url)}</span><span>↗</span></a>` : b.kind === 'farbe' ? `<div class="row"><span style="width:28px;height:28px;border-radius:6px;background:${/^#[0-9a-f]{3,8}$/i.test(b.color) ? b.color : '#888'}"></span><span>${h(b.text || b.color)}</span></div>` : `<p style="white-space:pre-wrap">${h(b.text)}</p>`).join('')}</div>`;
-  if (c.idea) html = `<div class="card flat" style="margin-bottom:16px"><div class="eyebrow">Idee</div><p style="white-space:pre-wrap;margin-top:4px">${h(c.idea)}</p></div>` + html;
-  return html;
-}
-
-// ======================================================================
 // Einverständnis als PDF (eigener kleiner PDF-Bauer, ohne fremde Bibliothek)
 // ======================================================================
 async function imageBlobToPdf(blob) {

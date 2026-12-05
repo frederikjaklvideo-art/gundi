@@ -62,7 +62,9 @@ function contactSheet(id) {
     <div class="form-grid">${fld('Rolle', sel('role', c.role, ROLES))}${fld('Was macht die Person?', `<input class="inp" name="task" value="${h(c.task)}" placeholder="z.B. Model, Helfer, Styling">`)}</div>
     <div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="${h(c.phone)}" inputmode="tel">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="${h(c.email)}">`)}</div>
     <div class="form-grid">${fld('Instagram', `<input class="inp" name="insta" value="${h(c.insta)}" placeholder="@name">`)}${fld('Notfallkontakt', `<input class="inp" name="emergency" value="${h(c.emergency)}">`)}</div>
-    ${fld('Notiz', `<input class="inp" name="note" value="${h(c.note)}" placeholder="Größe, Konfektion, Besonderheiten …">`)}`,
+    <div class="form-grid four-col">${fld('Größe (cm)', `<input class="inp" name="height" value="${h(c.height)}" inputmode="numeric">`)}${fld('Oberteil', `<input class="inp" name="top" value="${h(c.top)}">`)}${fld('Hose', `<input class="inp" name="bottom" value="${h(c.bottom)}">`)}${fld('Schuhe', `<input class="inp" name="shoes" value="${h(c.shoes)}">`)}</div>
+    <div class="form-grid">${fld('Allergien', `<input class="inp" name="allergies" value="${h(c.allergies)}">`)}${fld('Volljährig', sel('adult', c.adult || '', [['', 'unbekannt'], ['ja', 'Ja, 18+'], ['nein', 'Nein']]))}</div>
+    ${fld('Notiz', `<input class="inp" name="note" value="${h(c.note)}" placeholder="Besonderheiten …">`)}`,
     `${id ? '<button class="btn danger left" id="ct-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="ct-ok">Speichern</button>`);
   s.querySelector('#ct-ok').onclick = () => {
     const d = formData(s); if (!d.name) { toast('Gib einen Namen ein'); return; }
@@ -204,7 +206,6 @@ function buildInvite(pid, personId, withPhones) {
     links: (p.links || []).filter(l => l.share && /^https?:\/\//.test(l.url || '')).map(l => ({ label: l.label || 'Link', url: l.url })),
     loc: p.loc ? { contact: p.loc.contact || '', parking: p.loc.parking || '', guest: p.loc.guest || '' } : null,
     fromPhone: localStorageGet('gundi.ownerPhone') || '',
-    client_view: me && me.role === 'Kunde' ? clientExtras(pid) : null,
   };
 }
 async function inviteSheet(personId) {
@@ -212,7 +213,7 @@ async function inviteSheet(personId) {
   const p = project(x.pid);
   let withPhones = true;
   const s = openSheet(`Link für ${x.name}`, `
-    <p class="muted">${h(x.name)} bekommt einen Link. Ein Tipp darauf öffnet Gundi – mit ihrem Drehtag: Zeit, Ort, Ablauf, ihre Aufgaben, Notfall${(p.links || []).some(l => l.share) ? ' und die freigegebenen Ordner' : ''}. Ändert sich etwas, schick den Link einfach neu.</p>
+    <p class="muted">${h(x.name)} bekommt einen Link. Ein Tipp darauf öffnet den EXAKT Planer – mit ihrem Drehtag: Zeit, Ort, Ablauf, ihre Aufgaben, Notfall${(p.links || []).some(l => l.share) ? ' und die freigegebenen Ordner' : ''}. Ändert sich etwas, schick den Link einfach neu.</p>
     <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="iv-ph" checked>Telefonnummern von Crew, Kunde und Location mitschicken <span class="faint">(Nummern anderer Models nie)</span></label>
     <div class="card flat" id="iv-prev"></div>`,
     `<button class="btn" id="iv-copy">Link kopieren</button>${x.phone ? '<a class="btn" id="iv-wa" target="_blank" rel="noopener">WhatsApp</a>' : ''}<button class="btn primary" id="iv-share">Teilen …</button>`);
@@ -238,7 +239,7 @@ async function inviteSheet(personId) {
 async function handleInvite(code) {
   try {
     const data = await unpackData(code);
-    if (!data || data.app !== 'gundi') throw new Error('kein Gundi-Link');
+    if (!data || data.app !== 'gundi') throw new Error('kein EXAKT-Planer-Link');
     const id = ('i' + (data.pid || '') + '-' + ((data.person && data.person.name) || 'x')).replace(/[^\w-]/g, '').slice(0, 60);
     const old = Store.get('invites', id);
     Store.put('invites', { id, data, receivedAt: Date.now() }, { silent: true });
@@ -274,15 +275,14 @@ function viewInvite(id) {
   const d0 = days[0] || {}, n0 = d0.date ? daysUntil(d0.date) : null;
   const after = n0 != null && n0 < 0;
   return `<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from ? 'Einladung von ' + h(d.from) : 'Einladung'}</div>
-      <h1>${me.role === 'Kunde' ? `Hallo ${h(first)}!` : after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
+      <h1>${after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
       ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum Dreh` : n0 === 1 ? '<b>Morgen</b> ist Dreh' : n0 === 0 ? '<b>Heute</b> ist Dreh' : 'Der Dreh ist vorbei – deine Bilder findest du unten'}</div>` : ''}</div>
     ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>${after ? 'Deine Bilder & Videos' : 'Ordner & Links'}</h2>${d.links.map(l => `<a class="btn ${after ? 'primary' : ''}" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
-    ${clientSections(d)}
     ${(d.tasks || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>Deine Aufgaben</h2>${d.tasks.map(t => `<div class="row" style="gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${t.done ? '✓' : '○'}</span><span style="flex:1">${h(t.text)}</span>${t.due ? `<span class="pill">${fmtDate(t.due, false)}</span>` : ''}</div>`).join('')}</div>` : ''}
     ${days.map(dayHtml).join('') || '<div class="empty"><h3>Termin folgt</h3></div>'}
     ${(d.team || []).length ? `<div class="card stack"><h2>Wer ist dabei</h2><div class="ppl">${d.team.map(x => `<div class="person"><div><b>${h(x.name)}</b><div class="faint">${h(x.task || x.role || '')}</div></div>${telLink(x.phone)}</div>`).join('')}</div></div>` : ''}
-    ${isStandalone() ? '' : `<div class="card stack install-card" style="margin-top:16px"><h2>Gundi aufs Handy holen</h2>
-      <ol class="steps"><li>Unten auf <b>Teilen</b> <span class="key">⬆︎</span></li><li><b>Zum Home-Bildschirm</b></li><li><b>Als Web-App öffnen</b> an → Hinzufügen</li><li>Gundi öffnen. Fehlt der Dreh? <b>Link einfügen</b></li></ol>
+    ${isStandalone() ? '' : `<div class="card stack install-card" style="margin-top:16px"><h2>EXAKT Planer aufs Handy holen</h2>
+      <ol class="steps"><li>Unten auf <b>Teilen</b> <span class="key">⬆︎</span></li><li><b>Zum Home-Bildschirm</b></li><li><b>Als Web-App öffnen</b> an → Hinzufügen</li><li>EXAKT Planer öffnen. Fehlt der Dreh? <b>Link einfügen</b></li></ol>
       <button class="btn" data-fx="copy-self">Link kopieren (für Schritt 4)</button></div>`}
     <p class="faint" style="margin-top:14px">Stand: ${new Date(d.sent).toLocaleString('de-DE')} · Bei Änderungen bekommst du einen neuen Link.</p>
     <div class="row" style="margin-top:10px"><button class="btn danger small" data-fx="invite-del" data-id="${inv.id}">Einladung entfernen</button></div>`;

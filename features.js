@@ -123,10 +123,10 @@ function paceCard(p) {
 // Einverständnis / Model Release
 // ======================================================================
 const RELEASE_VERSION = 'Entwurf 1 (05.12.2026)';
-const USES = [['social', 'Social Media (Instagram, TikTok, YouTube)'], ['web', 'Website des Auftraggebers'], ['werbung', 'Werbung (auch bezahlte Anzeigen)'], ['portfolio', 'Portfolio von Gundi-Nutzer (Referenz)']];
-function ownerName() { return localStorageGet('gundi.owner') || ''; }
+const USES = [['social', 'Social Media (Instagram, TikTok, YouTube)'], ['web', 'Website des Auftraggebers'], ['werbung', 'Werbung (auch bezahlte Anzeigen)'], ['portfolio', 'Portfolio von Exakt-Clothing-Nutzer (Referenz)']];
+function ownerName() { return localStorageGet('gundi.owner') || 'Exakt Clothing'; }
 function releaseText(x, p, opt) {
-  const uses = USES.filter(([k]) => opt.uses.includes(k)).map(([, l]) => l.replace('Gundi-Nutzer', ownerName()));
+  const uses = USES.filter(([k]) => opt.uses.includes(k)).map(([, l]) => l.replace('Exakt-Clothing-Nutzer', ownerName()));
   return [
     `Einverständnis zu Foto- und Videoaufnahmen`,
     `Ich, ${x.name || '________'}, bin damit einverstanden, dass ${ownerName() || '________'} am ${fmtDate(opt.date)} im Rahmen des Projekts „${p.name}“${p.client ? ` (Auftraggeber: ${p.client})` : ''} Foto- und Videoaufnahmen von mir macht.`,
@@ -143,7 +143,7 @@ function releaseSheet(personId) {
     <div class="alert" style="background:var(--warn-soft);color:var(--warn)">Entwurf – vor dem ersten Werbeauftrag von einer Fachperson prüfen lassen. Kein Rechtsrat.</div>
     ${fld('Aufnahmen durch (dein Name / Firma)', `<input class="inp" id="rl-owner" value="${h(ownerName())}" placeholder="Vor- und Nachname">`)}
     <div class="form-grid">${fld('Name', `<input class="inp" id="rl-name" value="${h(x.name)}">`)}${fld('Datum der Aufnahmen', `<input class="inp" type="date" id="rl-date" value="${h(opt.date)}">`)}</div>
-    <div class="field"><span>Verwendung</span>${USES.map(([k, l]) => `<label class="row" style="gap:8px"><input type="checkbox" class="rl-use" value="${k}" ${opt.uses.includes(k) ? 'checked' : ''} style="width:20px;height:20px">${h(l.replace('Gundi-Nutzer', ownerName()))}</label>`).join('')}</div>
+    <div class="field"><span>Verwendung</span>${USES.map(([k, l]) => `<label class="row" style="gap:8px"><input type="checkbox" class="rl-use" value="${k}" ${opt.uses.includes(k) ? 'checked' : ''} style="width:20px;height:20px">${h(l.replace('Exakt-Clothing-Nutzer', ownerName()))}</label>`).join('')}</div>
     <div class="form-grid">${fld('Dauer', `<select class="inp" id="rl-dur"><option value="unbefristet">Unbefristet</option><option value="befristet">Befristet</option></select>`)}${fld('Befristet bis', `<input class="inp" type="date" id="rl-until">`)}</div>
     ${fld('Vergütung', `<input class="inp" id="rl-pay" placeholder="keine / 50 € / Kleidung">`)}
     <label class="row" style="gap:8px"><input type="checkbox" id="rl-minor" style="width:20px;height:20px">Person ist unter 18</label>
@@ -194,7 +194,7 @@ async function releaseImage(lines, sig, sig2, name) {
   put(sig, `Unterschrift ${name || ''}`);
   if (sig2) put(sig2, 'Unterschrift Erziehungsberechtigte/r');
   ctx.font = '22px Arial'; ctx.fillStyle = '#777';
-  ctx.fillText(`Unterschrieben am ${new Date().toLocaleString('de-DE')} · ${RELEASE_VERSION} · erstellt mit Gundi`, pad, cv.height - pad);
+  ctx.fillText(`Unterschrieben am ${new Date().toLocaleString('de-DE')} · ${RELEASE_VERSION} · erstellt mit dem EXAKT Planer`, pad, cv.height - pad);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 async function showRelease(personId) {

@@ -702,3 +702,15 @@ body.locked #btn-menu, body.locked .top-actions, body.locked #side, body.locked 
 body.locked .logo { pointer-events: none; }
 body.locked #gundi { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "view"; }
 body.locked #view { padding-bottom: 0; }
+/* Steckbrief */
+.profile { display: flex; flex-direction: column; gap: 16px; padding: 18px 0 40px; }
+.lock-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.lock-head h1 { font-size: 26px; }
+.profile .seg label { cursor: pointer; padding: 8px 16px; }
+.profile-send { margin-bottom: 16px; border-color: color-mix(in srgb, var(--tungsten) 50%, var(--line)); }
+.form-grid.four-col { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 520px) { .form-grid.four-col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.profile .seg label { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.profile .seg label + label { border-left: 1px solid var(--line-2); }
+.profile .seg label.on { background: var(--ink); color: var(--bg); }
+@media (max-width: 760px) { .logo span { font-size: 17px; white-space: nowrap; } #crumbs { min-width: 0; overflow: hidden; } #crumbs b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } }

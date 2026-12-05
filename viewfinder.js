@@ -87,5 +87,5 @@ function openViewfinder(pid) {
   }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
     .then(s => { st.stream = s; video.srcObject = s; return video.play(); })
-    .catch(err => { msg.hidden = false; msg.textContent = 'Kein Kamerazugriff (' + (err && err.name || 'Fehler') + '). In den Einstellungen Kamera für Safari erlauben oder Gundi einmal direkt in Safari öffnen.'; });
+    .catch(err => { msg.hidden = false; msg.textContent = 'Kein Kamerazugriff (' + (err && err.name || 'Fehler') + '). In den Einstellungen Kamera für Safari erlauben oder den EXAKT Planer einmal direkt in Safari öffnen.'; });
 }
