@@ -920,6 +920,7 @@ function gearSheet(id) {
 function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
+    <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der Gundi-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="card stack"><h2>Team</h2><p class="muted" style="margin:0">Gemeinsam mit dem Team arbeiten kommt als nächster Schritt: Dafür braucht Gundi einen Sync-Dienst, über den alle Geräte dieselben Projekte sehen. Bis dahin liegen deine Daten nur auf diesem Gerät.</p></div>
@@ -1118,6 +1119,12 @@ function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 function onSubmit(e) {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
+  if (f.dataset.form === 'paste-link') {
+    const v = (f.querySelector('[name=link]').value || '').trim();
+    const m = v.match(/#(paket|teil)=([\w-]+)/);
+    if (!m) { toast('Das ist kein Gundi-Link'); return; }
+    location.hash = '#' + m[1] + '=' + m[2]; return;
+  }
   if (f.dataset.form === 'pack-add') {
     const d = formData(f);
     if (!d.name) { f.querySelector('[name=name]').focus(); return; }
@@ -1132,7 +1139,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
