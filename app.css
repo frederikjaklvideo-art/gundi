@@ -671,3 +671,29 @@ details.more > .stack { margin-top: 12px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --night: #2a2b2b; --night-ink: #ecebe7; } }
 .hero, .dispo-times div, .dm-clock, .ih-count { background: var(--night); color: var(--night-ink); }
 .hero .count small, .hero .s, .dispo-times small, .dm-clock small { color: color-mix(in srgb, var(--night-ink) 65%, transparent); opacity: 1; }
+
+/* ---------- v3.9 Symbole ---------- */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; display: inline-block; }
+.icon-btn .ic { width: 21px; height: 21px; }
+.nav-link i { display: inline-flex; align-items: center; justify-content: center; }
+.nav-link i .ic { width: 18px; height: 18px; }
+.side-group > div .ic { width: 13px; height: 13px; }
+.menu-tile i { display: inline-flex; height: 26px; align-items: center; color: var(--ink-2); }
+.menu-tile i .ic { width: 24px; height: 24px; }
+.menu-tile:hover i { color: var(--tungsten); }
+.menu-row > span { display: flex; align-items: center; gap: 6px; }
+.menu-row > span .ic { width: 15px; height: 15px; }
+.rc-icon .ic { width: 15px; height: 15px; }
+#tabbar a i .ic { width: 23px; height: 23px; stroke-width: 1.7; }
+.phase-switch a i .ic { width: 17px; height: 17px; }
+#tabbar a.on i .ic, .phase-switch a.on i .ic { stroke-width: 2.1; }
+.tiles.three { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tiles.three .tile { padding: 12px 12px; min-width: 0; }
+.tiles.three .tile .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tiles.three .tile .v { font-size: 22px; white-space: nowrap; }
+.tile.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.tile.ok .v { color: var(--ok); }
+.menu-grid.four { grid-template-columns: repeat(4, 1fr); }
+.menu-grid.four .menu-tile { min-height: 70px; padding: 10px 2px; }
+.menu-grid.four .menu-tile b { font-size: 12px; }
+.tiles.three .tile .v .faint { font-family: var(--body); }

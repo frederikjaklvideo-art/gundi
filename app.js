@@ -118,10 +118,10 @@ function pickImages(multiple, cb) {
 // Navigation – Struktur nach Phasen eines Drehs
 // ======================================================================
 const PROJ_NAV = [
-  { k: 'plan', label: 'Planen', icon: '✎', tabs: [['ueberblick', 'Überblick'], ['board', 'Moodboard'], ['shots', 'Shots'], ['setplan', 'Setplan'], ['location', 'Location']] },
-  { k: 'orga', label: 'Organisieren', icon: '☰', tabs: [['drehtag', 'Dispo'], ['personen', 'Personen'], ['aufgaben', 'Aufgaben'], ['pack', 'Packliste'], ['checks', 'Checks']] },
-  { k: 'dreh', label: 'Drehen', icon: '●', tabs: [['set', 'Dreh-Modus']] },
-  { k: 'post', label: 'Danach', icon: '✓', tabs: [['post', 'Schnitt & Lieferung'], ['publish', 'Veröffentlichen'], ['backup', 'Sicherung & Bilanz']] },
+  { k: 'plan', label: 'Planen', icon: 'pencil', tabs: [['ueberblick', 'Überblick'], ['board', 'Moodboard'], ['shots', 'Shots'], ['setplan', 'Setplan'], ['location', 'Location']] },
+  { k: 'orga', label: 'Organisieren', icon: 'list', tabs: [['drehtag', 'Dispo'], ['personen', 'Personen'], ['aufgaben', 'Aufgaben'], ['pack', 'Packliste'], ['checks', 'Checks']] },
+  { k: 'dreh', label: 'Drehen', icon: 'rec', tabs: [['set', 'Dreh-Modus']] },
+  { k: 'post', label: 'Danach', icon: 'check', tabs: [['post', 'Schnitt & Lieferung'], ['publish', 'Veröffentlichen'], ['backup', 'Sicherung & Bilanz']] },
 ];
 const phaseOf = tab => PROJ_NAV.find(g => g.tabs.some(t => t[0] === tab)) || PROJ_NAV[0];
 UI.lastTab = UI.lastTab || {};
@@ -137,7 +137,7 @@ function parseRoute() {
 }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
-const NAV = [['start', '⌂', 'Start'], ['projekte', '▦', 'Projekte'], ['dreh', '●', 'Dreh'], ['lib', '◩', 'Bibliothek'], ['mehr', '⋯', 'Mehr']];
+const NAV = [['start', 'home', 'Start'], ['projekte', 'grid', 'Projekte'], ['dreh', 'rec', 'Dreh'], ['lib', 'library', 'Bibliothek'], ['mehr', 'more', 'Mehr']];
 // Welcher Dreh ist „jetzt“? Heute zuerst, sonst der nächste.
 function drehTarget() {
   const t = todayIso();
@@ -156,21 +156,21 @@ function renderNav() {
   const r = UI.route;
   const cur = r.name === 'project' ? 'projekte' : r.name;
   const dt = drehTarget();
-  let side = NAV.filter(n => n[0] !== 'dreh').map(([k, i, l]) => `<a class="nav-link ${cur === k ? 'on' : ''}" href="#${k}"><i>${i}</i>${l}</a>`).join('');
+  let side = NAV.filter(n => n[0] !== 'dreh').map(([k, i, l]) => `<a class="nav-link ${cur === k ? 'on' : ''}" href="#${k}"><i>${ic(i)}</i>${l}</a>`).join('');
   const miss = postsAll().filter(needsNumbers).length;
-  side = side.replace('<a class="nav-link ' + (cur === 'mehr' ? 'on' : '') + '" href="#mehr">', `<a class="nav-link ${cur === 'auswertung' ? 'on' : ''}" href="#auswertung"><i>↗</i>Auswertung${miss ? `<span class="badge">${miss}</span>` : ''}</a><a class="nav-link ${cur === 'mehr' ? 'on' : ''}" href="#mehr">`);
-  if (dt && dt.today) side = `<a class="nav-link" href="#dreh" style="color:var(--tungsten);font-weight:700"><i>●</i>Heute ist Dreh<span class="badge">live</span></a>` + side;
+  side = side.replace('<a class="nav-link ' + (cur === 'mehr' ? 'on' : '') + '" href="#mehr">', `<a class="nav-link ${cur === 'auswertung' ? 'on' : ''}" href="#auswertung"><i>${ic('chart')}</i>Auswertung${miss ? `<span class="badge">${miss}</span>` : ''}</a><a class="nav-link ${cur === 'mehr' ? 'on' : ''}" href="#mehr">`);
+  if (dt && dt.today) side = `<a class="nav-link" href="#dreh" style="color:var(--tungsten);font-weight:700"><i>${ic('rec')}</i>Heute ist Dreh<span class="badge">live</span></a>` + side;
   if (r.name === 'project' && project(r.id)) {
     const p = project(r.id), c = projCounts(p);
     side += `<div class="side-project"><div class="eyebrow"><span class="dot" style="background:${TYPE_COLOR[p.type]};margin-right:6px"></span>${h(TYPES[p.type] || '')}</div><div class="pname">${h(p.name)}</div><div class="faint">${projDate(p) ? fmtDate(projDate(p)) : 'Kein Termin'}</div></div>` +
-      PROJ_NAV.map(g => `<div class="side-group"><div>${g.icon} ${g.label}</div>${g.tabs.map(([k, l]) => `<a class="side-tab ${r.tab === k ? 'on' : ''} ${k === 'set' ? 'dreh' : ''}" href="#p/${p.id}/${k}"><span>${l}</span>${c[k] ? `<span class="cnt">${c[k]}</span>` : ''}</a>`).join('')}</div>`).join('');
+      PROJ_NAV.map(g => `<div class="side-group"><div>${ic(g.icon)} ${g.label}</div>${g.tabs.map(([k, l]) => `<a class="side-tab ${r.tab === k ? 'on' : ''} ${k === 'set' ? 'dreh' : ''}" href="#p/${p.id}/${k}"><span>${l}</span>${c[k] ? `<span class="cnt">${c[k]}</span>` : ''}</a>`).join('')}</div>`).join('');
   } else {
     const act = projects().filter(p => p.status !== 'fertig').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 10);
     side += `<div class="side-label">Aktive Projekte <a href="#" data-act="new-project">+ Neu</a></div>` +
       (act.length ? act.map(p => `<a class="side-proj" href="#p/${p.id}/${UI.lastTab[p.id] || 'ueberblick'}"><span class="dot" style="background:${TYPE_COLOR[p.type] || 'var(--ink-3)'}"></span><span>${h(p.name)}</span></a>`).join('') : `<div class="faint" style="padding:4px 11px">Noch keine</div>`);
   }
   $('#side').innerHTML = side;
-  $('#tabbar').innerHTML = NAV.map(([k, i, l]) => `<a class="${cur === k ? 'on' : ''} ${k === 'dreh' ? 'dreh' : ''}" href="#${k}"><i>${i}</i>${k === 'dreh' && dt && dt.today ? 'Heute' : l}</a>`).join('');
+  $('#tabbar').innerHTML = NAV.map(([k, i, l]) => `<a class="${cur === k ? 'on' : ''} ${k === 'dreh' ? 'dreh' : ''}" href="#${k}"><i>${ic(i)}</i>${k === 'dreh' && dt && dt.today ? 'Heute' : l}</a>`).join('');
   let c = '';
   if (r.name === 'project') { const p = project(r.id); c = `<a href="#projekte">Projekte</a><span class="sep">›</span><b>${h(p ? p.name : '')}</b>`; }
   else if (r.name === 'lib') c = `<b>Bibliothek</b>`;
@@ -184,7 +184,12 @@ function renderNav() {
 
 function render() {
   if (location.hash.startsWith('#teil=')) { handleInvite(location.hash.slice(6)); return; }
-  if (location.hash.startsWith('#paket=')) { if (getMode() === 'team') handlePaket(location.hash.slice(7)); else location.replace('#start'); return; }
+  if (location.hash.startsWith('#paket=')) {
+    if (getMode() === 'team') { localStorageSet('gundi.pendingPaket', ''); handlePaket(location.hash.slice(7)); return; }
+    if (getMode() === 'none') { localStorageSet('gundi.pendingPaket', location.hash.slice(7)); setTimeout(() => toast('Erst Code eingeben – das Paket wird danach übernommen'), 400); }
+    else toast('Pakete können nur Chef und Mitarbeiter übernehmen');
+    location.replace('#start'); return;
+  }
   if (getMode() === 'none') {
     $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
     $('#view').innerHTML = `<div class="wrap narrow">${viewLocked()}</div>`; return;
@@ -219,7 +224,7 @@ function render() {
     v.innerHTML = `<div class="wrap ${['mehr', 'hilfe', 'invite'].includes(r.name) ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
-  if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) window.scrollTo(0, 0);
+  if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) { window.scrollTo(0, 0); maybeSectionTour(r); }
 }
 function viewNoShoot() {
   return `<div class="page-head"><h1>Dreh</h1></div><div class="empty"><h3>Kein Dreh geplant</h3><p>Sobald ein Projekt einen Drehtag hat, öffnet dieser Knopf direkt den Dreh-Modus: Zeitplan, Shots, Takes, Notfall.</p><a class="btn primary" href="#projekte">Zu den Projekten</a></div>`;
@@ -287,10 +292,8 @@ function viewStart() {
       <div class="count">${n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n}<small>${n > 1 ? 'Tage bis zum Dreh' : 'ist Dreh'}</small></div>
       <div><div class="t">${h(nx.p.name)}</div><div class="s">${fmtDate(nx.date)}${nx.day && nx.day.call ? ' · Treffpunkt ' + h(nx.day.call) : ''}${nx.day && nx.day.place ? ' · ' + h(nx.day.place) : ''}</div></div>
       <div class="go">${n === 0 ? 'Dreh-Modus ›' : 'Zur Dispo ›'}</div></a>
-      <div class="tiles" style="margin-top:12px">
-        <a class="tile" href="#p/${nx.p.id}/shots"><div class="k">Shots offen</div><div class="v">${open}<span class="faint"> / ${shots.length}</span></div></a>
-        <a class="tile" href="#p/${nx.p.id}/pack"><div class="k">Eingepackt</div><div class="v">${packed}<span class="faint"> / ${pack.length}</span></div></a>
-        <a class="tile" href="#p/${nx.p.id}/checks"><div class="k">Vorbereitung</div><div class="v">${checked}<span class="faint"> / ${checks.length}</span></div></a>
+      <div class="tiles three" style="margin-top:12px">
+        ${[['shots', 'Shots offen', open, shots.length], ['pack', 'Eingepackt', packed, pack.length], ['checks', 'Checks', checked, checks.length]].map(([t, k, n, all]) => `<a class="tile ${all && (t === 'shots' ? n === 0 : n === all) ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
       </div>`;
   }
   const ag = agendaItems(30);
@@ -365,7 +368,7 @@ function viewProject(p, tab) {
   const c = projCounts(p);
   const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><span class="dot" style="background:${TYPE_COLOR[p.type]}"></span>${h(TYPES[p.type] || '')}${p.client ? ' · ' + h(p.client) : ''}${projDate(p) ? ' · ' + fmtDate(projDate(p)) : ''}</div><h1>${h(p.name)}</h1></div>
     <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-    <nav class="phase-switch">${PROJ_NAV.map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${g.icon}</i>${g.label}</a>`; }).join('')}</nav>
+    <nav class="phase-switch">${PROJ_NAV.map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
   UI.lastTab['ph_' + p.id + ph.k] = tab;
   const body = {
@@ -418,7 +421,7 @@ function tabOverview(p) {
     const m = st[g.k], keys = Object.keys(m), done = keys.filter(k => m[k]).length, all = done === keys.length;
     const isNow = !all && !nowSet; if (isNow) nowSet = true;
     const label = g.k === 'dreh' ? `${st.good}/${st.shotsN} Shots` : `${done}/${keys.length}`;
-    return `<div class="road-card ${all ? 'done' : isNow ? 'now' : ''}"><a class="rc-head" href="#p/${p.id}/${g.tabs[0][0]}"><span class="rc-icon">${all ? '✓' : g.icon}</span><b>${g.label}</b><span class="spacer"></span><span class="mono faint">${label}</span></a>
+    return `<div class="road-card ${all ? 'done' : isNow ? 'now' : ''}"><a class="rc-head" href="#p/${p.id}/${g.tabs[0][0]}"><span class="rc-icon">${ic(all ? 'check' : g.icon)}</span><b>${g.label}</b><span class="spacer"></span><span class="mono faint">${label}</span></a>
       <div class="rc-list">${g.tabs.map(([k, l]) => `<a href="#p/${p.id}/${k}"><span class="rc-dot ${m[k] ? 'ok' : ''}"></span>${l}<span class="spacer"></span>›</a>`).join('')}</div></div>`;
   }).join('');
   const b = (f, ph = '') => `data-bind="projects|${p.id}|${f}" placeholder="${h(ph)}"`;
@@ -982,7 +985,7 @@ function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
     <div class="card stack"><h2>Deine Angaben für Links</h2><p class="faint">Stehen in Einladungen und beim Feedback-Knopf für Kunden.</p><div class="form-grid">${fld('Name / Firma', `<input class="inp" data-ls="gundi.owner" value="${h(localStorageGet('gundi.owner') || '')}" placeholder="Frederik Till">`)}${fld('Telefon (für WhatsApp-Feedback)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(localStorageGet('gundi.ownerPhone') || '')}" inputmode="tel" placeholder="0179 …">`)}</div></div>
-    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}</p></div>
+    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps einschalten' : 'Kurz-Tipps neu zeigen'}</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}</p></div>
     <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der Gundi-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -1184,6 +1187,7 @@ async function onClick(e) {
     }
     case 'restore': $('#file-backup').click(); break;
     case 'update-now': checkUpdateNow(b); break;
+    case 'tips-toggle': resetSectionTours(); toast('Kurz-Tipps kommen beim nächsten Öffnen der Bereiche wieder'); render(); break;
   }
 }
 function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -1211,7 +1215,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.8';
+const APP_VERSION = '3.9';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

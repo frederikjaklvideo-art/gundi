@@ -5,7 +5,8 @@
 // Ersten sichtbaren Treffer aus mehreren Selektoren finden (Handy und Mac haben andere Knöpfe)
 function coachFind(sels) {
   for (const s of [].concat(sels)) {
-    for (const el of document.querySelectorAll(s)) {
+    let list = []; try { list = document.querySelectorAll(s); } catch (e) { continue; }
+    for (const el of list) {
       const r = el.getBoundingClientRect();
       if (r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null) return el;
     }
@@ -50,16 +51,19 @@ const COACH = {
   },
 };
 
-function runCoach(role, then) {
-  const steps = COACH[role]();
+function runCoach(role, then, given, doneKey) {
+  if (document.querySelector('.coach')) return;
+  const steps = given || COACH[role]();
+  const mini = !!given;
   let i = 0, el = null, raf = 0;
   const root = document.createElement('div'); root.className = 'coach';
   root.innerHTML = `<div class="coach-block"></div><div class="coach-hole"></div><div class="coach-tip"><div class="coach-arrow"></div><div class="coach-body"></div></div>`;
   document.body.appendChild(root);
   const hole = root.querySelector('.coach-hole'), tip = root.querySelector('.coach-tip'), body = root.querySelector('.coach-body'), arrow = root.querySelector('.coach-arrow'), block = root.querySelector('.coach-block');
 
-  const end = () => { cancelAnimationFrame(raf); window.removeEventListener('resize', place); root.remove(); localStorageSet('gundi.tour.' + role, '1'); if (then) then(); };
+  const end = () => { cancelAnimationFrame(raf); window.removeEventListener('resize', place); root.remove(); localStorageSet(doneKey || 'gundi.tour.' + role, '1'); if (then) then(); };
   function place() {
+    if (el && !document.body.contains(el)) el = coachFind(steps[i].sel);
     if (!el || !document.body.contains(el)) { hole.style.display = 'none'; tip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)'; arrow.style.display = 'none'; return; }
     const r = el.getBoundingClientRect(), pad = 6, W = innerWidth, H = innerHeight;
     Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
@@ -76,15 +80,17 @@ function runCoach(role, then) {
   function show(retry = 0) {
     const s = steps[i];
     el = coachFind(s.sel);
+    if (mini && !el && retry >= 1) { advance(); return; }
     if (!el && s.route && retry === 0) { location.hash = s.route; setTimeout(() => show(1), 450); return; }
     if (!el && retry < 3) { setTimeout(() => show(retry + 1), 300); return; }
     if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
-    body.innerHTML = `<div class="coach-step">${i + 1} / ${steps.length}</div><b>${h(s.t)}</b><p>${h(s.d)}</p>
-      <div class="row" style="justify-content:space-between;margin-top:10px"><button class="coach-skip">Beenden</button>${s.next || !el ? `<button class="btn primary small coach-next">${s.last ? 'Fertig' : 'Weiter'}</button>` : '<span class="coach-hint">👆 Tipp drauf</span>'}</div>`;
+    body.innerHTML = `<div class="coach-step">${mini ? 'Kurz gezeigt · ' : ''}${i + 1} / ${steps.length}</div><b>${h(s.t)}</b><p>${h(s.d)}</p>
+      <div class="row" style="justify-content:space-between;margin-top:10px">${mini ? '<button class="coach-skip coach-off">Keine Tipps mehr</button>' : '<button class="coach-skip">Beenden</button>'}${s.next || !el ? `<button class="btn primary small coach-next">${s.last ? 'Fertig' : 'Weiter'}</button>` : '<span class="coach-hint">👆 Tipp drauf</span>'}</div>`;
     place();
   }
   function advance() { i++; if (i >= steps.length) { end(); return; } setTimeout(() => show(0), 380); }
   root.addEventListener('click', e => {
+    if (e.target.closest('.coach-off')) { localStorageSet('gundi.tips', 'off'); toast('Tipps aus – unter Einstellungen wieder einschalten'); end(); return; }
     if (e.target.closest('.coach-skip')) { end(); return; }
     if (e.target.closest('.coach-next')) { advance(); return; }
   });
@@ -96,8 +102,68 @@ function runCoach(role, then) {
     else tip.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
   });
   window.addEventListener('resize', place);
-  closeSheet();
+  if (!mini) closeSheet();
   show(0); loop();
 }
 // Das bisherige Karten-Tutorial durch das Mitmach-Tutorial ersetzen
 showTour = function (role, then) { setTimeout(() => runCoach(role, then), 250); };
+
+// ---------- Kurz-Tipps: beim ersten Öffnen eines Bereichs die 2–4 wichtigsten Knöpfe zeigen ----------
+const SECTION_TOURS = {
+  shots: [
+    { sel: '[data-act="new-shot"]', t: 'Neuer Shot', d: 'Einstellung, Größe, Bewegung, Dauer. So entsteht die Shotliste.' },
+    { sel: '.seg:has([data-act="shot-view"])', t: 'Liste oder Board', d: 'Das Board zeigt die Shots als Storyboard-Kacheln.' },
+    { sel: '.seg:has([data-act="shot-filter"])', t: 'Filter', d: 'Am Set nur die offenen Shots anzeigen.' },
+  ],
+  drehtag: [
+    { sel: ['[data-act="day-edit"]', '[data-act="new-day"]'], t: 'Drehtag', d: 'Datum, Treffpunkt, Adresse und Ablauf eintragen.' },
+    { sel: '[data-act="day-weather"]', t: 'Wetter & Sonne', d: 'Holt Wetter, Sonnenuntergang und Sonnenstand für den Ort.' },
+    { sel: '[data-act="day-hospital"]', t: 'Krankenhaus', d: 'Sucht das nächste Krankenhaus. Steht dann auch in den Einladungen.' },
+    { sel: '[data-act="copy-dispo"]', t: 'Dispo teilen', d: 'Die ganze Dispo als Text, z.B. für die WhatsApp-Gruppe.' },
+  ],
+  set: [
+    { sel: '.cur-shot', t: 'Aktueller Shot', d: 'Was gerade gedreht wird, mit allen Infos.' },
+    { sel: '.take-btns', t: 'Take bewerten', d: 'Gut oder nochmal. Gute Takes haken den Shot ab.' },
+    { sel: '.timeline', t: 'Zeitplan', d: 'Der Ablauf des Tages – du siehst sofort, ob ihr im Plan seid.' },
+    { sel: '.sos', t: 'Notfall', d: 'Notrufnummern und das nächste Krankenhaus, immer griffbereit.' },
+  ],
+  pack: [
+    { sel: '[data-act="pack-from-sp"]', t: 'Aus dem Setplan', d: 'Alles, was im Lichtplan steht, landet mit einem Tipp in der Packliste.' },
+    { sel: '[data-act="pack-from-gear"]', t: 'Aus dem Equipment', d: 'Teile aus deiner Equipment-Liste auswählen.' },
+    { sel: '.pack-group', t: 'Abhaken', d: 'Beim Einpacken antippen. Vor dem Dreh siehst du, was noch fehlt.' },
+  ],
+  personen: [
+    { sel: '[data-act="person-new"]', t: 'Person dazu', d: 'Model, Crew oder Kunde mit Telefonnummer.' },
+    { sel: '[data-fx="contacts-pick"]', t: 'Aus Kontakten', d: 'Leute, die schon in der Bibliothek sind, mit einem Tipp holen.' },
+    { sel: '[data-fx="invite"]', t: 'Link senden', d: 'Jede Person bekommt ihren eigenen Link mit allen Infos.' },
+    { sel: ['[data-fx="release"]', '[data-fx="release-view"]'], t: 'Einverständnis', d: 'Models unterschreiben direkt auf dem Handy.' },
+  ],
+  board: [
+    { sel: '[data-act="board-add"]', t: 'Bild dazu', d: 'Referenzen, Farben, Looks – Fotos vom Handy oder Screenshots.' },
+    { sel: '[data-act="board-sec"]', t: 'Bereiche', d: 'Sortiert das Moodboard nach Look, Outfit, Licht …' },
+  ],
+  post: [{ sel: '[data-fx="deliv-new"]', t: 'Video für die Abgabe', d: 'Jedes fertige Video mit Status, Frist und Kunden-Feedback.' }],
+  publish: [
+    { sel: '[data-fx="post-new"]', t: 'Post planen', d: 'Plattform, Datum, Hook und Caption.' },
+    { sel: '[data-fx="post-from"]', t: 'Aus einem Video', d: 'Macht aus einem fertigen Video direkt einen Post.' },
+  ],
+  checks: [{ sel: '[data-fx="tpl"]', t: 'Vorlagen', d: 'Fertige Checklisten mit einem Tipp übernehmen.' }],
+  auswertung: [
+    { sel: '[data-fx="ins-acc"]', t: 'Account wählen', d: 'Zahlen pro Account vergleichen.' },
+    { sel: '[data-fx="post-open"]', t: 'Zahlen eintragen', d: 'Aufrufe, Likes, Shares nachtragen – dann zeigt Gundi, welcher Hook funktioniert.' },
+  ],
+};
+function maybeSectionTour(r) {
+  if (getMode() !== 'team' || localStorageGet('gundi.tips') === 'off' || !localStorageGet('gundi.tour.team')) return;
+  const key = r.name === 'project' ? r.tab : r.name;
+  const steps = SECTION_TOURS[key];
+  if (!steps || localStorageGet('gundi.st.' + key)) return;
+  setTimeout(() => {
+    if (document.querySelector('.coach') || document.querySelector('#sheet-root .sheet') || UI.route !== r) return;
+    const avail = steps.filter(s => coachFind(s.sel)).map(s => Object.assign({ next: true }, s));
+    if (!avail.length) return;
+    avail[avail.length - 1].last = true;
+    runCoach('team', null, avail, 'gundi.st.' + key);
+  }, 700);
+}
+function resetSectionTours() { Object.keys(SECTION_TOURS).forEach(k => localStorageSet('gundi.st.' + k, '')); localStorageSet('gundi.tips', 'on'); }

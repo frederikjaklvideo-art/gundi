@@ -40,25 +40,25 @@ const infoBtn = k => TIPS[k] ? `<button class="info-btn" data-fx="tip" data-k="$
 function openMenu() {
   if (isGast()) {
     const s = openSheet('Menü', `<div class="menu-grid">
-      <a class="menu-tile" href="#start" data-close><i>✦</i><b>Meine Drehs</b></a>
-      <a class="menu-tile" href="#hilfe" data-close><i>?</i><b>Hilfe</b></a>
-      <button class="menu-tile" data-fx="paste-invite"><i>⎘</i><b>Link einfügen</b></button>
-      <button class="menu-tile" data-fx="tour" data-v="gast"><i>▶</i><b>Tutorial</b></button></div>
+      <a class="menu-tile" href="#start" data-close><i>${ic('star')}</i><b>Meine Drehs</b></a>
+      <a class="menu-tile" href="#hilfe" data-close><i>${ic('help')}</i><b>Hilfe</b></a>
+      <button class="menu-tile" data-fx="paste-invite"><i>${ic('paste')}</i><b>Link einfügen</b></button>
+      <button class="menu-tile" data-fx="tour" data-v="gast"><i>${ic('play')}</i><b>Tutorial</b></button></div>
       ${isPreview() ? '<button class="btn small" data-fx="preview-end" style="align-self:center">Zurück zur Chef-Ansicht</button>' : '<button class="btn ghost small" data-fx="upgrade" style="align-self:center">Mitarbeiter-Code eingeben</button>'}`);
     return s;
   }
   const r = UI.route, p = r.name === 'project' ? project(r.id) : null;
-  const tile = (href, icon, label, sub = '') => `<a class="menu-tile" href="${href}" data-close><i>${icon}</i><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</a>`;
-  const btn = (fx, icon, label, extra = '') => `<button class="menu-tile" data-fx="${fx}" ${extra}><i>${icon}</i><b>${label}</b></button>`;
+  const tile = (href, icon, label, sub = '') => `<a class="menu-tile" href="${href}" data-close><i>${ic(icon)}</i><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</a>`;
+  const btn = (fx, icon, label, extra = '') => `<button class="menu-tile" data-fx="${fx}" ${extra}><i>${ic(icon)}</i><b>${label}</b></button>`;
   const s = openSheet('Alles in Gundi', `
-    <div class="menu-sec">Neu</div><div class="menu-grid">
-      ${btn('m-new-project', '＋', 'Projekt')}${btn('m-new-idea', '✎', 'Idee')}${btn('contact-new', '☺', 'Kontakt')}${btn('loc-new', '⌖', 'Location')}</div>
-    ${p ? `<div class="menu-sec">${h(p.name)}</div>${PROJ_NAV.map(g => `<div class="menu-row"><span>${g.icon} ${g.label}</span><div class="chips">${g.tabs.map(([k, l]) => `<a class="chip ${r.tab === k ? 'on' : ''}" href="#p/${p.id}/${k}" data-close style="text-decoration:none">${l}</a>`).join('')}</div></div>`).join('')}` : ''}
+    <div class="menu-sec">Neu</div><div class="menu-grid four">
+      ${btn('m-new-project', 'plus', 'Projekt')}${btn('m-new-idea', 'idea', 'Idee')}${btn('contact-new', 'user', 'Kontakt')}${btn('loc-new', 'pin', 'Location')}</div>
+    ${p ? `<div class="menu-sec">${h(p.name)}</div>${PROJ_NAV.map(g => `<div class="menu-row"><span>${ic(g.icon)} ${g.label}</span><div class="chips">${g.tabs.map(([k, l]) => `<a class="chip ${r.tab === k ? 'on' : ''}" href="#p/${p.id}/${k}" data-close style="text-decoration:none">${l}</a>`).join('')}</div></div>`).join('')}` : ''}
     <div class="menu-sec">Bereiche</div><div class="menu-grid">
-      ${tile('#start', '⌂', 'Start', 'Kalender, Demnächst')}${tile('#projekte', '▦', 'Projekte')}${tile('#dreh', '●', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', '✎', 'Ideen')}
-      ${tile('#lib/kontakte', '☺', 'Kontakte')}${tile('#lib/orte', '⌖', 'Locations')}${tile('#lib/refs', '◩', 'Referenzen')}${tile('#lib/gear', '◍', 'Equipment')}${tile('#auswertung', '↗', 'Auswertung', 'Was funktioniert')}</div>
+      ${tile('#start', 'home', 'Start', 'Kalender, Demnächst')}${tile('#projekte', 'grid', 'Projekte')}${tile('#dreh', 'rec', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', 'idea', 'Ideen')}
+      ${tile('#lib/kontakte', 'users', 'Kontakte')}${tile('#lib/orte', 'pin', 'Locations')}${tile('#lib/refs', 'image', 'Referenzen')}${tile('#lib/musik', 'music', 'Musik')}${tile('#lib/gear', 'camera', 'Equipment')}${tile('#auswertung', 'chart', 'Auswertung', 'Was funktioniert')}</div>
     <div class="menu-sec">Werkzeuge & Hilfe</div><div class="menu-grid">
-      ${btn('viewfinder', '◎', 'Sucher')}${tile('#hilfe', '?', 'Hilfe')}${btn('tour', '▶', 'Tutorial', 'data-v="team"')}${tile('#mehr', '⋯', 'Einstellungen', 'Sicherung, Darstellung')}${isChef() ? tile('#zugang', '⚿', 'Zugänge', 'Codes vergeben') + btn('preview-model', '◐', 'Als Model ansehen') : ''}</div>`);
+      ${btn('viewfinder', 'frame', 'Sucher')}${tile('#hilfe', 'help', 'Hilfe')}${btn('tour', 'play', 'Tutorial', 'data-v="team"')}${tile('#mehr', 'gear', 'Einstellungen', 'Sicherung, Darstellung')}${isChef() ? tile('#zugang', 'key', 'Zugänge', 'Codes vergeben') + btn('preview-model', 'eye', 'Als Model ansehen') : ''}</div>`);
   return s;
 }
 
@@ -156,9 +156,9 @@ function viewGastHome() {
 }
 function renderGastNav() {
   const r = UI.route;
-  const items = [['start', '✦', 'Meine Drehs'], ['hilfe', '?', 'Hilfe']];
-  $('#side').innerHTML = items.map(([k, i, l]) => `<a class="nav-link ${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${i}</i>${l}</a>`).join('');
-  $('#tabbar').innerHTML = items.map(([k, i, l]) => `<a class="${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${i}</i>${l}</a>`).join('');
+  const items = [['start', 'star', 'Meine Drehs'], ['hilfe', 'help', 'Hilfe']];
+  $('#side').innerHTML = items.map(([k, i, l]) => `<a class="nav-link ${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${ic(i)}</i>${l}</a>`).join('');
+  $('#tabbar').innerHTML = items.map(([k, i, l]) => `<a class="${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${ic(i)}</i>${l}</a>`).join('');
   $('#tabbar').classList.add('two');
   $('#crumbs').innerHTML = isPreview() ? `<b>Model-Vorschau</b> <button class="btn small" data-fx="preview-end" style="margin-left:8px">Zurück</button>` : `<b>${r.name === 'invite' ? 'Dein Dreh' : r.name === 'hilfe' ? 'Hilfe' : 'Meine Drehs'}</b>`;
 }
