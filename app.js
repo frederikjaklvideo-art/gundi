@@ -583,7 +583,7 @@ function dayView(p, d) {
       <section><h3>Wetter & Licht</h3>${w ? `<div class="wx"><b>${WMO(w.code)}</b><span class="mono">${num(w.tmin)}–${num(w.tmax)} °C</span></div>
         <div class="muted">Regen ${w.rain ?? '–'} % · Wind bis ${num(w.wind)} km/h</div>
         <div class="sun"><span>☀︎ Aufgang <b class="mono">${hhmm(w.sunrise)}</b></span><span>Untergang <b class="mono">${hhmm(w.sunset)}</b></span></div>
-        <div class="faint">Goldene Stunde ca. ${addMin(hhmm(w.sunset), -60)}–${hhmm(w.sunset)} · Blaue Stunde ca. bis ${addMin(hhmm(w.sunset), 30)}</div>`
+        <div class="faint">Goldene Stunde ca. ${addMin(hhmm(w.sunset), -60)}–${hhmm(w.sunset)} · Blaue Stunde ca. bis ${addMin(hhmm(w.sunset), 30)}</div>${d.geo ? sunTable(d) : ''}`
         : `<div class="faint">${d.address ? 'Wettervorhersage gibt es frühestens 16 Tage vorher.' : 'Erst Adresse eintragen.'}</div>`}
         ${d.address && d.date ? `<button class="btn small" data-act="day-weather" data-id="${d.id}">${w ? 'Wetter aktualisieren' : 'Wetter laden'}</button>` : ''}</section>
       <section class="sos"><h3>Notfall</h3>
@@ -655,6 +655,30 @@ function dispoText(d) {
   if (hp.name) t += `\nKrankenhaus: ${hp.name}${hp.address ? ', ' + hp.address : ''}${hp.phone ? ', ' + hp.phone : ''}`;
   if (d.notes) t += `\n\nINFO\n${d.notes}`;
   return t;
+}
+
+// ---------- Sonnenstand (Formeln wie SunCalc/NOAA, Näherung auf wenige Grad) ----------
+function sunPosition(date, lat, lon) {
+  const rad = Math.PI / 180, d = date.valueOf() / 864e5 - 0.5 + 2440588 - 2451545, e = rad * 23.4397;
+  const M = rad * (357.5291 + 0.98560028 * d);
+  const L = M + rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(L) * Math.sin(e)), ra = Math.atan2(Math.sin(L) * Math.cos(e), Math.cos(L));
+  const H = rad * (280.16 + 360.9856235 * d) - rad * -lon - ra, phi = rad * lat;
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  return { az: ((az / rad) + 180 + 360) % 360, alt: alt / rad };
+}
+const COMPASS = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
+function sunTable(d) {
+  if (!d.date || !d.geo) return '';
+  const from = minutesOf(d.call) ?? 9 * 60, to = minutesOf(d.wrap) ?? from + 6 * 60;
+  const times = []; for (let m = from; m <= Math.max(from, to); m += 120) times.push(m); if (times[times.length - 1] !== to && to > from) times.push(to);
+  const rows = times.slice(0, 6).map(m => {
+    const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const s = sunPosition(new Date(`${d.date}T${t}:00`), d.geo.lat, d.geo.lon);
+    return `<div><span class="mono">${t}</span><span>${s.alt < 0 ? 'unter dem Horizont' : `${COMPASS[Math.round(s.az / 45) % 8]} · ${Math.round(s.alt)}° hoch`}</span></div>`;
+  }).join('');
+  return `<div style="margin-top:8px;width:100%"><div class="faint" style="margin-bottom:2px">Sonnenstand (Richtung, aus der das Licht kommt)</div><div class="timeline sun-tl">${rows}</div></div>`;
 }
 
 // ---------- Ort suchen, Krankenhaus, Wetter (OpenStreetMap / Open-Meteo, kostenlos, ohne Konto) ----------
@@ -916,12 +940,13 @@ function refSheet(id) {
 // ======================================================================
 function viewGear() {
   const all = Store.all('gear');
+  const lent = all.filter(g => g.lentTo);
   const groups = {};
   all.forEach(g => (groups[g.cat || 'Sonstiges'] = groups[g.cat || 'Sonstiges'] || []).push(g));
-  return `<div class="sec-head"><h2>Equipment</h2><button class="btn primary" data-act="gear-new">+ Teil</button></div>
+  return `<div class="sec-head"><h2>Equipment</h2><button class="btn primary" data-act="gear-new">+ Teil</button></div>${lent.length ? `<div class="alert" style="margin-bottom:14px">Verliehen: ${lent.map(g => h(g.name) + ' → ' + h(g.lentTo)).join(', ')}</div>` : ''}
     ${all.length ? GEAR_CATS.filter(c => groups[c]).map(c => `<div class="gear-group"><div class="eyebrow">${h(c)} · ${groups[c].length}</div>${groups[c].sort((a, b) => a.name.localeCompare(b.name)).map(g => `
       <div class="gear-row" data-act="gear-edit" data-id="${g.id}"><span class="qty">${g.qty || 1}×</span><div style="min-width:0"><b>${h(g.name)}</b>${g.note ? `<div class="faint">${h(g.note)}</div>` : ''}</div>
-      <div class="row" style="gap:6px">${g.cat === 'Licht' && g.lux ? `<span class="pill warm">${num(g.lux)} lx @ 1 m</span>` : ''}${g.cat === 'Licht' && g.kind ? `<span class="pill">${h(LIGHT_KINDS[g.kind] || '')}</span>` : ''}</div></div>`).join('')}</div>`).join('')
+      <div class="row" style="gap:6px">${g.lentTo ? `<span class="pill bad">verliehen an ${h(g.lentTo)}${g.lentSince ? ' seit ' + fmtDate(g.lentSince, false) : ''}</span>` : ''}${g.cat === 'Licht' && g.lux ? `<span class="pill warm">${num(g.lux)} lx @ 1 m</span>` : ''}${g.cat === 'Licht' && g.kind ? `<span class="pill">${h(LIGHT_KINDS[g.kind] || '')}</span>` : ''}</div></div>`).join('')}</div>`).join('')
       : `<div class="empty"><h3>Dein Equipment fehlt noch</h3><p>Sobald deine Fotos da sind, trage ich hier alles ein. Du kannst auch selbst anfangen.</p><button class="btn primary" data-act="gear-new">Erstes Teil eintragen</button></div>`}`;
 }
 function gearSheet(id) {
@@ -934,6 +959,7 @@ function gearSheet(id) {
       <div class="form-grid">${fld('Abstrahlwinkel (°)', `<input class="inp" type="number" name="spread" min="5" max="360" value="${h(g.spread || 55)}">`)}${fld('Farbtemperatur (K)', `<input class="inp" type="number" name="cct" min="2000" max="10000" step="100" value="${h(g.cct || 5600)}">`)}</div>
       ${fld('Größe (Softbox/Panel/Stab, cm)', `<input class="inp" type="number" name="len" min="0" value="${h(g.len || 0)}">`)}
     </div>
+    <div class="form-grid">${fld('Verliehen an', `<input class="inp" name="lentTo" value="${h(g.lentTo)}" placeholder="leer = bei dir">`)}${fld('Seit', `<input class="inp" type="date" name="lentSince" value="${h(g.lentSince)}">`)}</div>
     ${fld('Notiz', `<input class="inp" name="note" value="${h(g.note)}" placeholder="Seriennummer, Zustand, geliehen von …">`)}`,
     `${id ? '<button class="btn danger left" id="g-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="g-ok">Speichern</button>`);
   s.querySelector('#g-cat').onchange = e => { s.querySelector('#g-light').hidden = e.target.value !== 'Licht'; };
@@ -1172,7 +1198,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.4';
+const APP_VERSION = '3.5';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
