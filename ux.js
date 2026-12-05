@@ -26,6 +26,7 @@ const TIPS = {
   set: 'Alles für den Drehtag auf einem Bildschirm: Shot, Takes, Zeitplan, Notfall.',
   post: 'Jedes fertige Video: Status, Versionen, Feedback mit Zeitcode, Abgabe.',
   backup: 'Speicherkarten erst formatieren, wenn alles doppelt gesichert ist.',
+  publish: 'Wann geht welches Video online, mit Hook und Caption. Nach 2 Tagen Zahlen eintragen.',
   ideen: 'Ideen sammeln. Wenn eine reif ist: „Projekt daraus“.',
   kontakte: 'Models, Helfer, Kunden – einmal anlegen, im Projekt nur noch antippen.',
   orte: 'Drehorte mit allen Infos. ★ = Stammort, beim Planen schnell auswählbar.',
@@ -54,7 +55,7 @@ function openMenu() {
     ${p ? `<div class="menu-sec">${h(p.name)}</div>${PROJ_NAV.map(g => `<div class="menu-row"><span>${g.icon} ${g.label}</span><div class="chips">${g.tabs.map(([k, l]) => `<a class="chip ${r.tab === k ? 'on' : ''}" href="#p/${p.id}/${k}" data-close style="text-decoration:none">${l}</a>`).join('')}</div></div>`).join('')}` : ''}
     <div class="menu-sec">Bereiche</div><div class="menu-grid">
       ${tile('#start', '⌂', 'Start', 'Kalender, Demnächst')}${tile('#projekte', '▦', 'Projekte')}${tile('#dreh', '●', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', '✎', 'Ideen')}
-      ${tile('#lib/kontakte', '☺', 'Kontakte')}${tile('#lib/orte', '⌖', 'Locations')}${tile('#lib/refs', '◩', 'Referenzen')}${tile('#lib/gear', '◍', 'Equipment')}</div>
+      ${tile('#lib/kontakte', '☺', 'Kontakte')}${tile('#lib/orte', '⌖', 'Locations')}${tile('#lib/refs', '◩', 'Referenzen')}${tile('#lib/gear', '◍', 'Equipment')}${tile('#auswertung', '↗', 'Auswertung', 'Was funktioniert')}</div>
     <div class="menu-sec">Werkzeuge & Hilfe</div><div class="menu-grid">
       ${btn('viewfinder', '◎', 'Sucher')}${tile('#hilfe', '?', 'Hilfe')}${btn('tour', '▶', 'Tutorial', 'data-v="team"')}${tile('#mehr', '⋯', 'Einstellungen', 'Sicherung, Darstellung')}${isChef() ? tile('#zugang', '⚿', 'Zugänge', 'Codes vergeben') + btn('preview-model', '◐', 'Als Model ansehen') : ''}</div>`);
   return s;

@@ -121,7 +121,7 @@ const PROJ_NAV = [
   { k: 'plan', label: 'Planen', icon: '✎', tabs: [['ueberblick', 'Überblick'], ['board', 'Moodboard'], ['shots', 'Shots'], ['setplan', 'Setplan'], ['location', 'Location']] },
   { k: 'orga', label: 'Organisieren', icon: '☰', tabs: [['drehtag', 'Dispo'], ['personen', 'Personen'], ['aufgaben', 'Aufgaben'], ['pack', 'Packliste'], ['checks', 'Checks']] },
   { k: 'dreh', label: 'Drehen', icon: '●', tabs: [['set', 'Dreh-Modus']] },
-  { k: 'post', label: 'Danach', icon: '✓', tabs: [['post', 'Schnitt & Lieferung'], ['backup', 'Sicherung & Bilanz']] },
+  { k: 'post', label: 'Danach', icon: '✓', tabs: [['post', 'Schnitt & Lieferung'], ['publish', 'Veröffentlichen'], ['backup', 'Sicherung & Bilanz']] },
 ];
 const phaseOf = tab => PROJ_NAV.find(g => g.tabs.some(t => t[0] === tab)) || PROJ_NAV[0];
 UI.lastTab = UI.lastTab || {};
@@ -133,7 +133,7 @@ function parseRoute() {
   if (p[0] === 'einladung' && p[1]) return { name: 'invite', id: p[1] };
   if (p[0] === 'refs') return { name: 'lib', sub: 'refs' };
   if (p[0] === 'gear') return { name: 'lib', sub: 'gear' };
-  return { name: ['start', 'projekte', 'mehr', 'dreh', 'hilfe', 'zugang'].includes(p[0]) ? p[0] : 'start' };
+  return { name: ['start', 'projekte', 'mehr', 'dreh', 'hilfe', 'zugang', 'auswertung'].includes(p[0]) ? p[0] : 'start' };
 }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
@@ -149,7 +149,7 @@ function projCounts(p) {
   return {
     shots: shotsOf(p.id).length, board: boardOf(p.id).filter(b => b.section !== 'Location').length,
     drehtag: daysOf(p.id).length, personen: peopleOf(p.id).length, pack: packOf(p.id).filter(i => !i.done).length,
-    checks: checksOf(p.id).filter(c => !c.done && c.phase !== 'nach').length, aufgaben: tasksOf(p.id).filter(t => !t.done).length, post: delivsOf(p.id).filter(d => d.status !== 'geliefert').length,
+    checks: checksOf(p.id).filter(c => !c.done && c.phase !== 'nach').length, aufgaben: tasksOf(p.id).filter(t => !t.done).length, post: delivsOf(p.id).filter(d => d.status !== 'geliefert').length, publish: postsOf(p.id).filter(x => x.status !== 'online' || needsNumbers(x)).length,
   };
 }
 function renderNav() {
@@ -157,6 +157,8 @@ function renderNav() {
   const cur = r.name === 'project' ? 'projekte' : r.name;
   const dt = drehTarget();
   let side = NAV.filter(n => n[0] !== 'dreh').map(([k, i, l]) => `<a class="nav-link ${cur === k ? 'on' : ''}" href="#${k}"><i>${i}</i>${l}</a>`).join('');
+  const miss = postsAll().filter(needsNumbers).length;
+  side = side.replace('<a class="nav-link ' + (cur === 'mehr' ? 'on' : '') + '" href="#mehr">', `<a class="nav-link ${cur === 'auswertung' ? 'on' : ''}" href="#auswertung"><i>↗</i>Auswertung${miss ? `<span class="badge">${miss}</span>` : ''}</a><a class="nav-link ${cur === 'mehr' ? 'on' : ''}" href="#mehr">`);
   if (dt && dt.today) side = `<a class="nav-link" href="#dreh" style="color:var(--tungsten);font-weight:700"><i>●</i>Heute ist Dreh<span class="badge">live</span></a>` + side;
   if (r.name === 'project' && project(r.id)) {
     const p = project(r.id), c = projCounts(p);
@@ -175,6 +177,7 @@ function renderNav() {
   else if (r.name === 'invite') c = `<b>Einladung</b>`;
   else if (r.name === 'hilfe') c = `<b>Hilfe</b>`;
   else if (r.name === 'zugang') c = `<b>Zugänge</b>`;
+  else if (r.name === 'auswertung') c = `<b>Auswertung</b>`;
   else c = `<b>${h((NAV.find(n => n[0] === r.name) || [])[2] || '')}</b>`;
   $('#crumbs').innerHTML = c;
 }
@@ -212,7 +215,7 @@ function render() {
     const p = project(r.id);
     v.innerHTML = p ? viewProject(p, r.tab) : `<div class="wrap"><div class="empty"><h3>Projekt nicht gefunden</h3><a class="btn" href="#projekte">Zu den Projekten</a></div></div>`;
   } else {
-    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : r.name === 'hilfe' ? viewHelp() : r.name === 'zugang' ? viewAccess() : viewNoShoot();
+    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : r.name === 'hilfe' ? viewHelp() : r.name === 'zugang' ? viewAccess() : r.name === 'auswertung' ? viewInsights() : viewNoShoot();
     v.innerHTML = `<div class="wrap ${['mehr', 'hilfe', 'invite'].includes(r.name) ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
@@ -232,6 +235,7 @@ function agendaItems(daysAhead = 30) {
   for (const p of projects()) {
     for (const d of daysOf(p.id)) if (d.date && d.date >= t && d.date <= end) out.push({ date: d.date, kind: 'dreh', title: p.name, sub: `Dreh${d.call ? ' · ' + d.call + ' Uhr' : ''}${d.place ? ' · ' + d.place : ''}`, href: `#p/${p.id}/drehtag`, p });
     for (const x of delivsOf(p.id)) if (x.due && x.status !== 'geliefert' && x.due >= t && x.due <= end) out.push({ date: x.due, kind: 'due', title: x.title || 'Video', sub: `Abgabe · ${p.name}`, href: `#p/${p.id}/post`, p });
+    for (const x of postsOf(p.id)) if (x.date && x.status !== 'online' && x.date >= t && x.date <= end) out.push({ date: x.date, kind: 'post', title: x.hook || 'Post', sub: `${x.platform || 'Post'}${x.time ? ' · ' + x.time : ''} · ${p.name}`, href: `#p/${p.id}/publish`, p });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -250,7 +254,7 @@ function calendar(items) {
       const d = new Date(start); d.setDate(start.getDate() + w * 7 + i);
       const k = iso(d), ev = byDate[k] || [];
       const cls = ['day', d.getMonth() !== m ? 'out' : '', k === todayIso() ? 'today' : '', ev.length ? 'has' : ''].join(' ');
-      const marks = ev.length ? `<span class="marks">${ev.slice(0, 3).map(e => `<i class="${e.kind === 'due' ? 'due' : ''}"></i>`).join('')}</span>` : '';
+      const marks = ev.length ? `<span class="marks">${ev.slice(0, 3).map(e => `<i class="${e.kind === 'due' ? 'due' : e.kind === 'post' ? 'post' : ''}"></i>`).join('')}</span>` : '';
       tds += `<td>${ev.length ? `<a class="${cls}" href="${ev[0].href}" title="${h(ev.map(e => e.title + ' – ' + e.sub).join('\n'))}">${d.getDate()}${marks}</a>` : `<span class="${cls}">${d.getDate()}</span>`}</td>`;
     }
     rows += `<tr>${tds}</tr>`;
@@ -259,7 +263,7 @@ function calendar(items) {
   }
   return `<div class="row" style="margin-bottom:8px"><h2 style="flex:1">${first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</h2><button class="icon-btn" data-act="cal" data-v="-1" aria-label="Vormonat">‹</button><button class="icon-btn" data-act="cal" data-v="0" aria-label="Heute">•</button><button class="icon-btn" data-act="cal" data-v="1" aria-label="Nächster Monat">›</button></div>
     <table class="cal"><thead><tr>${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-    <div class="row faint" style="margin-top:8px;gap:14px"><span><span class="dot" style="background:var(--tungsten)"></span> Dreh</span><span><span class="dot" style="background:var(--ok)"></span> Abgabe</span></div>`;
+    <div class="row faint" style="margin-top:8px;gap:14px"><span><span class="dot" style="background:var(--tungsten)"></span> Dreh</span><span><span class="dot" style="background:var(--ok)"></span> Abgabe</span><span><span class="dot" style="background:#8a7bd8"></span> Post</span></div>`;
 }
 function viewStart() {
   const ps = projects();
@@ -291,8 +295,10 @@ function viewStart() {
   }
   const ag = agendaItems(30);
   left += `<div class="card" style="margin-top:18px"><div class="sec-head"><h2>Demnächst</h2><span class="faint">30 Tage</span></div>
-    ${ag.length ? `<div class="agenda">${ag.slice(0, 8).map(i => { const d = new Date(i.date + 'T12:00:00'); return `<a href="${i.href}"><div class="d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { weekday: 'short' })}</small></div><div class="w"><b>${h(i.title)}</b><span class="faint">${h(i.sub)}</span></div><span class="pill ${i.kind === 'due' ? 'ok' : 'warm'}">${untilText(daysUntil(i.date))}</span></a>`; }).join('')}</div>`
+    ${ag.length ? `<div class="agenda">${ag.slice(0, 8).map(i => { const d = new Date(i.date + 'T12:00:00'); return `<a href="${i.href}"><div class="d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { weekday: 'short' })}</small></div><div class="w"><b>${h(i.title)}</b><span class="faint">${h(i.sub)}</span></div><span class="pill ${i.kind === 'due' ? 'ok' : i.kind === 'post' ? 'petrol' : 'warm'}">${untilText(daysUntil(i.date))}</span></a>`; }).join('')}</div>`
       : '<p class="faint">Keine Drehs und Abgaben in den nächsten 30 Tagen.</p>'}</div>`;
+  const missN = postsAll().filter(needsNumbers);
+  if (missN.length) left += `<a class="card" href="#auswertung" style="display:flex;gap:12px;align-items:center;margin-top:18px;text-decoration:none;color:inherit;border-color:var(--bad)"><b style="font-family:var(--mono);font-size:24px;color:var(--bad)">${missN.length}</b><span style="flex:1"><b>Zahlen eintragen</b><br><span class="faint">Posts sind 2+ Tage online – Aufrufe nachtragen</span></span><span>›</span></a>`;
   const mine = myOpenTasks();
   if (mine.length) left += `<div class="card" style="margin-top:18px"><div class="sec-head"><h2>Deine Aufgaben</h2><span class="faint">${mine.length} offen</span></div><div class="agenda">${mine.slice(0, 6).map(t => `<a href="#p/${t.p.id}/aufgaben"><div class="d">${t.due ? `<b>${new Date(t.due + 'T12:00:00').getDate()}</b><small>${new Date(t.due + 'T12:00:00').toLocaleDateString('de-DE', { month: 'short' })}</small>` : '<b>○</b>'}</div><div class="w"><b>${h(t.text)}</b><span class="faint">${h(t.p.name)}</span></div>${t.due ? `<span class="pill ${daysUntil(t.due) < 0 ? 'bad' : ''}">${untilText(daysUntil(t.due))}</span>` : ''}</a>`).join('')}</div></div>`;
   left += `<form class="card row" data-fxform="idea-add" style="margin-top:18px"><input class="inp" name="text" placeholder="Idee schnell festhalten …" style="flex:1;min-width:180px"><input type="hidden" name="url" value=""><button class="btn">+ Idee</button></form>`;
@@ -362,7 +368,7 @@ function viewProject(p, tab) {
   UI.lastTab['ph_' + p.id + ph.k] = tab;
   const body = {
     ueberblick: tabOverview, shots: tabShots, setplan: tabSetplan, drehtag: tabDays, personen: tabPeople, checks: tabChecks, pack: tabPack,
-    set: tabSet, board: tabBoard, location: tabLocation, post: tabPost, backup: tabBackup, aufgaben: tabTasks,
+    set: tabSet, board: tabBoard, location: tabLocation, post: tabPost, backup: tabBackup, aufgaben: tabTasks, publish: tabPublish,
   }[tab] || tabOverview;
   if (tab === 'setplan') return head + body(p);
   return head + `<div class="proj-body">${body(p)}</div>`;
@@ -399,7 +405,7 @@ function phaseState(p) {
     plan: { ueberblick: !!p.idea, board: boardOf(p.id).some(c => c.section !== 'Location'), shots: shots.length > 0, setplan: !!setplanOf(p.id), location: !!((p.loc || {}).address || d0.address) },
     orga: { drehtag: !!(d0.date && d0.call && d0.address), personen: ppl.length > 0, aufgaben: tasks.every(t => t.done), pack: pack.length > 0 && pack.every(i => i.done), checks: chk.length > 0 && chk.every(c => c.done) },
     dreh: { set: shots.length > 0 && good === shots.length },
-    post: { post: del.length > 0 && del.every(d => d.status === 'geliefert'), backup: cards.length > 0 && cards.every(c => c.intenso && c.drive) },
+    post: { post: del.length > 0 && del.every(d => d.status === 'geliefert'), publish: postsOf(p.id).length > 0 && postsOf(p.id).every(x => x.status === 'online' && !needsNumbers(x)), backup: cards.length > 0 && cards.every(c => c.intenso && c.drive) },
     good, shotsN: shots.length,
   };
 }
@@ -1030,7 +1036,7 @@ async function onClick(e) {
     case 'del-project': {
       const p = project(id);
       if (!(await confirmSheet(`„${p.name}“ mit allen Shots, Drehtagen, Packliste, Takes und Moodboard löschen? Das lässt sich nicht rückgängig machen.`))) break;
-      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
+      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks', 'posts']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
       Store.del('setplans', id, { silent: true }); Store.del('projects', id, { silent: true });
       go('#projekte'); toast('Projekt gelöscht'); break;
     }
@@ -1166,7 +1172,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
