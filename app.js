@@ -513,7 +513,7 @@ function moveShot(id, dir) {
 
 // ---------- Setplan (eingebettet) ----------
 function tabSetplan(p) {
-  return `<div class="sp-wrap"><iframe id="sp-frame" title="Setplan" src="setplan/index.html?embed=1&v=2"></iframe></div>`;
+  return `<div class="sp-wrap"><iframe id="sp-frame" title="Setplan" src="setplan/index.html?embed=1&v=3"></iframe></div>`;
 }
 function gearPresets() {
   return Store.all('gear').filter(g => g.cat === 'Licht' && g.lux).map(g => ({ preset: g.name, kind: g.kind || 'spot', mod: 'ohne', spread: g.spread || 55, lux: g.lux, cct: g.cct || 5600, len: g.len || 0 }));
@@ -999,9 +999,18 @@ function applyTheme() {
   if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const fr = $('#sp-frame'); if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'sp-theme', theme: themeIsDark() ? 'dunkel' : 'hell' }, '*');
 }
-function download(name, blob) {
+// Datei speichern: auf iPhone/iPad über das Teilen-Menü (In Dateien sichern, AirDrop …), sonst normaler Download
+async function download(name, blob) {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.canShare) {
+    try {
+      const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  return true;
 }
 
 // ======================================================================
@@ -1170,8 +1179,7 @@ async function onClick(e) {
     case 'backup': {
       toast('Sicherung wird erstellt …');
       const data = await Store.exportAll();
-      download(`Gundi-Sicherung_${todayIso()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
-      localStorageSet('gundi.lastBackup', String(Date.now())); render();
+      if (await download(`Gundi-Sicherung_${todayIso()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' })) !== false) { localStorageSet('gundi.lastBackup', String(Date.now())); render(); }
       break;
     }
     case 'restore': $('#file-backup').click(); break;
@@ -1203,7 +1211,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.7';
+const APP_VERSION = '3.8';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

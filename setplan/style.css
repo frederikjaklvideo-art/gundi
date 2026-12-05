@@ -7,16 +7,16 @@
   --ink: #1f1e1b;
   --ink-2: #5e5a52;
   --ink-3: #8f897d;
-  --accent: #1f6266;
+  --accent: #141414;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(31, 98, 102, .12);
+  --accent-soft: rgba(20, 20, 20, .08);
   --danger: #b4452f;
   --plan-bg: #faf8f3;
   --grid-minor: rgba(60, 50, 30, .07);
   --grid-major: rgba(60, 50, 30, .16);
   --wall: #2a2925;
   --wall-fill: #8a8478;
-  --select: #1f6266;
+  --select: #c2731a;
   --furn: rgba(60, 50, 30, .10);
   --furn-line: rgba(60, 50, 30, .45);
   --shadow: 0 6px 24px rgba(30, 25, 15, .14);
@@ -33,16 +33,16 @@
   --ink: #e9ece9;
   --ink-2: #a7b0ad;
   --ink-3: #6e7875;
-  --accent: #4fb3a8;
-  --accent-ink: #0d1515;
-  --accent-soft: rgba(79, 179, 168, .14);
+  --accent: #ecebe7;
+  --accent-ink: #111111;
+  --accent-soft: rgba(236, 235, 231, .10);
   --danger: #e2735d;
   --plan-bg: #0d1010;
   --grid-minor: rgba(200, 230, 225, .05);
   --grid-major: rgba(200, 230, 225, .11);
   --wall: #dfe6e3;
   --wall-fill: #7d8986;
-  --select: #4fb3a8;
+  --select: #f0a24a;
   --furn: rgba(200, 230, 225, .06);
   --furn-line: rgba(200, 230, 225, .35);
   --shadow: 0 6px 24px rgba(0, 0, 0, .5);
@@ -288,3 +288,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 /* Eingebettet in Gundi: eigene Kopfzeile schlanker */
 body.embed #app { grid-template-rows: 44px 38px 1fr; }
 body.embed .project-name { pointer-events: none; }
+
+/* Eingebettet in Gundi: Projektname steht schon in Gundi */
+body.embed .project-name { display: none; }
+@media (max-width: 960px) { body.embed #topbar .tb-group:first-of-type { border-left: 0; } body.embed .hint { display: none; } }
