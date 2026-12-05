@@ -733,3 +733,10 @@ body.locked #view { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .inst-arrow { animation: none; } }
 .profile .seg.pick label { padding: 10px 14px; }
 .food-card { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+/* Handy im Setplan: Kopf kompakt, damit mehr Zeichenfläche bleibt */
+@media (max-width: 760px) {
+  body.sp-tab .proj-head { padding-top: 8px; padding-bottom: 6px; }
+  body.sp-tab .proj-head .eyebrow { display: none; }
+  body.sp-tab .proj-head h1 { font-size: 18px; -webkit-line-clamp: 1; }
+  body.sp-tab .sub-chips { margin-top: 6px; }
+}

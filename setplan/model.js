@@ -274,9 +274,16 @@ const EMBED = new URLSearchParams(location.search).has('embed') && window.parent
 let _saveT = null;
 function scheduleSave() {
   clearTimeout(_saveT);
-  if (EMBED) { _saveT = setTimeout(() => window.parent.postMessage({ type: 'sp-save', project: JSON.parse(JSON.stringify(S.project)) }, '*'), 400); return; }
+  if (EMBED) { _saveT = setTimeout(() => { _saveT = null; window.parent.postMessage({ type: 'sp-save', project: JSON.parse(JSON.stringify(S.project)) }, '*'); }, 250); return; }
   _saveT = setTimeout(() => { if (!Store.save(S.project) && window.toast) toast('Speichern im Browser fehlgeschlagen – bitte Projektdatei sichern'); }, 300);
 }
+function flushSave() {
+  if (!EMBED || !_saveT) return;
+  clearTimeout(_saveT); _saveT = null;
+  try { window.parent.postMessage({ type: 'sp-save', project: JSON.parse(JSON.stringify(S.project)) }, '*'); } catch (e) { }
+}
+addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 function doUndo() {
   if (!S.undo.length) return;
   S.redo.push(snapshot());

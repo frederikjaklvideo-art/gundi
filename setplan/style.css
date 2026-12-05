@@ -292,3 +292,23 @@ body.embed .project-name { pointer-events: none; }
 /* Eingebettet in Gundi: Projektname steht schon in Gundi */
 body.embed .project-name { display: none; }
 @media (max-width: 960px) { body.embed #topbar .tb-group:first-of-type { border-left: 0; } body.embed .hint { display: none; } }
+
+/* Wand zeichnen: Leiste mit Hinweis + Fertig (Handy hat kein Enter/Doppelklick) */
+.wall-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; background: var(--panel, #fff); color: var(--ink, #111); border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 8px 8px 8px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 14px; max-width: calc(100% - 24px); }
+.wall-bar[hidden], .wall-bar #wall-done[hidden] { display: none; }
+.wall-bar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Element mit dem Finger ziehen */
+.pal-ghost { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; display: flex; align-items: center; gap: 6px; margin: -22px 0 0 -22px; padding: 8px 12px; border-radius: 10px; background: var(--panel, #fff); color: var(--ink, #111); box-shadow: 0 10px 30px rgba(0,0,0,.3); font-size: 13px; font-weight: 600; }
+body.pal-dragging, body.pal-dragging * { user-select: none; -webkit-user-select: none; }
+@media (pointer: coarse) { .pal-item { touch-action: pan-y; -webkit-user-drag: none; } }
+
+/* Handy: feste Werkzeugleiste oben im Plan statt versteckt in der Seitenleiste */
+.mtools { display: none; }
+@media (max-width: 960px) {
+  .mtools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: absolute; top: 8px; left: 8px; right: 8px; z-index: 35; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .mt { border: 0; background: transparent; border-radius: 7px; padding: 6px 2px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--ink-2, #555); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; min-height: 46px; justify-content: center; }
+  .mt b { font-size: 17px; line-height: 1; font-weight: 500; }
+  .mt.active { background: var(--ink, #111); color: var(--panel, #fff); }
+  .drawer-toggle { display: none !important; }
+  .wall-bar { top: 68px; bottom: auto; }
+}

@@ -99,9 +99,12 @@ function fitView() {
 }
 
 function setTool(t) {
+  if (S.tool === 'wall' && R.temp && R.temp.kind === 'wall' && R.temp.made) toast(`${R.temp.made} Wand${R.temp.made > 1 ? 'teile' : ''} gespeichert`);
   S.tool = t;
   R.temp = null;
+  setTimeout(wallBar, 0);
   $$('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+  $$('.mt[data-mt]').forEach(b => b.classList.toggle('active', b.dataset.mt === t));
   R.canvas.style.cursor = t === 'select' ? 'default' : 'crosshair';
   updateHint();
   requestDraw();
@@ -124,7 +127,7 @@ function pointInRect(px, py, it, w, d) {
   return Math.abs(lx) <= w / 2 && Math.abs(ly) <= d / 2;
 }
 function hitItem(wx, wy) {
-  const z = S.view.zoom, tol = 6 / z;
+  const z = S.view.zoom, tol = TT(6, 16) / z;
   const order = ['note', 'camera', 'person', 'meter', 'light', 'grip', 'door', 'window', 'dim', 'wall', 'backdrop', 'furniture'];
   const list = items();
   const [sx, sy] = w2s(wx, wy);
@@ -175,7 +178,7 @@ function wallEndpoints(excludeId) {
   return pts;
 }
 function magnet(wx, wy, excludeId) {
-  const r = 12 / S.view.zoom;
+  const r = TT(12, 24) / S.view.zoom;
   let best = null;
   for (const p of wallEndpoints(excludeId)) { const d = dist(p[0], p[1], wx, wy); if (d < r && (!best || d < best.d)) best = { p, d }; }
   return best ? best.p : null;
@@ -194,11 +197,14 @@ function linkedEnds(w, end) {
 // ======================================================================
 // Maus / Touch auf der Fläche
 // ======================================================================
+let TOUCH = false; // letzter Zeiger war ein Finger → größere Trefferflächen
+const TT = (mouse, finger) => TOUCH ? finger : mouse;
 const ptr = { down: false, mode: null, start: null, startView: null, orig: null, moved: false, pointers: new Map(), pinch: null, space: false };
 
 function evPos(e) { const r = R.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 
 function onPointerDown(e) {
+  TOUCH = e.pointerType === 'touch' || e.pointerType === 'pen';
   R.canvas.setPointerCapture(e.pointerId);
   ptr.pointers.set(e.pointerId, evPos(e));
   if (ptr.pointers.size === 2) { startPinch(); return; }
@@ -217,11 +223,11 @@ function onPointerDown(e) {
   const z = S.view.zoom;
   if (sel) {
     const h = rotHandle(sel, z);
-    if (h && dist(h.x, h.y, wx, wy) < 10 / z) { ptr.mode = 'rotate'; ptr.orig = deepCopy(sel); beginChange(); return; }
-    if (sel.move && dist(sel.move.x, sel.move.y, wx, wy) < 22) { ptr.mode = 'move2'; ptr.orig = deepCopy(sel); beginChange(); return; }
+    if (h && dist(h.x, h.y, wx, wy) < TT(10, 26) / z) { ptr.mode = 'rotate'; ptr.orig = deepCopy(sel); beginChange(); return; }
+    if (sel.move && dist(sel.move.x, sel.move.y, wx, wy) < TT(22, 36)) { ptr.mode = 'move2'; ptr.orig = deepCopy(sel); beginChange(); return; }
     if (sel.type === 'wall' || sel.type === 'dim') {
       for (const end of [1, 2]) {
-        if (dist(sel['x' + end], sel['y' + end], wx, wy) < 9 / z) {
+        if (dist(sel['x' + end], sel['y' + end], wx, wy) < TT(9, 24) / z) {
           ptr.mode = 'end'; ptr.end = end; ptr.orig = deepCopy(sel);
           ptr.links = sel.type === 'wall' ? linkedEnds(sel, end) : [];
           beginChange(); return;
@@ -353,7 +359,7 @@ function onWheel(e) {
 // ---------- Wand-Werkzeug ----------
 function wallCursor(wx, wy, shift) {
   const t = R.temp;
-  let p = magnet(wx, wy) || (t.pts.length && dist(t.pts[0][0], t.pts[0][1], wx, wy) < 12 / S.view.zoom ? t.pts[0] : null) || [snapV(wx, 10), snapV(wy, 10)];
+  let p = magnet(wx, wy) || (t.pts.length && dist(t.pts[0][0], t.pts[0][1], wx, wy) < TT(12, 28) / S.view.zoom ? t.pts[0] : null) || [snapV(wx, 10), snapV(wy, 10)];
   if (shift && t.pts.length) {
     const l = t.pts[t.pts.length - 1];
     if (Math.abs(p[0] - l[0]) > Math.abs(p[1] - l[1])) p = [p[0], l[1]]; else p = [l[0], p[1]];
@@ -361,37 +367,46 @@ function wallCursor(wx, wy, shift) {
   t.snapPt = magnet(p[0], p[1]) ? p : null;
   return p;
 }
+// Jede Wand wird sofort gespeichert, sobald ihr zweiter Punkt gesetzt ist – nichts geht verloren,
+// auch wenn man das Werkzeug wechselt. Weiterzeichnen hängt die nächste Wand an.
 function wallClick(wx, wy, e) {
   if (e.button === 2) { finishWall(); return; }
-  if (!R.temp || R.temp.kind !== 'wall') R.temp = { kind: 'wall', pts: [] };
+  if (!R.temp || R.temp.kind !== 'wall') R.temp = { kind: 'wall', pts: [], made: 0 };
   const t = R.temp;
+  if (!t.pts.length) t.cur = null;
   const p = t.pts.length ? wallCursor(wx, wy, e.shiftKey) : (magnet(wx, wy) || [snapV(wx, 10), snapV(wy, 10)]);
   const last = t.pts[t.pts.length - 1];
-  if (e.detail >= 2) { finishWall(); return; }
-  if (last && dist(last[0], last[1], p[0], p[1]) < 2) return;
-  if (t.pts.length >= 2 && dist(t.pts[0][0], t.pts[0][1], p[0], p[1]) < 1) {
-    t.pts.push([...t.pts[0]]);
-    finishWall();
-    return;
-  }
-  t.pts.push(p);
+  if (e.detail >= 2 && e.pointerType !== 'touch') { finishWall(); return; }
   ptr.down = false;
+  if (last && dist(last[0], last[1], p[0], p[1]) < 2) { if (TOUCH && t.pts.length >= 2) finishWall(); return; }
+  const closing = t.pts.length >= 2 && dist(t.pts[0][0], t.pts[0][1], p[0], p[1]) < 1;
+  if (last) {
+    const q = closing ? t.pts[0] : p;
+    change(() => { items().push(Object.assign(makeItem('wall'), { x1: last[0], y1: last[1], x2: q[0], y2: q[1] })); });
+    t.made++;
+    if (window.onCommit) window.onCommit();
+  }
+  if (closing) { toast('Raum geschlossen'); R.temp = null; refresh(); return; }
+  t.pts.push(p);
+  wallBar();
   requestDraw();
 }
 function finishWall() {
   const t = R.temp;
-  if (t && t.kind === 'wall' && t.pts.length >= 2) {
-    change(() => {
-      for (let i = 1; i < t.pts.length; i++) {
-        const [a, b] = [t.pts[i - 1], t.pts[i]];
-        if (dist(a[0], a[1], b[0], b[1]) < 2) continue;
-        items().push(Object.assign(makeItem('wall'), { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
-      }
-    });
-    toast(`${t.pts.length - 1} Wand${t.pts.length > 2 ? 'teile' : ''} gezeichnet`);
-  }
+  if (t && t.kind === 'wall' && t.made) toast(`${t.made} Wand${t.made > 1 ? 'teile' : ''} gespeichert`);
   R.temp = null;
+  wallBar();
   refresh();
+}
+// Leiste unten beim Wand-Zeichnen (vor allem fürs Handy: dort gibt es kein Enter / Doppelklick)
+function wallBar() {
+  const bar = $('#wall-bar'); if (!bar) return;
+  const on = S.tool === 'wall';
+  bar.hidden = !on;
+  if (!on) return;
+  const n = R.temp && R.temp.kind === 'wall' ? R.temp.pts.length : 0;
+  bar.querySelector('span').textContent = !n ? 'Tippe auf die erste Ecke' : n === 1 ? 'Jetzt die nächste Ecke antippen' : 'Weiter tippen · ersten Punkt antippen schließt den Raum';
+  bar.querySelector('#wall-done').hidden = !n;
 }
 
 // ---------- Messen ----------
@@ -1071,6 +1086,7 @@ function applyTheme() {
   readCss(); requestDraw();
 }
 
+function drawers(left, right) { document.body.classList.toggle('show-left', !!left); document.body.classList.toggle('show-right', !!right); }
 function closeMenus() { $$('.menu').forEach(m => m.classList.remove('open')); }
 
 function bindUi() {
@@ -1081,7 +1097,17 @@ function bindUi() {
   cv.addEventListener('pointercancel', onPointerUp);
   cv.addEventListener('wheel', onWheel, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('dblclick', () => { if (S.tool === 'wall') finishWall(); });
+  cv.addEventListener('dblclick', () => { if (S.tool === 'wall' && !TOUCH) finishWall(); });
+  $('#wall-done').addEventListener('click', e => { e.stopPropagation(); finishWall(); });
+  // Handy: Werkzeugleiste immer sichtbar oben im Plan
+  $('#mtools').addEventListener('click', e => {
+    const b = e.target.closest('[data-mt]'); if (!b) return;
+    const m = b.dataset.mt, L = document.body.classList.contains('show-left'), Rt = document.body.classList.contains('show-right');
+    if (m === 'select' || m === 'wall') { setTool(m); drawers(false, false); }
+    if (m === 'add') { setTool('select'); drawers(!L, false); }
+    if (m === 'room') { drawers(false, false); roomDialog(); }
+    if (m === 'props') drawers(false, !Rt);
+  });
   cv.addEventListener('dragover', e => e.preventDefault());
   cv.addEventListener('drop', e => {
     e.preventDefault();
@@ -1110,8 +1136,50 @@ function bindUi() {
       return;
     }
     const t = e.target.closest('.tool');
-    if (t) setTool(t.dataset.tool);
+    if (t) { setTool(t.dataset.tool); drawers(false, false); }
   });
+  // Finger: Element aus der Liste ziehen und im Plan loslassen (Tippen setzt es weiterhin in die Mitte)
+  const PD = { b: null, id: null, x0: 0, y0: 0, t0: 0, on: false, ghost: null, used: false, timer: 0 };
+  const pdEnd = () => { clearTimeout(PD.timer); if (PD.ghost) PD.ghost.remove(); PD.ghost = null; PD.on = false; PD.b = null; document.body.classList.remove('pal-dragging'); };
+  const pdStart = () => {
+    PD.on = true; PD.used = true;
+    const g = document.createElement('div'); g.className = 'pal-ghost'; g.innerHTML = PD.b.querySelector('i').innerHTML + `<span>${esc(PD.b.querySelector('span').childNodes[0].textContent)}</span>`;
+    document.body.appendChild(g); PD.ghost = g;
+    document.body.classList.add('pal-dragging'); document.body.classList.remove('show-left');
+    if (navigator.vibrate) navigator.vibrate(12);
+  };
+  $('#palette').addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    const b = e.target.closest('.pal-item'); if (!b) return;
+    pdEnd(); PD.b = b; PD.id = e.pointerId; PD.x0 = e.clientX; PD.y0 = e.clientY; PD.used = false;
+    try { b.setPointerCapture(e.pointerId); } catch (err) { }
+    PD.timer = setTimeout(() => { if (PD.b && !PD.on) { pdStart(); PD.ghost.style.transform = `translate(${PD.x0}px, ${PD.y0}px)`; } }, 320);
+  });
+  $('#palette').addEventListener('pointermove', e => {
+    if (!PD.b || e.pointerId !== PD.id) return;
+    const dx = e.clientX - PD.x0, dy = e.clientY - PD.y0;
+    if (!PD.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { pdEnd(); return; } // Liste scrollen
+      if (Math.abs(dx) > 12) pdStart(); else return;
+    }
+    PD.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  });
+  const pdUp = e => {
+    if (!PD.b || e.pointerId !== PD.id) return;
+    if (PD.on) {
+      const r = R.canvas.getBoundingClientRect();
+      if (e.type === 'pointerup' && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+        const p = palItem(PD.b.dataset.sec, +PD.b.dataset.i);
+        if (p) { const [wx, wy] = s2w(e.clientX - r.left, e.clientY - r.top); addItemAt(p.make(), wx, wy); }
+      }
+    }
+    pdEnd();
+  };
+  $('#palette').addEventListener('pointerup', pdUp);
+  $('#palette').addEventListener('pointercancel', pdUp);
+  $('#palette').addEventListener('touchmove', e => { if (PD.on || PD.b) { if (PD.on) e.preventDefault(); } }, { passive: false });
+  // nach einem Zieh-Vorgang den folgenden Klick nicht auch noch werten
+  $('#palette').addEventListener('click', e => { if (PD.used && e.target.closest('.pal-item')) { e.stopImmediatePropagation(); e.preventDefault(); PD.used = false; } }, true);
   $('#palette').addEventListener('dragstart', e => {
     const b = e.target.closest('.pal-item'); if (!b) return;
     e.dataTransfer.setData('text/plain', b.dataset.sec + '|' + b.dataset.i);

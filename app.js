@@ -233,7 +233,17 @@ function render() {
   }
   hydrate(v);
   if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) { window.scrollTo(0, 0); maybeSectionTour(r); }
+  document.body.classList.toggle('sp-tab', r.name === 'project' && r.tab === 'setplan');
+  if (r.name === 'project' && r.tab === 'setplan') requestAnimationFrame(fitSetplan);
 }
+// Handy: Setplan genau bis über die untere Leiste ziehen (sonst verschwinden Knöpfe dahinter)
+function fitSetplan() {
+  const w = document.querySelector('.sp-wrap'); if (!w) return;
+  if (innerWidth > 760) { w.style.height = ''; return; }
+  const tab = document.querySelector('#tabbar'), th = tab ? tab.getBoundingClientRect().height : 0;
+  w.style.height = Math.max(380, Math.round(innerHeight - (w.getBoundingClientRect().top + scrollY) - th - 6)) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(fitSetplan));
 function viewNoShoot() {
   return `<div class="page-head"><h1>Dreh</h1></div><div class="empty"><h3>Kein Dreh geplant</h3><p>Sobald ein Projekt einen Drehtag hat, öffnet dieser Knopf direkt den Dreh-Modus: Zeitplan, Shots, Takes, Notfall.</p><a class="btn primary" href="#projekte">Zu den Projekten</a></div>`;
 }
@@ -524,7 +534,7 @@ function moveShot(id, dir) {
 
 // ---------- Setplan (eingebettet) ----------
 function tabSetplan(p) {
-  return `<div class="sp-wrap"><iframe id="sp-frame" title="Setplan" src="setplan/index.html?embed=1&v=3"></iframe></div>`;
+  return `<div class="sp-wrap"><iframe id="sp-frame" title="Setplan" src="setplan/index.html?embed=1&v=4"></iframe></div>`;
 }
 function gearPresets() {
   return Store.all('gear').filter(g => g.cat === 'Licht' && g.lux).map(g => ({ preset: g.name, kind: g.kind || 'spot', mod: 'ohne', spread: g.spread || 55, lux: g.lux, cct: g.cct || 5600, len: g.len || 0 }));
