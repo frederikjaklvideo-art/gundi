@@ -119,7 +119,7 @@ function pickImages(multiple, cb) {
 // ======================================================================
 const PROJ_NAV = [
   { k: 'plan', label: 'Planen', icon: '✎', tabs: [['ueberblick', 'Überblick'], ['board', 'Moodboard'], ['shots', 'Shots'], ['setplan', 'Setplan'], ['location', 'Location']] },
-  { k: 'orga', label: 'Organisieren', icon: '☰', tabs: [['drehtag', 'Dispo'], ['personen', 'Personen'], ['pack', 'Packliste'], ['checks', 'Checks']] },
+  { k: 'orga', label: 'Organisieren', icon: '☰', tabs: [['drehtag', 'Dispo'], ['personen', 'Personen'], ['aufgaben', 'Aufgaben'], ['pack', 'Packliste'], ['checks', 'Checks']] },
   { k: 'dreh', label: 'Drehen', icon: '●', tabs: [['set', 'Dreh-Modus']] },
   { k: 'post', label: 'Danach', icon: '✓', tabs: [['post', 'Schnitt & Lieferung'], ['backup', 'Sicherung & Bilanz']] },
 ];
@@ -129,7 +129,8 @@ UI.lastTab = UI.lastTab || {};
 function parseRoute() {
   const p = (location.hash || '#start').slice(1).split('/');
   if (p[0] === 'p' && p[1]) return { name: 'project', id: p[1], tab: p[2] || 'ueberblick' };
-  if (p[0] === 'lib') return { name: 'lib', sub: p[1] === 'gear' ? 'gear' : 'refs' };
+  if (p[0] === 'lib') return { name: 'lib', sub: ['ideen', 'kontakte', 'orte', 'refs', 'gear'].includes(p[1]) ? p[1] : 'ideen' };
+  if (p[0] === 'einladung' && p[1]) return { name: 'invite', id: p[1] };
   if (p[0] === 'refs') return { name: 'lib', sub: 'refs' };
   if (p[0] === 'gear') return { name: 'lib', sub: 'gear' };
   return { name: ['start', 'projekte', 'mehr', 'dreh'].includes(p[0]) ? p[0] : 'start' };
@@ -148,7 +149,7 @@ function projCounts(p) {
   return {
     shots: shotsOf(p.id).length, board: boardOf(p.id).filter(b => b.section !== 'Location').length,
     drehtag: daysOf(p.id).length, personen: peopleOf(p.id).length, pack: packOf(p.id).filter(i => !i.done).length,
-    checks: checksOf(p.id).filter(c => !c.done && c.phase !== 'nach').length, post: delivsOf(p.id).filter(d => d.status !== 'geliefert').length,
+    checks: checksOf(p.id).filter(c => !c.done && c.phase !== 'nach').length, aufgaben: tasksOf(p.id).filter(t => !t.done).length, post: delivsOf(p.id).filter(d => d.status !== 'geliefert').length,
   };
 }
 function renderNav() {
@@ -171,11 +172,13 @@ function renderNav() {
   let c = '';
   if (r.name === 'project') { const p = project(r.id); c = `<a href="#projekte">Projekte</a><span class="sep">›</span><b>${h(p ? p.name : '')}</b>`; }
   else if (r.name === 'lib') c = `<b>Bibliothek</b>`;
+  else if (r.name === 'invite') c = `<b>Einladung</b>`;
   else c = `<b>${h((NAV.find(n => n[0] === r.name) || [])[2] || '')}</b>`;
   $('#crumbs').innerHTML = c;
 }
 
 function render() {
+  if (location.hash.startsWith('#teil=')) { handleInvite(location.hash.slice(6)); return; }
   const r = parseRoute();
   const prev = UI.route;
   UI.route = r;
@@ -192,7 +195,7 @@ function render() {
     const p = project(r.id);
     v.innerHTML = p ? viewProject(p, r.tab) : `<div class="wrap"><div class="empty"><h3>Projekt nicht gefunden</h3><a class="btn" href="#projekte">Zu den Projekten</a></div></div>`;
   } else {
-    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : viewNoShoot();
+    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : viewNoShoot();
     v.innerHTML = `<div class="wrap ${r.name === 'mehr' ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
@@ -246,6 +249,7 @@ function viewStart() {
   const hr = new Date().getHours();
   const greet = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
   let html = `<div class="page-head"><div><div class="eyebrow">${fmtDate(todayIso())}</div><h1>${greet}</h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
+  html += invitesCard();
   if (!ps.length) {
     html += `<div class="empty"><h3>Leg dein erstes Projekt an</h3><p>Ein Projekt ist ein Dreh – von der Idee über Shotliste, Setplan und Dispo bis zur Abgabe an den Kunden.</p>
       <div class="row" style="justify-content:center"><button class="btn primary" data-act="new-project">Projekt anlegen</button><button class="btn" data-act="demo">Beispiel ansehen</button></div></div>`;
@@ -272,6 +276,9 @@ function viewStart() {
   left += `<div class="card" style="margin-top:18px"><div class="sec-head"><h2>Demnächst</h2><span class="faint">30 Tage</span></div>
     ${ag.length ? `<div class="agenda">${ag.slice(0, 8).map(i => { const d = new Date(i.date + 'T12:00:00'); return `<a href="${i.href}"><div class="d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { weekday: 'short' })}</small></div><div class="w"><b>${h(i.title)}</b><span class="faint">${h(i.sub)}</span></div><span class="pill ${i.kind === 'due' ? 'ok' : 'warm'}">${untilText(daysUntil(i.date))}</span></a>`; }).join('')}</div>`
       : '<p class="faint">Keine Drehs und Abgaben in den nächsten 30 Tagen.</p>'}</div>`;
+  const mine = myOpenTasks();
+  if (mine.length) left += `<div class="card" style="margin-top:18px"><div class="sec-head"><h2>Deine Aufgaben</h2><span class="faint">${mine.length} offen</span></div><div class="agenda">${mine.slice(0, 6).map(t => `<a href="#p/${t.p.id}/aufgaben"><div class="d">${t.due ? `<b>${new Date(t.due + 'T12:00:00').getDate()}</b><small>${new Date(t.due + 'T12:00:00').toLocaleDateString('de-DE', { month: 'short' })}</small>` : '<b>○</b>'}</div><div class="w"><b>${h(t.text)}</b><span class="faint">${h(t.p.name)}</span></div>${t.due ? `<span class="pill ${daysUntil(t.due) < 0 ? 'bad' : ''}">${untilText(daysUntil(t.due))}</span>` : ''}</a>`).join('')}</div></div>`;
+  left += `<form class="card row" data-fxform="idea-add" style="margin-top:18px"><input class="inp" name="text" placeholder="Idee schnell festhalten …" style="flex:1;min-width:180px"><input type="hidden" name="url" value=""><button class="btn">+ Idee</button></form>`;
   const recent = ps.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 4);
   const right = `<div class="card">${calendar(agendaItems(400))}</div>
     <div class="card" style="margin-top:18px"><div class="sec-head"><h2>Zuletzt bearbeitet</h2><a class="btn small ghost" href="#projekte">Alle</a></div>
@@ -335,7 +342,7 @@ function viewProject(p, tab) {
   UI.lastTab['ph_' + p.id + ph.k] = tab;
   const body = {
     ueberblick: tabOverview, shots: tabShots, setplan: tabSetplan, drehtag: tabDays, personen: tabPeople, checks: tabChecks, pack: tabPack,
-    set: tabSet, board: tabBoard, location: tabLocation, post: tabPost, backup: tabBackup,
+    set: tabSet, board: tabBoard, location: tabLocation, post: tabPost, backup: tabBackup, aufgaben: tabTasks,
   }[tab] || tabOverview;
   if (tab === 'setplan') return head + body(p);
   return head + `<div class="proj-body">${body(p)}</div>`;
@@ -388,6 +395,7 @@ function tabOverview(p) {
         ${fld('Worum geht es?', `<textarea class="inp" ${b('idea', 'Produkt, Hook, Stimmung, wo es laufen soll …')}>${h(p.idea)}</textarea>`)}
         ${fld('Notizen', `<textarea class="inp" ${b('notes', 'Absprachen, offene Fragen …')}>${h(p.notes)}</textarea>`)}
       </div></div>
+    ${linksCard(p)}
     <div class="row" style="margin-top:22px"><button class="btn" data-act="dup-project" data-id="${p.id}">Projekt duplizieren</button><span class="spacer"></span><button class="btn danger" data-act="del-project" data-id="${p.id}">Projekt löschen</button></div>`;
 }
 
@@ -670,12 +678,12 @@ const ROLES = ['Model / Darsteller', 'Crew', 'Kunde', 'Location', 'Sonstiges'];
 const RELEASE = [['offen', 'Einverständnis offen'], ['unterschrieben', 'Einverständnis unterschrieben'], ['nicht nötig', 'Nicht nötig']];
 function tabPeople(p) {
   const ppl = peopleOf(p.id);
-  let html = `<div class="row" style="margin-bottom:6px"><h2>Personen</h2><span class="spacer"></span><button class="btn primary" data-act="person-new" data-pid="${p.id}">+ Person</button></div>
-    <p class="muted" style="margin:0 0 16px">Models, Crew, Kunde, Ansprechpartner der Location – mit Telefonnummer. Alle erscheinen in der Tagesdispo.</p>`;
-  if (!ppl.length) return html + `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Bei Models merkt sich Gundi, ob das Einverständnis (Model Release) schon unterschrieben ist.</p><button class="btn primary" data-act="person-new" data-pid="${p.id}">Erste Person eintragen</button></div>`;
+  let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neu</button><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten</button></div></div>
+    <p class="muted" style="margin:-4px 0 16px">Wer ist beim Dreh dabei? Jede Person bekommt per Link ihre eigene Dispo aufs Handy.</p>`;
+  if (!ppl.length) return html + `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Wähle Leute aus deinen Kontakten oder leg sie neu an – sie landen dann automatisch in den Kontakten.</p><div class="row"><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten wählen</button><button class="btn" data-act="person-new" data-pid="${p.id}">Neue Person</button></div></div>`;
   return html + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
-    <div class="gear-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
-    <div class="row" style="gap:6px">${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
+    <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
+    <div class="row" style="gap:6px"><button class="btn small" data-fx="invite" data-id="${x.id}">Link senden</button>${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
 }
 function personSheet(pid, id) {
   const x = id ? Store.get('people', id) : { name: '', role: 'Model / Darsteller', task: '', phone: '', email: '', emergency: '', release: 'offen', note: '' };
@@ -686,9 +694,17 @@ function personSheet(pid, id) {
     ${fld('Notfallkontakt (Name + Telefon)', `<input class="inp" name="emergency" value="${h(x.emergency)}" placeholder="z.B. Mutter, 0171 …">`)}
     ${fld('Einverständnis / Model Release', sel('release', x.release, RELEASE))}
     ${fld('Notiz', `<input class="inp" name="note" value="${h(x.note)}" placeholder="Größe, Outfit, Anreise …">`)}
+    ${!id ? '<label class="row" style="gap:10px"><input type="checkbox" class="chk" name="_save" checked>Auch in den Kontakten speichern</label>' : ''}
     <p class="faint" style="margin:0">Gesundheitsdaten (Allergien o.ä.) nur eintragen, wenn die Person zugestimmt hat – das sind besonders geschützte Daten.</p>`,
     `${id ? '<button class="btn danger left" id="ps-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="ps-ok">Speichern</button>`);
-  s.querySelector('#ps-ok').onclick = () => { const d = formData(s); if (!d.name) { toast('Gib einen Namen ein'); return; } Object.assign(x, d, { pid: x.pid || pid }); Store.put('people', x); closeSheet(); };
+  s.querySelector('#ps-ok').onclick = () => {
+    const d = formData(s); if (!d.name) { toast('Gib einen Namen ein'); return; }
+    const save = d._save; delete d._save;
+    Object.assign(x, d, { pid: x.pid || pid });
+    if (!id && save) { const c = Store.put('contacts', { name: x.name, role: x.role, task: x.task, phone: x.phone, email: x.email, emergency: x.emergency, note: x.note, insta: '' }, { silent: true }); x.cid = c.id; }
+    if (id && x.cid) { const c = Store.get('contacts', x.cid); if (c) { Object.assign(c, { name: x.name, phone: x.phone, email: x.email, emergency: x.emergency }); Store.put('contacts', c, { silent: true }); } }
+    Store.put('people', x); closeSheet();
+  };
   const del = s.querySelector('#ps-del');
   if (del) del.onclick = async () => { closeSheet(); if (await confirmSheet(`${x.name} aus dem Projekt löschen?`)) Store.del('people', x.id); };
 }
@@ -800,7 +816,7 @@ function tabLocation(p) {
   const l = p.loc || {};
   const b = f => `data-bind="projects|${p.id}|loc.${f}"`;
   const photos = boardOf(p.id).filter(c => c.section === 'Location');
-  return `<div class="grid2">
+  return locationPickerCard(p) + `<div class="grid2">
     <div class="card stack"><h2>Ort</h2>
       ${fld('Adresse', `<input class="inp" ${b('address')} value="${h(l.address)}" placeholder="Straße, Ort">`)}
       ${l.address ? `<div><a class="btn small" href="${mapsUrl(l.address)}" target="_blank" rel="noopener">In Google Maps öffnen ↗</a></div>` : ''}
@@ -819,8 +835,11 @@ function tabLocation(p) {
 // ======================================================================
 // REFERENZEN
 // ======================================================================
+const LIB = [['ideen', 'Ideen'], ['kontakte', 'Kontakte'], ['orte', 'Locations'], ['refs', 'Referenzen'], ['gear', 'Equipment']];
 function viewLib(sub) {
-  return `<div class="page-head"><div><div class="eyebrow">Projektübergreifend</div><h1>Bibliothek</h1></div><div class="seg"><button class="${sub === 'refs' ? 'on' : ''}" data-act="lib" data-v="refs">Referenzen</button><button class="${sub === 'gear' ? 'on' : ''}" data-act="lib" data-v="gear">Equipment</button></div></div>` + (sub === 'gear' ? viewGear() : viewRefs());
+  const body = { ideen: viewIdeas, kontakte: viewContacts, orte: viewLocations, refs: viewRefs, gear: viewGear }[sub] || viewIdeas;
+  return `<div class="page-head"><div><div class="eyebrow">Für alle Projekte</div><h1>Bibliothek</h1></div></div>
+    <div class="chips" style="margin:-8px 0 20px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${LIB.map(([k, l]) => `<a class="chip ${sub === k ? 'on' : ''}" href="#lib/${k}" style="text-decoration:none">${l}</a>`).join('')}</div>` + body();
 }
 function viewRefs() {
   const all = Store.all('refs').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -974,7 +993,7 @@ async function onClick(e) {
     case 'del-project': {
       const p = project(id);
       if (!(await confirmSheet(`„${p.name}“ mit allen Shots, Drehtagen, Packliste, Takes und Moodboard löschen? Das lässt sich nicht rückgängig machen.`))) break;
-      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
+      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
       Store.del('setplans', id, { silent: true }); Store.del('projects', id, { silent: true });
       go('#projekte'); toast('Projekt gelöscht'); break;
     }
@@ -1104,7 +1123,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

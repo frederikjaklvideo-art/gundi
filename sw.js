@@ -1,6 +1,6 @@
 /* Gundi – Offline-Fähigkeit. Erst Netz, bei Funkloch aus dem Speicher. */
-const CACHE = 'gundi-v11';
-const SHELL = ['./', './index.html', './app.css?v=11', './store.js?v=11', './app.js?v=11', './features.js?v=11', './viewfinder.js?v=11', './vorschau.html', './manifest.webmanifest',
+const CACHE = 'gundi-v13';
+const SHELL = ['./', './index.html', './app.css?v=13', './store.js?v=13', './app.js?v=13', './features.js?v=13', './viewfinder.js?v=13', './team.js?v=13', './vorschau.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png',
   './setplan/index.html', './setplan/style.css', './setplan/model.js', './setplan/light.js', './setplan/render.js', './setplan/ui.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

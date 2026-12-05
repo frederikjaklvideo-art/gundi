@@ -537,3 +537,8 @@ button.gear-row { font: inherit; color: inherit; width: 100%; text-align: left; 
 }
 
 .take-dock { background: var(--surface); }
+
+@media (max-width: 760px) {
+  .person-row { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
+  .sec-head .row .btn { min-height: 40px; }
+}

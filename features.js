@@ -229,7 +229,7 @@ document.addEventListener('click', e => {
   }
 }, true);
 document.addEventListener('submit', e => {
-  const f = e.target.closest('[data-fxform]'); if (!f) return;
+  const f = e.target.closest('[data-fxform="check-add"]'); if (!f) return;
   e.preventDefault(); e.stopPropagation();
   const t = f.querySelector('[name=text]').value.trim(); if (!t) return;
   Store.put('checks', { pid: f.dataset.pid, phase: f.dataset.phase, text: t, done: false, n: checksOf(f.dataset.pid).length });
