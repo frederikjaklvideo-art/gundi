@@ -297,6 +297,8 @@ function viewStart() {
   left += `<div class="card" style="margin-top:18px"><div class="sec-head"><h2>Demnächst</h2><span class="faint">30 Tage</span></div>
     ${ag.length ? `<div class="agenda">${ag.slice(0, 8).map(i => { const d = new Date(i.date + 'T12:00:00'); return `<a href="${i.href}"><div class="d"><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { weekday: 'short' })}</small></div><div class="w"><b>${h(i.title)}</b><span class="faint">${h(i.sub)}</span></div><span class="pill ${i.kind === 'due' ? 'ok' : i.kind === 'post' ? 'petrol' : 'warm'}">${untilText(daysUntil(i.date))}</span></a>`; }).join('')}</div>`
       : '<p class="faint">Keine Drehs und Abgaben in den nächsten 30 Tagen.</p>'}</div>`;
+  const lb = +(localStorageGet('gundi.lastBackup') || 0), lbDays = lb ? Math.floor((Date.now() - lb) / 864e5) : null;
+  if (isChef() && (lbDays == null || lbDays >= 7)) left += `<a class="card" href="#mehr" style="display:flex;gap:12px;align-items:center;margin-top:18px;text-decoration:none;color:inherit"><b style="font-size:22px">⤓</b><span style="flex:1"><b>Sicherung machen</b><br><span class="faint">${lbDays == null ? 'Noch nie gesichert' : `Letzte vor ${lbDays} Tagen`} – bis zum Sync liegen deine Daten nur auf diesem Gerät</span></span><span>›</span></a>`;
   const missN = postsAll().filter(needsNumbers);
   if (missN.length) left += `<a class="card" href="#auswertung" style="display:flex;gap:12px;align-items:center;margin-top:18px;text-decoration:none;color:inherit;border-color:var(--bad)"><b style="font-family:var(--mono);font-size:24px;color:var(--bad)">${missN.length}</b><span style="flex:1"><b>Zahlen eintragen</b><br><span class="faint">Posts sind 2+ Tage online – Aufrufe nachtragen</span></span><span>›</span></a>`;
   const mine = myOpenTasks();
@@ -986,7 +988,7 @@ function viewMore() {
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="card stack"><h2>Team</h2><p class="muted" style="margin:0">Gemeinsam mit dem Team arbeiten kommt als nächster Schritt: Dafür braucht Gundi einen Sync-Dienst, über den alle Geräte dieselben Projekte sehen. Bis dahin liegen deine Daten nur auf diesem Gerät.</p></div>
     <div class="card stack"><h2>Daten sichern</h2><p class="muted" style="margin:0">Alles (auch Bilder) als eine Datei speichern oder eine Sicherung zurückholen – z.B. um Daten vom Mac aufs Handy zu bringen.</p>
-      <div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><button class="btn" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
+      <p class="faint" style="margin:0">Letzte Sicherung: ${localStorageGet('gundi.lastBackup') ? new Date(+localStorageGet('gundi.lastBackup')).toLocaleString('de-DE') : 'noch nie'}</p><div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><button class="btn" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
     ${installCard() || '<div class="card flat"><h3>Gundi läuft als App</h3><p class="muted" style="margin:6px 0 0">Neue Versionen lädt die App von selbst, sobald Internet da ist.</p></div>'}
     <div class="row"><span class="faint">Gundi · Version ${APP_VERSION}</span><button class="btn small" data-act="update-now">Nach Update suchen</button></div><p class="faint">${Store.persistent ? 'Daten auf diesem Gerät gespeichert' : 'Achtung: Speicher nicht verfügbar – Daten gehen beim Schließen verloren'}</p></div>`;
 }
@@ -1169,6 +1171,7 @@ async function onClick(e) {
       toast('Sicherung wird erstellt …');
       const data = await Store.exportAll();
       download(`Gundi-Sicherung_${todayIso()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+      localStorageSet('gundi.lastBackup', String(Date.now())); render();
       break;
     }
     case 'restore': $('#file-backup').click(); break;
@@ -1200,7 +1203,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.6';
+const APP_VERSION = '3.7';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
