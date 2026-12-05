@@ -133,7 +133,7 @@ function parseRoute() {
   if (p[0] === 'einladung' && p[1]) return { name: 'invite', id: p[1] };
   if (p[0] === 'refs') return { name: 'lib', sub: 'refs' };
   if (p[0] === 'gear') return { name: 'lib', sub: 'gear' };
-  return { name: ['start', 'projekte', 'mehr', 'dreh', 'hilfe'].includes(p[0]) ? p[0] : 'start' };
+  return { name: ['start', 'projekte', 'mehr', 'dreh', 'hilfe', 'zugang'].includes(p[0]) ? p[0] : 'start' };
 }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
@@ -174,13 +174,18 @@ function renderNav() {
   else if (r.name === 'lib') c = `<b>Bibliothek</b>`;
   else if (r.name === 'invite') c = `<b>Einladung</b>`;
   else if (r.name === 'hilfe') c = `<b>Hilfe</b>`;
+  else if (r.name === 'zugang') c = `<b>Zugänge</b>`;
   else c = `<b>${h((NAV.find(n => n[0] === r.name) || [])[2] || '')}</b>`;
   $('#crumbs').innerHTML = c;
 }
 
 function render() {
   if (location.hash.startsWith('#teil=')) { handleInvite(location.hash.slice(6)); return; }
-  if (location.hash.startsWith('#paket=')) { handlePaket(location.hash.slice(7)); return; }
+  if (location.hash.startsWith('#paket=')) { if (getMode() === 'team') handlePaket(location.hash.slice(7)); else location.replace('#start'); return; }
+  if (getMode() === 'none') {
+    $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
+    $('#view').innerHTML = `<div class="wrap narrow">${viewLocked()}</div>`; return;
+  }
   const r = parseRoute();
   const prev = UI.route;
   UI.route = r;
@@ -207,7 +212,7 @@ function render() {
     const p = project(r.id);
     v.innerHTML = p ? viewProject(p, r.tab) : `<div class="wrap"><div class="empty"><h3>Projekt nicht gefunden</h3><a class="btn" href="#projekte">Zu den Projekten</a></div></div>`;
   } else {
-    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : r.name === 'hilfe' ? viewHelp() : viewNoShoot();
+    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : r.name === 'hilfe' ? viewHelp() : r.name === 'zugang' ? viewAccess() : viewNoShoot();
     v.innerHTML = `<div class="wrap ${['mehr', 'hilfe', 'invite'].includes(r.name) ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
@@ -941,7 +946,7 @@ function gearSheet(id) {
 function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
-    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-fx="mode" data-v="gast">Als Gast ansehen</button></div></div>
+    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}</p></div>
     <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der Gundi-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -1161,7 +1166,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.3';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

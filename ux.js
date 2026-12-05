@@ -4,9 +4,9 @@
 
 // ---------- Rolle ----------
 function getMode() {
-  const m = localStorageGet('gundi.mode');
-  if (m === 'team' || m === 'gast') return m;
-  return (!Store.all('projects').length && Store.all('invites').length) ? 'gast' : 'team';
+  const r = getRole();
+  if (r === 'none') return 'none';
+  return (r === 'model' || isPreview()) ? 'gast' : 'team';
 }
 function setMode(m) { localStorageSet('gundi.mode', m); }
 const isGast = () => getMode() === 'gast';
@@ -42,7 +42,7 @@ function openMenu() {
       <a class="menu-tile" href="#hilfe" data-close><i>?</i><b>Hilfe</b></a>
       <button class="menu-tile" data-fx="paste-invite"><i>⎘</i><b>Link einfügen</b></button>
       <button class="menu-tile" data-fx="tour" data-v="gast"><i>▶</i><b>Tutorial</b></button></div>
-      <button class="btn ghost small" data-fx="mode" data-v="team" style="align-self:center">Ich plane selbst Drehs →</button>`);
+      ${isPreview() ? '<button class="btn small" data-fx="preview-end" style="align-self:center">Zurück zur Chef-Ansicht</button>' : '<button class="btn ghost small" data-fx="upgrade" style="align-self:center">Mitarbeiter-Code eingeben</button>'}`);
     return s;
   }
   const r = UI.route, p = r.name === 'project' ? project(r.id) : null;
@@ -56,7 +56,7 @@ function openMenu() {
       ${tile('#start', '⌂', 'Start', 'Kalender, Demnächst')}${tile('#projekte', '▦', 'Projekte')}${tile('#dreh', '●', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', '✎', 'Ideen')}
       ${tile('#lib/kontakte', '☺', 'Kontakte')}${tile('#lib/orte', '⌖', 'Locations')}${tile('#lib/refs', '◩', 'Referenzen')}${tile('#lib/gear', '◍', 'Equipment')}</div>
     <div class="menu-sec">Werkzeuge & Hilfe</div><div class="menu-grid">
-      ${btn('viewfinder', '◎', 'Sucher')}${tile('#hilfe', '?', 'Hilfe')}${btn('tour', '▶', 'Tutorial', 'data-v="team"')}${tile('#mehr', '⋯', 'Einstellungen', 'Sicherung, Darstellung')}</div>`);
+      ${btn('viewfinder', '◎', 'Sucher')}${tile('#hilfe', '?', 'Hilfe')}${btn('tour', '▶', 'Tutorial', 'data-v="team"')}${tile('#mehr', '⋯', 'Einstellungen', 'Sicherung, Darstellung')}${isChef() ? tile('#zugang', '⚿', 'Zugänge', 'Codes vergeben') + btn('preview-model', '◐', 'Als Model ansehen') : ''}</div>`);
   return s;
 }
 
@@ -102,6 +102,8 @@ function showRoleChoice() {
 }
 function maybeOnboard() {
   if (location.hash.startsWith('#teil=') || location.hash.startsWith('#paket=')) return;
+  if (getMode() === 'none') return;
+  if (localStorageGet('gundi.mode') !== null || getRole() !== 'none') { const mm = getMode(); if (!localStorageGet('gundi.tour.' + mm)) showTour(mm); return; }
   const m = localStorageGet('gundi.mode');
   if (!m) {
     if (Store.all('projects').length) { setMode('team'); if (!localStorageGet('gundi.tour.team')) showTour('team'); }
@@ -133,7 +135,7 @@ function viewHelp() {
   const role = getMode();
   return `<div class="page-head"><div><div class="eyebrow">Hilfe</div><h1>So geht's</h1></div><button class="btn" data-fx="tour" data-v="${role}">▶ Tutorial</button></div>
     <div class="stack">${FAQ[role].map(([q, a]) => `<details class="faq"><summary>${h(q)}</summary><p>${h(a)}</p></details>`).join('')}</div>
-    <div class="row" style="margin-top:24px"><span class="faint">Ansicht:</span><button class="btn small ${role === 'team' ? 'primary' : ''}" data-fx="mode" data-v="team">Team (alles)</button><button class="btn small ${role === 'gast' ? 'primary' : ''}" data-fx="mode" data-v="gast">Gast (nur Einladungen)</button></div>`;
+    <p class="faint" style="margin-top:24px">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}${isPreview() ? ' · Model-Vorschau' : ''}</p>`;
 }
 
 // ---------- Gast-Oberfläche ----------
@@ -156,7 +158,7 @@ function renderGastNav() {
   $('#side').innerHTML = items.map(([k, i, l]) => `<a class="nav-link ${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${i}</i>${l}</a>`).join('');
   $('#tabbar').innerHTML = items.map(([k, i, l]) => `<a class="${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${i}</i>${l}</a>`).join('');
   $('#tabbar').classList.add('two');
-  $('#crumbs').innerHTML = `<b>${r.name === 'invite' ? 'Dein Dreh' : r.name === 'hilfe' ? 'Hilfe' : 'Meine Drehs'}</b>`;
+  $('#crumbs').innerHTML = isPreview() ? `<b>Model-Vorschau</b> <button class="btn small" data-fx="preview-end" style="margin-left:8px">Zurück</button>` : `<b>${r.name === 'invite' ? 'Dein Dreh' : r.name === 'hilfe' ? 'Hilfe' : 'Meine Drehs'}</b>`;
 }
 async function pasteInvite() {
   let v = '';

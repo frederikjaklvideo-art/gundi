@@ -1,0 +1,97 @@
+/* Gundi – Zugänge: Chef vergibt Mitarbeiter-Codes (alles) und Model-Codes (nur die Model-Ansicht).
+   VORSTUFE ohne Server: Die Prüfung passiert auf dem Gerät. Für Alltag reicht das, echte Sicherheit
+   (Codes zurückziehen, Rechte auf dem Server) kommt mit dem Sync. */
+'use strict';
+
+const CHEF_HASH = '2cefcca412c844196dba10affde5df4b871af136b3a2b1eec1699c011181fc10'; // 4-stelliger Chef-Code (Test)
+const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROLE_LABEL = { chef: 'Chef', team: 'Mitarbeiter', model: 'Model' };
+
+async function sha256hex(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function getRole() {
+  const r = localStorageGet('gundi.role');
+  if (r === 'chef' || r === 'team' || r === 'model') return r;
+  return 'none'; // jedes Gerät meldet sich einmal mit Code an
+}
+function setRole(r) { localStorageSet('gundi.role', r); localStorageSet('gundi.mode', r === 'model' ? 'gast' : 'team'); }
+const isChef = () => getRole() === 'chef';
+const isPreview = () => isChef() && localStorageGet('gundi.preview') === '1';
+
+// Codes: T-XXXX-XXXX-PRÜF (Mitarbeiter), M-XXXX-XXXX-PRÜF (Model)
+async function makeCode(role) {
+  const pre = role === 'team' ? 'T' : 'M';
+  const body = Array.from({ length: 2 }, () => Array.from({ length: 4 }, () => CODE_ALPHA[crypto.getRandomValues(new Uint32Array(1))[0] % CODE_ALPHA.length]).join('')).join('-');
+  const chk = (await sha256hex('gundi:' + pre + '-' + body)).slice(0, 4).toUpperCase();
+  return `${pre}-${body}-${chk}`;
+}
+async function checkCode(raw) {
+  const c = String(raw || '').toUpperCase().replace(/\s+/g, '').replace(/[–—]/g, '-');
+  if (!c) return null;
+  if (/^\d{4}$/.test(c)) return (await sha256hex('gundi-chef:' + c)) === CHEF_HASH ? 'chef' : null;
+  const m = c.match(/^([TM])-([A-Z0-9]{4}-[A-Z0-9]{4})-([A-F0-9]{4})$/);
+  if (!m) return null;
+  const chk = (await sha256hex('gundi:' + m[1] + '-' + m[2])).slice(0, 4).toUpperCase();
+  return chk === m[3] ? (m[1] === 'T' ? 'team' : 'model') : null;
+}
+
+// ---------- Sperrbildschirm: Code eingeben ----------
+function viewLocked() {
+  return `<div class="lock"><img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px">
+    <h1>Willkommen bei Gundi</h1><p class="muted">Gib deinen Zugangscode ein.</p>
+    <form class="stack" data-form="unlock" style="width:100%;max-width:340px">
+      <input class="inp mono" name="code" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;font-size:18px;letter-spacing:.06em">
+      <div class="faint" id="unlock-err" style="color:var(--bad);min-height:18px;text-align:center"></div>
+      <button class="btn primary" style="min-height:50px">Freischalten</button></form>
+    <button class="btn ghost small" data-fx="paste-invite">Ich habe einen Einladungs-Link</button></div>`;
+}
+
+// ---------- Zugänge verwalten (nur Chef) ----------
+function viewAccess() {
+  if (!isChef()) return `<div class="empty"><h3>Nur für den Chef</h3></div>`;
+  const list = Store.all('codes').sort((a, b) => b.createdAt - a.createdAt);
+  return `<div class="page-head"><div><div class="eyebrow">Chef</div><h1>Zugänge</h1></div></div>
+    <form class="card stack" data-form="new-code"><div class="form-grid">
+      ${fld('Für wen?', `<input class="inp" name="who" placeholder="z.B. Moritz, Lea">`)}
+      ${fld('Rolle', `<select class="inp" name="role"><option value="team">Mitarbeiter – alles</option><option value="model">Model – nur eigene Drehs</option></select>`)}</div>
+      <button class="btn primary">Code erstellen</button></form>
+    ${list.length ? `<div class="stack" style="margin-top:18px">${list.map(c => `<div class="card" style="padding:14px 16px"><div class="row"><b style="flex:1">${h(c.who || 'Ohne Namen')}</b><span class="pill ${c.role === 'team' ? 'warm' : ''}">${ROLE_LABEL[c.role]}</span></div>
+      <div class="row" style="margin-top:8px"><span class="mono" style="font-size:17px;letter-spacing:.04em;flex:1">${h(c.code)}</span><button class="btn small" data-fx="code-share" data-id="${c.id}">Teilen</button><button class="icon-btn" data-fx="code-del" data-id="${c.id}" aria-label="Aus der Liste löschen">✕</button></div>
+      <div class="faint" style="margin-top:4px">erstellt ${new Date(c.createdAt).toLocaleDateString('de-DE')}</div></div>`).join('')}</div>` : ''}
+    <p class="faint" style="margin-top:16px">Vorstufe: Codes funktionieren sofort, lassen sich aber erst mit dem Team-Sync zurückziehen.</p>`;
+}
+async function shareCode(id) {
+  const c = Store.get('codes', id); if (!c) return;
+  const url = `${location.origin}${location.pathname}`;
+  const text = `Hi${c.who ? ' ' + c.who.split(' ')[0] : ''}! Hol dir Gundi: ${url}\nIn Safari öffnen → Teilen → „Zum Home-Bildschirm“.\nDein Zugangscode: ${c.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Gundi-Zugang', text }); return; } catch (e) { return; } }
+  try { await navigator.clipboard.writeText(text); toast('Text mit Code kopiert'); } catch (e) { openSheet('Zugang', `<textarea class="inp" readonly style="min-height:140px">${h(text)}</textarea>`); }
+}
+
+// ---------- Ereignisse ----------
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('[data-form="unlock"], [data-form="new-code"], [data-form="upgrade"]'); if (!f) return;
+  e.preventDefault(); e.stopPropagation();
+  if (f.dataset.form === 'new-code') {
+    const d = formData(f); const code = await makeCode(d.role);
+    Store.put('codes', { code, role: d.role, who: d.who || '' }); toast('Code erstellt'); return;
+  }
+  const role = await checkCode(f.querySelector('[name=code]').value);
+  if (!role) { const err = f.querySelector('#unlock-err') || f.querySelector('.err'); if (err) err.textContent = 'Code stimmt nicht – bitte nochmal prüfen.'; return; }
+  setRole(role); localStorageSet('gundi.preview', '');
+  closeSheet(); go('#start'); render();
+  toast(`Freigeschaltet als ${ROLE_LABEL[role]}`);
+  if (!localStorageGet('gundi.tour.' + (role === 'model' ? 'gast' : 'team'))) setTimeout(() => showTour(role === 'model' ? 'gast' : 'team'), 500);
+}, true);
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fx]'); if (!b) return;
+  switch (b.dataset.fx) {
+    case 'code-share': e.preventDefault(); shareCode(b.dataset.id); break;
+    case 'code-del': e.preventDefault(); if (await confirmSheet('Code aus deiner Liste löschen? (Wer ihn schon eingegeben hat, bleibt freigeschaltet.)', 'Löschen')) Store.del('codes', b.dataset.id); break;
+    case 'preview-model': e.preventDefault(); closeSheet(); localStorageSet('gundi.preview', '1'); go('#start'); render(); toast('Vorschau: So sieht es für Models aus'); break;
+    case 'preview-end': e.preventDefault(); localStorageSet('gundi.preview', ''); go('#start'); render(); break;
+    case 'upgrade': e.preventDefault(); { const s = openSheet('Code eingeben', `<form class="stack" data-form="upgrade"><input class="inp mono" name="code" placeholder="X-XXXX-XXXX-XXXX" autocapitalize="characters" style="text-align:center;font-size:18px"><div class="faint err" style="color:var(--bad);min-height:18px"></div><button class="btn primary">Freischalten</button></form>`); } break;
+  }
+}, true);
