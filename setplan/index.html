@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Setplan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark"></span>Setplan</div>
+    <input id="project-name" class="project-name" spellcheck="false" title="Projektname">
+    <div class="tb-group">
+      <button class="icon-btn" id="btn-undo" title="Rückgängig (⌘Z)">↶</button>
+      <button class="icon-btn" id="btn-redo" title="Wiederholen (⇧⌘Z)">↷</button>
+    </div>
+    <div class="tb-group">
+      <button class="icon-btn" id="btn-zoom-out" title="Verkleinern">−</button>
+      <span id="zoom-label" class="mono">100 %</span>
+      <button class="icon-btn" id="btn-zoom-in" title="Vergrößern">+</button>
+      <button class="icon-btn" id="btn-fit" title="Alles zeigen (0)">⤢</button>
+    </div>
+    <div class="tb-spacer"></div>
+    <div class="menu-wrap">
+      <button class="tb-btn" id="btn-view">Ansicht ▾</button>
+      <div class="menu" id="menu-view"></div>
+    </div>
+    <button class="tb-btn" id="btn-gear">Equipment-Liste</button>
+    <div class="menu-wrap">
+      <button class="tb-btn" id="btn-export">Export ▾</button>
+      <div class="menu" id="menu-export">
+        <button data-act="png">Bild speichern (PNG)</button>
+        <button data-act="pdf">PDF / Drucken – dieser Aufbau</button>
+        <button data-act="pdf-all">PDF / Drucken – alle Aufbauten</button>
+        <hr>
+        <button data-act="json">Projektdatei speichern (.setplan)</button>
+        <button data-act="import">Projektdatei öffnen …</button>
+      </div>
+    </div>
+    <button class="tb-btn" id="btn-projects">Projekte</button>
+    <button class="icon-btn" id="btn-theme" title="Hell / Dunkel">◐</button>
+    <button class="icon-btn" id="btn-help" title="Kürzel &amp; Hilfe (?)">?</button>
+  </header>
+
+  <div id="setupbar">
+    <span class="sb-label">Aufbau</span>
+    <div id="setup-tabs"></div>
+    <button class="icon-btn small" id="btn-add-setup" title="Neuer Aufbau (übernimmt den Raum)">+</button>
+    <button class="icon-btn small" id="btn-dup-setup" title="Aufbau duplizieren">⧉</button>
+    <div class="tb-spacer"></div>
+    <span id="hint" class="hint"></span>
+  </div>
+
+  <aside id="palette">
+    <div class="tools">
+      <button class="tool" data-tool="select" title="Auswählen (V)"><b>⌖</b>Auswählen<kbd>V</kbd></button>
+      <button class="tool" data-tool="wall" title="Wand zeichnen (W)"><b>▭</b>Wand<kbd>W</kbd></button>
+      <button class="tool" data-tool="measure" title="Messen (M)"><b>↔</b>Messen<kbd>M</kbd></button>
+    </div>
+    <button class="wide-btn" id="btn-room">Raum nach Maß …</button>
+    <div id="palette-sections"></div>
+    <p class="palette-foot">Eigenes Programm · Maße in cm/m · Lichtwerte sind Schätzungen</p>
+  </aside>
+
+  <main id="stage">
+    <canvas id="plan"></canvas>
+    <div id="legend" class="legend hidden"></div>
+    <div id="statusbar">
+      <span id="st-pos" class="mono"></span>
+      <span id="st-count"></span>
+    </div>
+    <button class="drawer-toggle left" id="tg-left" title="Werkzeuge">☰</button>
+    <button class="drawer-toggle right" id="tg-right" title="Eigenschaften">⚙</button>
+  </main>
+
+  <aside id="inspector"></aside>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast"></div>
+<div id="print-area"></div>
+<input type="file" id="file-input" accept=".setplan,.json,application/json" hidden>
+
+<script src="model.js?v=8"></script>
+<script src="light.js?v=8"></script>
+<script src="render.js?v=8"></script>
+<script src="ui.js?v=8"></script>
+</body>
+</html>

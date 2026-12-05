@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gundi Vorschau</title>
+<style>
+  :root { --bg: #e9e8e3; --ink: #1a1a1a; --muted: #6b6b66; --frame: #111; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161817; --ink: #ececea; --muted: #8b8f8d; --frame: #000; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 16px; min-height: 100%; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .bar b { margin-right: 8px; }
+  .bar button { border: 1px solid #0003; background: transparent; color: inherit; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  .bar button.on { background: var(--ink); color: var(--bg); }
+  .stage { display: flex; gap: 40px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  .device { position: relative; background: var(--frame); border-radius: 58px; padding: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.25), inset 0 0 0 2px #333; transform-origin: top center; }
+  .screen { position: relative; width: var(--w); height: var(--h); border-radius: 46px; overflow: hidden; background: #fff; }
+  .screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; background: #000; border-radius: 20px; z-index: 3; pointer-events: none; }
+  .homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: #0008; z-index: 3; pointer-events: none; }
+  .label { text-align: center; color: var(--muted); margin-top: 10px; font-size: 12px; }
+  .hint { color: var(--muted); font-size: 12px; max-width: 640px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <b>Gundi im Handyformat</b>
+    <button data-dev="se">iPhone SE</button>
+    <button data-dev="16" class="on">iPhone 16</button>
+    <button data-dev="max">iPhone 16 Pro Max</button>
+    <button id="reload">Neu laden</button>
+    <button id="mac">+ Mac daneben</button>
+    <span class="label" id="lbl" style="margin:0 0 0 6px"></span>
+  </div>
+  <div class="stage" id="stage">
+    <div>
+      <div class="device" id="phone"><div class="screen" id="screen"><div class="island"></div><iframe id="app" title="Gundi auf dem iPhone" src="index.html?frame=phone#start"></iframe><div class="homebar"></div></div></div>
+    </div>
+  </div>
+  <p class="hint">Gleiche Daten wie die Mac-Version, weil beide im selben Browser laufen. Auf dem echten iPhone sieht es fast genauso aus, nur die oberste Leiste (Uhrzeit, Akku) zeigt das iPhone selbst.</p>
+<script>
+  const DEV = { se: [375, 667, 'iPhone SE · 375 × 667', false], '16': [393, 852, 'iPhone 16 · 393 × 852', true], max: [440, 956, 'iPhone 16 Pro Max · 440 × 956', true] };
+  const phone = document.getElementById('phone'), screen = document.getElementById('screen');
+  let cur = '16';
+  function fit() {
+    const [w, hgt] = DEV[cur];
+    const avail = window.innerHeight - 130;
+    const k = Math.min(1, avail / (hgt + 28));
+    phone.style.transform = `scale(${k})`;
+    phone.parentElement.style.height = ((hgt + 28) * k + 30) + 'px';
+    phone.parentElement.style.width = ((w + 28) * k) + 'px';
+  }
+  function setDev(d) {
+    cur = d;
+    const [w, hgt, label, island] = DEV[d];
+    screen.style.setProperty('--w', w + 'px'); screen.style.setProperty('--h', hgt + 'px');
+    screen.querySelector('.island').style.display = island ? '' : 'none';
+    phone.style.borderRadius = island ? '58px' : '40px'; screen.style.borderRadius = island ? '46px' : '26px';
+    document.getElementById('lbl').textContent = label;
+    document.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', b.dataset.dev === d));
+    fit();
+  }
+  document.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => setDev(b.dataset.dev));
+  document.getElementById('reload').onclick = () => document.getElementById('app').contentWindow.location.reload();
+  document.getElementById('mac').onclick = e => {
+    if (document.getElementById('macwin')) { document.getElementById('macwin').remove(); e.target.textContent = '+ Mac daneben'; return; }
+    const m = document.createElement('div'); m.id = 'macwin';
+    m.innerHTML = '<div style="width:min(980px,60vw);height:calc(100vh - 150px);border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.2);border:1px solid #0002"><iframe title="Gundi auf dem Mac" src="index.html#start" style="width:100%;height:100%;border:0"></iframe></div><div class="label">Mac</div>';
+    document.getElementById('stage').appendChild(m); e.target.textContent = '− Mac ausblenden';
+  };
+  window.addEventListener('resize', fit);
+  setDev('16');
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gundi</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gundi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=7">
+</head>
+<body>
+<div id="gundi">
+  <header id="top">
+    <a class="logo" href="#start"><img src="icons/favicon-64.png" alt="" width="26" height="26"><span>Gundi</span></a>
+    <div id="crumbs"></div>
+    <div class="top-actions"><button class="icon-btn" id="btn-theme" title="Hell / Dunkel" aria-label="Hell oder dunkel">◐</button></div>
+  </header>
+  <nav id="side" aria-label="Bereiche"></nav>
+  <main id="view" tabindex="-1"></main>
+  <nav id="tabbar" aria-label="Bereiche"></nav>
+</div>
+<div id="sheet-root"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file-pick" accept="image/*" hidden multiple>
+<input type="file" id="file-backup" accept=".json,application/json" hidden>
+<script src="store.js?v=7"></script>
+<script src="features.js?v=7"></script>
+<script src="app.js?v=7"></script>
+</body>
+</html>
