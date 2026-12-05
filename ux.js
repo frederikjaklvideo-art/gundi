@@ -38,6 +38,7 @@ const infoBtn = k => TIPS[k] ? `<button class="info-btn" data-fx="tip" data-k="$
 
 // ---------- Menü: alles auf einen Blick ----------
 function openMenu() {
+  if (getMode() === 'none') return;
   if (isGast()) {
     const s = openSheet('Menü', `<div class="menu-grid">
       <a class="menu-tile" href="#start" data-close><i>${ic('star')}</i><b>Meine Drehs</b></a>

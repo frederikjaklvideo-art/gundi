@@ -40,12 +40,12 @@ async function checkCode(raw) {
 // ---------- Sperrbildschirm: Code eingeben ----------
 function viewLocked() {
   return `<div class="lock"><img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px">
-    <h1>Willkommen bei Gundi</h1><p class="muted">Gib deinen Zugangscode ein.</p>
+    <h1>${localStorageGet('gundi.pendingInvite') ? 'Deine Einladung ist da' : 'Willkommen bei Gundi'}</h1><p class="muted">${localStorageGet('gundi.pendingInvite') ? 'Gib jetzt deinen Code ein, dann siehst du alles zu deinem Dreh.' : 'Gib deinen Zugangscode ein.'}</p>
     <form class="stack" data-form="unlock" style="width:100%;max-width:340px">
       <input class="inp mono" name="code" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;font-size:18px;letter-spacing:.06em">
       <div class="faint" id="unlock-err" style="color:var(--bad);min-height:18px;text-align:center"></div>
       <button class="btn primary" style="min-height:50px">Freischalten</button></form>
-    <button class="btn ghost small" data-fx="paste-invite">Ich habe einen Einladungs-Link</button></div>`;
+    <p class="faint" style="max-width:300px">Den Code bekommst du von Freddy oder Moritz.</p></div>`;
 }
 
 // ---------- Zugänge verwalten (nur Chef) ----------
@@ -83,6 +83,8 @@ document.addEventListener('submit', async e => {
   setRole(role); localStorageSet('gundi.preview', '');
   const pend = localStorageGet('gundi.pendingPaket');
   if (pend && role !== 'model') { localStorageSet('gundi.pendingPaket', ''); closeSheet(); toast(`Freigeschaltet als ${ROLE_LABEL[role]}`); location.hash = '#paket=' + pend; return; }
+  const inv = localStorageGet('gundi.pendingInvite');
+  if (inv && role === 'model' && Store.get('invites', inv)) { localStorageSet('gundi.pendingInvite', ''); closeSheet(); go(`#einladung/${inv}`); render(); toast('Freigeschaltet'); return; }
   closeSheet(); go('#start'); render();
   toast(`Freigeschaltet als ${ROLE_LABEL[role]}`);
   if (!localStorageGet('gundi.tour.' + (role === 'model' ? 'gast' : 'team'))) setTimeout(() => showTour(role === 'model' ? 'gast' : 'team'), 500);

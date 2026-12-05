@@ -190,7 +190,9 @@ function render() {
     else toast('Pakete können nur Chef und Mitarbeiter übernehmen');
     location.replace('#start'); return;
   }
+  document.body.classList.toggle('locked', getMode() === 'none');
   if (getMode() === 'none') {
+    closeSheet(); document.querySelectorAll('.coach, .onb').forEach(x => x.remove());
     $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
     $('#view').innerHTML = `<div class="wrap narrow">${viewLocked()}</div>`; return;
   }

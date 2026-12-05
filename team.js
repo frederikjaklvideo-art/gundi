@@ -242,7 +242,7 @@ async function handleInvite(code) {
     const id = ('i' + (data.pid || '') + '-' + ((data.person && data.person.name) || 'x')).replace(/[^\w-]/g, '').slice(0, 60);
     const old = Store.get('invites', id);
     Store.put('invites', { id, data, receivedAt: Date.now() }, { silent: true });
-    if (getRole() === 'none') setRole('model');
+    if (getRole() === 'none') { localStorageSet('gundi.pendingInvite', id); location.replace('#start'); return; }
     location.replace(`#einladung/${id}`);
     if (old) setTimeout(() => toast('Infos aktualisiert'), 300);
     else if (isGast() && !localStorageGet('gundi.tour.gast')) setTimeout(() => showTour('gast'), 600);

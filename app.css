@@ -697,3 +697,8 @@ details.more > .stack { margin-top: 12px; }
 .menu-grid.four .menu-tile { min-height: 70px; padding: 10px 2px; }
 .menu-grid.four .menu-tile b { font-size: 12px; }
 .tiles.three .tile .v .faint { font-family: var(--body); }
+/* Gesperrt: nur der Code-Bildschirm, nichts sonst klickbar */
+body.locked #btn-menu, body.locked .top-actions, body.locked #side, body.locked #tabbar, body.locked #crumbs { display: none !important; }
+body.locked .logo { pointer-events: none; }
+body.locked #gundi { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "view"; }
+body.locked #view { padding-bottom: 0; }
