@@ -133,7 +133,7 @@ function parseRoute() {
   if (p[0] === 'einladung' && p[1]) return { name: 'invite', id: p[1] };
   if (p[0] === 'refs') return { name: 'lib', sub: 'refs' };
   if (p[0] === 'gear') return { name: 'lib', sub: 'gear' };
-  return { name: ['start', 'projekte', 'mehr', 'dreh'].includes(p[0]) ? p[0] : 'start' };
+  return { name: ['start', 'projekte', 'mehr', 'dreh', 'hilfe'].includes(p[0]) ? p[0] : 'start' };
 }
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
@@ -173,6 +173,7 @@ function renderNav() {
   if (r.name === 'project') { const p = project(r.id); c = `<a href="#projekte">Projekte</a><span class="sep">›</span><b>${h(p ? p.name : '')}</b>`; }
   else if (r.name === 'lib') c = `<b>Bibliothek</b>`;
   else if (r.name === 'invite') c = `<b>Einladung</b>`;
+  else if (r.name === 'hilfe') c = `<b>Hilfe</b>`;
   else c = `<b>${h((NAV.find(n => n[0] === r.name) || [])[2] || '')}</b>`;
   $('#crumbs').innerHTML = c;
 }
@@ -187,6 +188,16 @@ function render() {
     const t = drehTarget();
     if (t) { location.replace(`#p/${t.p.id}/set`); return; }
   }
+  if (isGast()) {
+    if (!['start', 'invite', 'hilfe'].includes(r.name)) { location.replace('#start'); return; }
+    renderGastNav();
+    const v = $('#view');
+    v.innerHTML = `<div class="wrap narrow">${r.name === 'invite' ? viewInvite(r.id) : r.name === 'hilfe' ? viewHelp() : viewGastHome()}</div>`;
+    if (r.name === 'invite') inviteManifest(r.id);
+    hydrate(v); if (prev.name !== r.name || prev.id !== r.id) window.scrollTo(0, 0);
+    return;
+  }
+  $('#tabbar').classList.remove('two');
   if (r.name === 'project') UI.lastTab[r.id] = r.tab;
   renderNav();
   const v = $('#view');
@@ -196,8 +207,8 @@ function render() {
     const p = project(r.id);
     v.innerHTML = p ? viewProject(p, r.tab) : `<div class="wrap"><div class="empty"><h3>Projekt nicht gefunden</h3><a class="btn" href="#projekte">Zu den Projekten</a></div></div>`;
   } else {
-    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : viewNoShoot();
-    v.innerHTML = `<div class="wrap ${r.name === 'mehr' ? 'narrow' : ''}">${html}</div>`;
+    const html = r.name === 'start' ? viewStart() : r.name === 'projekte' ? viewProjects() : r.name === 'lib' ? viewLib(r.sub) : r.name === 'mehr' ? viewMore() : r.name === 'invite' ? viewInvite(r.id) : r.name === 'hilfe' ? viewHelp() : viewNoShoot();
+    v.innerHTML = `<div class="wrap ${['mehr', 'hilfe', 'invite'].includes(r.name) ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
   if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) window.scrollTo(0, 0);
@@ -340,7 +351,7 @@ function viewProject(p, tab) {
   const ph = phaseOf(tab);
   const c = projCounts(p);
   const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><span class="dot" style="background:${TYPE_COLOR[p.type]}"></span>${h(TYPES[p.type] || '')}${p.client ? ' · ' + h(p.client) : ''}${projDate(p) ? ' · ' + fmtDate(projDate(p)) : ''}</div><h1>${h(p.name)}</h1></div>
-    <select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
     <nav class="phase-switch">${PROJ_NAV.map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${g.icon}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
   UI.lastTab['ph_' + p.id + ph.k] = tab;
@@ -356,7 +367,7 @@ function viewProject(p, tab) {
 function nextSteps(p) {
   const s = [], L = (t, href, why) => s.push({ t, href, why });
   const shots = shotsOf(p.id), days = daysOf(p.id), ppl = peopleOf(p.id), pack = packOf(p.id), d0 = days[0];
-  if (!p.idea) L('Idee und Ziel aufschreiben', `#p/${p.id}/ueberblick`, 'Worum geht es, wo soll es laufen?');
+  if (!p.idea) L('Idee und Ziel aufschreiben', `#p/${p.id}/ueberblick`, 'Unten in „Projekt-Details“');
   if (!boardOf(p.id).some(c => c.section !== 'Location')) L('Moodboard füllen', `#p/${p.id}/board`, 'Look, Referenzen, Farben sammeln');
   if (!shots.length) L('Shotliste anlegen', `#p/${p.id}/shots`, 'Welche Einstellungen braucht das Video?');
   if (!days.length) L('Drehtag anlegen', `#p/${p.id}/drehtag`, 'Datum, Treffpunkt, Ablauf');
@@ -375,34 +386,44 @@ function nextSteps(p) {
   if (shots.length && p.status === 'schnitt' && !delivsOf(p.id).length) L('Videos für die Abgabe anlegen', `#p/${p.id}/post`, 'Schnitt-Status und Feedback');
   return s;
 }
+function phaseState(p) {
+  const shots = shotsOf(p.id), days = daysOf(p.id), d0 = days[0] || {}, ppl = peopleOf(p.id), pack = packOf(p.id);
+  const chk = checksOf(p.id).filter(c => c.phase !== 'nach'), tasks = tasksOf(p.id), del = delivsOf(p.id), cards = cardsOf(p.id);
+  const good = shots.filter(s => goodTake(p.id, s.id)).length;
+  return {
+    plan: { ueberblick: !!p.idea, board: boardOf(p.id).some(c => c.section !== 'Location'), shots: shots.length > 0, setplan: !!setplanOf(p.id), location: !!((p.loc || {}).address || d0.address) },
+    orga: { drehtag: !!(d0.date && d0.call && d0.address), personen: ppl.length > 0, aufgaben: tasks.every(t => t.done), pack: pack.length > 0 && pack.every(i => i.done), checks: chk.length > 0 && chk.every(c => c.done) },
+    dreh: { set: shots.length > 0 && good === shots.length },
+    post: { post: del.length > 0 && del.every(d => d.status === 'geliefert'), backup: cards.length > 0 && cards.every(c => c.intenso && c.drive) },
+    good, shotsN: shots.length,
+  };
+}
 function tabOverview(p) {
-  const shots = shotsOf(p.id), done = shots.filter(s => goodTake(p.id, s.id)).length;
-  const dur = shots.reduce((a, s) => a + (s.dur || 0), 0);
-  const pack = packOf(p.id), packed = pack.filter(i => i.done).length;
+  const st = phaseState(p), steps = nextSteps(p);
+  let nowSet = false;
+  const road = PROJ_NAV.map(g => {
+    const m = st[g.k], keys = Object.keys(m), done = keys.filter(k => m[k]).length, all = done === keys.length;
+    const isNow = !all && !nowSet; if (isNow) nowSet = true;
+    const label = g.k === 'dreh' ? `${st.good}/${st.shotsN} Shots` : `${done}/${keys.length}`;
+    return `<div class="road-card ${all ? 'done' : isNow ? 'now' : ''}"><a class="rc-head" href="#p/${p.id}/${g.tabs[0][0]}"><span class="rc-icon">${all ? '✓' : g.icon}</span><b>${g.label}</b><span class="spacer"></span><span class="mono faint">${label}</span></a>
+      <div class="rc-list">${g.tabs.map(([k, l]) => `<a href="#p/${p.id}/${k}"><span class="rc-dot ${m[k] ? 'ok' : ''}"></span>${l}<span class="spacer"></span>›</a>`).join('')}</div></div>`;
+  }).join('');
   const b = (f, ph = '') => `data-bind="projects|${p.id}|${f}" placeholder="${h(ph)}"`;
-  const steps = nextSteps(p);
-  return `${steps.length ? `<div class="card" style="margin-bottom:18px"><div class="sec-head"><h2>Nächste Schritte</h2><span class="faint">${steps.length} offen</span></div><div class="agenda">${steps.slice(0, 6).map((x, i) => `<a href="${x.href}"><div class="d"><b>${i + 1}</b></div><div class="w"><b>${h(x.t)}</b><span class="faint">${h(x.why)}</span></div><span class="faint">›</span></a>`).join('')}</div></div>` : `<div class="card flat" style="margin-bottom:18px"><b>Alles vorbereitet.</b> <span class="muted">Am Drehtag öffnet der Dreh-Knopf direkt den Dreh-Modus.</span></div>`}
-    <div class="tiles" style="margin-bottom:18px">
-      <div class="tile"><div class="k">Shots gedreht</div><div class="v">${done}<span class="faint"> / ${shots.length}</span></div></div>
-      <div class="tile"><div class="k">Länge laut Shotliste</div><div class="v">${fmtSec(dur)}</div></div>
-      <div class="tile"><div class="k">Packliste</div><div class="v">${packed}<span class="faint"> / ${pack.length}</span></div></div>
-      <div class="tile"><div class="k">Drehtage</div><div class="v">${daysOf(p.id).length}</div></div></div>
-    <div class="grid2">
-      <div class="card stack"><h2>Eckdaten</h2>
+  return `${steps.length ? `<div class="card next-up"><div class="eyebrow">Als Nächstes</div><div class="agenda">${steps.slice(0, 3).map(x => `<a href="${x.href}"><div class="d"><b>→</b></div><div class="w"><b>${h(x.t)}</b><span class="faint">${h(x.why)}</span></div><span class="faint">›</span></a>`).join('')}</div></div>` : `<div class="card flat next-up"><b>Alles vorbereitet.</b> <span class="muted">Am Drehtag: Dreh-Knopf.</span></div>`}
+    <div class="road">${road}</div>
+    <details class="more card" style="margin-top:18px"><summary>Projekt-Details: Name, Kunde, Idee, Links</summary><div class="stack" style="margin-top:14px">
+      <div class="grid2"><div class="stack">
         ${fld('Name', `<input class="inp" ${b('name')} value="${h(p.name)}" data-rerender="nav">`)}
-        <div class="form-grid">${fld('Art', `<select class="inp" ${b('type')} data-rerender="1">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
-        ${fld('Kunde', `<input class="inp" ${b('client', 'Name')} value="${h(p.client)}">`)}</div>
-        <div class="form-grid">${fld('Drehtermin (geplant)', `<input class="inp" type="date" ${b('date')} value="${h(p.date)}">`)}
-        ${fld('Format', `<select class="inp" ${b('format')}>${Object.entries(FORMATS).map(([k, l]) => `<option value="${k}" ${p.format === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
-      </div>
-      <div class="card stack"><h2>Idee & Ziel</h2>
-        ${fld('Worum geht es?', `<textarea class="inp" ${b('idea', 'Produkt, Hook, Stimmung, wo es laufen soll …')}>${h(p.idea)}</textarea>`)}
+        <div class="form-grid">${fld('Art', `<select class="inp" ${b('type')} data-rerender="1">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}${fld('Kunde', `<input class="inp" ${b('client', 'Name')} value="${h(p.client)}">`)}</div>
+        <div class="form-grid">${fld('Drehtermin (geplant)', `<input class="inp" type="date" ${b('date')} value="${h(p.date)}">`)}${fld('Format', `<select class="inp" ${b('format')}>${Object.entries(FORMATS).map(([k, l]) => `<option value="${k}" ${p.format === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}</div>
+      </div><div class="stack">
+        ${fld('Idee & Ziel', `<textarea class="inp" ${b('idea', 'Produkt, Hook, Stimmung, wo es laufen soll …')}>${h(p.idea)}</textarea>`)}
         ${fld('Notizen', `<textarea class="inp" ${b('notes', 'Absprachen, offene Fragen …')}>${h(p.notes)}</textarea>`)}
       </div></div>
-    ${linksCard(p)}
-    <div class="row" style="margin-top:22px"><button class="btn" data-act="dup-project" data-id="${p.id}">Projekt duplizieren</button><span class="spacer"></span><button class="btn danger" data-act="del-project" data-id="${p.id}">Projekt löschen</button></div>`;
+      ${linksCard(p)}
+      <div class="row"><button class="btn" data-act="dup-project" data-id="${p.id}">Duplizieren</button><span class="spacer"></span><button class="btn danger" data-act="del-project" data-id="${p.id}">Projekt löschen</button></div>
+    </div></details>`;
 }
-
 // ---------- Shotliste ----------
 function tabShots(p) {
   const all = shotsOf(p.id);
@@ -440,10 +461,12 @@ function shotSheet(pid, id) {
   const setups = setupNames(pid);
   const sh = openSheet(s ? `Shot ${s.n}` : 'Neuer Shot', `
     ${fld('Was passiert?', `<input class="inp" name="title" value="${h(d.title)}" placeholder="Hoodie fliegt ins Bild">`)}
+    <div class="form-grid">${fld('Einstellungsgröße', sel('size', d.size, SIZES))}${fld('Dauer (Sekunden)', `<input class="inp" type="number" name="dur" value="${h(d.dur)}" min="0" step="0.5">`)}</div>
+    <details class="more"><summary>Mehr Optionen</summary><div class="stack">
     ${fld('Beschreibung', `<textarea class="inp" name="desc" placeholder="Details, Text im Bild, Schnitt-Idee …">${h(d.desc)}</textarea>`)}
-    <div class="form-grid">${fld('Einstellungsgröße', sel('size', d.size, SIZES))}${fld('Brennweite', `<input class="inp" type="number" name="focal" value="${h(d.focal)}" min="8" max="600" step="1">`)}</div>
-    <div class="form-grid">${fld('Bewegung', sel('move', d.move, MOVES))}${fld('Dauer (Sekunden)', `<input class="inp" type="number" name="dur" value="${h(d.dur)}" min="0" step="0.5">`)}</div>
+    <div class="form-grid">${fld('Brennweite (mm)', `<input class="inp" type="number" name="focal" value="${h(d.focal)}" min="8" max="600" step="1">`)}${fld('Bewegung', sel('move', d.move, MOVES))}</div>
     <div class="form-grid">${fld('Ton', sel('sound', d.sound, SOUNDS))}${fld('Aufbau im Setplan', setups.length ? sel('setup', d.setup, [['', '–'], ...setups]) : `<input class="inp" name="setup" value="${h(d.setup)}" placeholder="z.B. Aufbau A">`)}</div>
+    </div></details>
     ${fld('Skizze oder Referenzbild', `<div class="img-pick"><div class="prev" id="shot-prev" ${d.blob ? `data-blob="${d.blob}"` : ''} style="${p && p.format === '9:16' ? 'aspect-ratio:9/16;width:80px' : ''}">${d.blob ? '' : 'kein Bild'}</div><div class="stack" style="gap:6px"><button class="btn small" type="button" id="shot-img">Bild wählen</button>${d.blob ? '<button class="btn small ghost" type="button" id="shot-img-x">Bild entfernen</button>' : ''}</div></div>`)}`,
     `${s ? `<button class="btn danger left" id="sh-del">Löschen</button><button class="btn" id="sh-dup">Duplizieren</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="sh-ok">Speichern</button>`);
   hydrate(sh);
@@ -686,8 +709,7 @@ const ROLES = ['Model / Darsteller', 'Crew', 'Kunde', 'Location', 'Sonstiges'];
 const RELEASE = [['offen', 'Einverständnis offen'], ['unterschrieben', 'Einverständnis unterschrieben'], ['nicht nötig', 'Nicht nötig']];
 function tabPeople(p) {
   const ppl = peopleOf(p.id);
-  let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neu</button><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten</button></div></div>
-    <p class="muted" style="margin:-4px 0 16px">Wer ist beim Dreh dabei? Jede Person bekommt per Link ihre eigene Dispo aufs Handy.</p>`;
+  let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neu</button><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten</button></div></div>`;
   if (!ppl.length) return html + `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Wähle Leute aus deinen Kontakten oder leg sie neu an – sie landen dann automatisch in den Kontakten.</p><div class="row"><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten wählen</button><button class="btn" data-act="person-new" data-pid="${p.id}">Neue Person</button></div></div>`;
   return html + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
     <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
@@ -699,11 +721,12 @@ function personSheet(pid, id) {
     ${fld('Name', `<input class="inp" name="name" value="${h(x.name)}" placeholder="Vor- und Nachname">`)}
     <div class="form-grid">${fld('Rolle', sel('role', x.role, ROLES))}${fld('Aufgabe', `<input class="inp" name="task" value="${h(x.task)}" placeholder="z.B. Kamera B, Styling, Hauptdarsteller">`)}</div>
     <div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="${h(x.phone)}" inputmode="tel" placeholder="+49 …">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="${h(x.email)}">`)}</div>
+    <details class="more"><summary>Mehr Optionen</summary><div class="stack">
     ${fld('Notfallkontakt (Name + Telefon)', `<input class="inp" name="emergency" value="${h(x.emergency)}" placeholder="z.B. Mutter, 0171 …">`)}
     ${fld('Einverständnis / Model Release', sel('release', x.release, RELEASE))}
     ${fld('Notiz', `<input class="inp" name="note" value="${h(x.note)}" placeholder="Größe, Outfit, Anreise …">`)}
     ${!id ? '<label class="row" style="gap:10px"><input type="checkbox" class="chk" name="_save" checked>Auch in den Kontakten speichern</label>' : ''}
-    <p class="faint" style="margin:0">Gesundheitsdaten (Allergien o.ä.) nur eintragen, wenn die Person zugestimmt hat – das sind besonders geschützte Daten.</p>`,
+    <p class="faint" style="margin:0">Gesundheitsdaten nur mit Zustimmung eintragen.</p></div></details>`,
     `${id ? '<button class="btn danger left" id="ps-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="ps-ok">Speichern</button>`);
   s.querySelector('#ps-ok').onclick = () => {
     const d = formData(s); if (!d.name) { toast('Gib einen Namen ein'); return; }
@@ -847,7 +870,7 @@ function tabLocation(p) {
 const LIB = [['ideen', 'Ideen'], ['kontakte', 'Kontakte'], ['orte', 'Locations'], ['refs', 'Referenzen'], ['gear', 'Equipment']];
 function viewLib(sub) {
   const body = { ideen: viewIdeas, kontakte: viewContacts, orte: viewLocations, refs: viewRefs, gear: viewGear }[sub] || viewIdeas;
-  return `<div class="page-head"><div><div class="eyebrow">Für alle Projekte</div><h1>Bibliothek</h1></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Für alle Projekte</div><h1>Bibliothek</h1></div>${infoBtn(sub)}</div>
     <div class="chips" style="margin:-8px 0 20px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${LIB.map(([k, l]) => `<a class="chip ${sub === k ? 'on' : ''}" href="#lib/${k}" style="text-decoration:none">${l}</a>`).join('')}</div>` + body();
 }
 function viewRefs() {
@@ -856,7 +879,6 @@ function viewRefs() {
   const q = UI.refQuery.toLowerCase(), t = UI.refTag;
   const list = all.filter(r => (!t || (r.tags || []).includes(t)) && (!q || (r.title + ' ' + (r.tags || []).join(' ') + ' ' + (r.note || '')).toLowerCase().includes(q)));
   return `<div class="sec-head"><h2>Referenzen</h2><button class="btn primary" data-act="ref-add">+ Bilder</button></div>
-    <p class="muted" style="margin:-4px 0 16px">Deine eigene Sammlung guter Bilder: Licht, Farben, Einstellungen. Mit Schlagworten wiederfinden und in ein Projekt-Moodboard legen.</p>
     <div class="row" style="margin-bottom:12px"><input class="inp" id="ref-q" placeholder="Suchen: Gegenlicht, Neon, Low Key …" value="${h(UI.refQuery)}" style="max-width:360px"></div>
     ${tags.length ? `<div class="chips" style="margin-bottom:16px"><button class="chip ${!t ? 'on' : ''}" data-act="ref-tag" data-v="">Alle</button>${tags.map(x => `<button class="chip ${t === x ? 'on' : ''}" data-act="ref-tag" data-v="${h(x)}">${h(x)}</button>`).join('')}</div>` : ''}
     ${list.length ? `<div class="masonry">${list.map(r => `<div class="mcard clickable" data-act="ref-edit" data-id="${r.id}"><img alt="${h(r.title || 'Referenz')}" data-blob="${r.blob}">${r.title ? `<div class="body"><b>${h(r.title)}</b></div>` : ''}${(r.tags || []).length ? `<div class="tagline">${r.tags.map(x => `<span class="pill">${h(x)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`
@@ -886,7 +908,6 @@ function viewGear() {
   const groups = {};
   all.forEach(g => (groups[g.cat || 'Sonstiges'] = groups[g.cat || 'Sonstiges'] || []).push(g));
   return `<div class="sec-head"><h2>Equipment</h2><button class="btn primary" data-act="gear-new">+ Teil</button></div>
-    <p class="muted" style="margin:-4px 0 18px">Alles, was du besitzt. Lampen mit Lux-Wert tauchen im Setplan unter „Mein Equipment“ auf und lassen sich in jede Packliste übernehmen.</p>
     ${all.length ? GEAR_CATS.filter(c => groups[c]).map(c => `<div class="gear-group"><div class="eyebrow">${h(c)} · ${groups[c].length}</div>${groups[c].sort((a, b) => a.name.localeCompare(b.name)).map(g => `
       <div class="gear-row" data-act="gear-edit" data-id="${g.id}"><span class="qty">${g.qty || 1}×</span><div style="min-width:0"><b>${h(g.name)}</b>${g.note ? `<div class="faint">${h(g.note)}</div>` : ''}</div>
       <div class="row" style="gap:6px">${g.cat === 'Licht' && g.lux ? `<span class="pill warm">${num(g.lux)} lx @ 1 m</span>` : ''}${g.cat === 'Licht' && g.kind ? `<span class="pill">${h(LIGHT_KINDS[g.kind] || '')}</span>` : ''}</div></div>`).join('')}</div>`).join('')
@@ -920,6 +941,7 @@ function gearSheet(id) {
 function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
+    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-fx="mode" data-v="gast">Als Gast ansehen</button></div></div>
     <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der Gundi-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -1139,7 +1161,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '2.5';
+const APP_VERSION = '3.0';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
@@ -1182,6 +1204,7 @@ async function boot() {
   document.addEventListener('change', onChange);
   document.addEventListener('submit', onSubmit);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#sheet-root').innerHTML) closeSheet(); });
+  $('#btn-menu').onclick = () => openMenu();
   $('#btn-theme').onclick = () => { const cur = localStorageGet('gundi.theme') || 'system'; const next = themeIsDark() ? 'light' : 'dark'; void cur; localStorageSet('gundi.theme', next); applyTheme(); render(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   $('#file-backup').addEventListener('change', async e => {
@@ -1190,6 +1213,7 @@ async function boot() {
     catch (err) { toast('Datei lässt sich nicht öffnen: ' + err.message); }
   });
   render();
+  setTimeout(maybeOnboard, 300);
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => { const el = $('#storage-info'); if (el) el.textContent = `Belegt: ${num(s.usage / 1e6, 1)} MB`; }).catch(() => { });
   setupUpdates();
 }

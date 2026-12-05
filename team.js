@@ -50,7 +50,6 @@ function viewContacts() {
   const all = contactsAll().filter(c => !q || (c.name + ' ' + (c.role || '') + ' ' + (c.task || '')).toLowerCase().includes(q));
   const uses = cid => Store.all('people').filter(x => x.cid === cid).length;
   return `<div class="sec-head"><h2>Kontakte</h2><button class="btn primary" data-fx="contact-new">+ Kontakt</button></div>
-    <p class="muted" style="margin:-4px 0 14px">Models, Helfer, Kunden – einmal anlegen, bei jedem Dreh nur noch antippen.</p>
     <input class="inp" id="contact-q" placeholder="Suchen …" value="${h(UI.contactQ || '')}" style="max-width:340px;margin-bottom:14px">
     ${all.length ? ROLES.filter(r => all.some(c => (c.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${all.filter(c => (c.role || 'Sonstiges') === r).map(c => `
       <div class="gear-row" data-fx="contact-edit" data-id="${c.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(c.name)}</b><div class="faint">${[c.task, c.phone, c.insta].filter(Boolean).map(h).join(' · ')}</div></div><span class="faint">${uses(c.id) ? uses(c.id) + ' Dreh' + (uses(c.id) === 1 ? '' : 's') : ''}</span></div>`).join('')}</div>`).join('')
@@ -95,7 +94,6 @@ const LOC_FIELDS = [['address', 'Adresse', 'Straße Nr., PLZ Ort'], ['contact', 
 function viewLocations() {
   const all = locationsAll();
   return `<div class="sec-head"><h2>Locations</h2><button class="btn primary" data-fx="loc-new">+ Location</button></div>
-    <p class="muted" style="margin:-4px 0 14px">Drehorte mit Adresse, Strom, Licht und Fotos – im Projekt nur noch auswählen.</p>
     ${all.length ? `<div class="proj-grid">${all.map(l => `<div class="proj-card" data-fx="loc-edit" data-id="${l.id}" style="cursor:pointer">${(l.photos || [])[0] ? `<div class="thumb" data-blob="${l.photos[0]}" style="width:100%;height:120px;border-radius:8px"></div>` : ''}<div class="name">${l.fav ? '<span style="color:var(--tungsten)">★</span> ' : ''}${h(l.name)}</div><div class="meta">${h(l.address || 'Keine Adresse')}</div><div class="meta"><span class="faint">${projects().filter(p => p.locId === l.id).length} Projekte</span></div></div>`).join('')}</div>`
       : `<div class="empty"><h3>Noch keine Locations</h3><p>Leg Orte an, an denen du öfter drehst – Studio, Omas Werkstatt, Lieblingsspot. Oder speichere die Location aus einem Projekt.</p><button class="btn primary" data-fx="loc-new">Erste Location</button></div>`}`;
 }
@@ -242,8 +240,10 @@ async function handleInvite(code) {
     const id = ('i' + (data.pid || '') + '-' + ((data.person && data.person.name) || 'x')).replace(/[^\w-]/g, '').slice(0, 60);
     const old = Store.get('invites', id);
     Store.put('invites', { id, data, receivedAt: Date.now() }, { silent: true });
+    if (!localStorageGet('gundi.mode') && !Store.all('projects').length) setMode('gast');
     location.replace(`#einladung/${id}`);
     if (old) setTimeout(() => toast('Infos aktualisiert'), 300);
+    else if (isGast() && !localStorageGet('gundi.tour.gast')) setTimeout(() => showTour('gast'), 600);
   } catch (e) {
     location.replace('#start'); setTimeout(() => toast('Link lässt sich nicht öffnen – bitte neu schicken lassen'), 300);
   }
@@ -268,13 +268,20 @@ function viewInvite(id) {
       ${x.notes ? `<section><h3>Info</h3><p style="white-space:pre-wrap">${h(x.notes)}</p></section>` : ''}
     </article>`;
   };
-  return `<div class="page-head"><div><div class="eyebrow">${d.from ? 'Von ' + h(d.from) + ' · ' : ''}Dreh</div><h1>${h(d.project)}</h1></div></div>
-    <div class="card flat" style="margin-bottom:16px"><b>Hi ${h((me.name || '').split(' ')[0] || 'du')}!</b> <span class="muted">Hier ist alles, was du für den Dreh brauchst${me.task ? ` – du bist dabei als <b>${h(me.task)}</b>` : ''}.</span></div>
+  const first = (me.name || '').split(' ')[0] || 'du';
+  const d0 = days[0] || {}, n0 = d0.date ? daysUntil(d0.date) : null;
+  const after = n0 != null && n0 < 0;
+  return `<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from ? 'Einladung von ' + h(d.from) : 'Einladung'}</div>
+      <h1>${after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
+      ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum Dreh` : n0 === 1 ? '<b>Morgen</b> ist Dreh' : n0 === 0 ? '<b>Heute</b> ist Dreh' : 'Der Dreh ist vorbei – deine Bilder findest du unten'}</div>` : ''}</div>
+    ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>${after ? 'Deine Bilder & Videos' : 'Ordner & Links'}</h2>${d.links.map(l => `<a class="btn ${after ? 'primary' : ''}" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
     ${(d.tasks || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>Deine Aufgaben</h2>${d.tasks.map(t => `<div class="row" style="gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${t.done ? '✓' : '○'}</span><span style="flex:1">${h(t.text)}</span>${t.due ? `<span class="pill">${fmtDate(t.due, false)}</span>` : ''}</div>`).join('')}</div>` : ''}
     ${days.map(dayHtml).join('') || '<div class="empty"><h3>Termin folgt</h3></div>'}
-    ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>Ordner & Links</h2>${d.links.map(l => `<a class="btn" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
     ${(d.team || []).length ? `<div class="card stack"><h2>Wer ist dabei</h2><div class="ppl">${d.team.map(x => `<div class="person"><div><b>${h(x.name)}</b><div class="faint">${h(x.task || x.role || '')}</div></div>${telLink(x.phone)}</div>`).join('')}</div></div>` : ''}
-    <p class="faint" style="margin-top:18px">Stand: ${new Date(d.sent).toLocaleString('de-DE')}. Wenn sich etwas ändert, bekommst du einen neuen Link.${isStandalone() ? '' : ' Tipp: In Safari „Teilen → Zum Home-Bildschirm“, dann hast du die Infos immer griffbereit.'}</p>
+    ${isStandalone() ? '' : `<div class="card stack install-card" style="margin-top:16px"><h2>Gundi aufs Handy holen</h2>
+      <ol class="steps"><li>Unten auf <b>Teilen</b> <span class="key">⬆︎</span></li><li><b>Zum Home-Bildschirm</b></li><li><b>Als Web-App öffnen</b> an → Hinzufügen</li><li>Gundi öffnen. Fehlt der Dreh? <b>Link einfügen</b></li></ol>
+      <button class="btn" data-fx="copy-self">Link kopieren (für Schritt 4)</button></div>`}
+    <p class="faint" style="margin-top:14px">Stand: ${new Date(d.sent).toLocaleString('de-DE')} · Bei Änderungen bekommst du einen neuen Link.</p>
     <div class="row" style="margin-top:10px"><button class="btn danger small" data-fx="invite-del" data-id="${inv.id}">Einladung entfernen</button></div>`;
 }
 function invitesCard() {
@@ -365,3 +372,11 @@ document.addEventListener('change', e => {
 function phoneLinks(text) {
   return h(text).replace(/(\+?\d[\d\s\/-]{6,}\d)/g, m => `<a href="tel:${m.replace(/[^\d+]/g, '')}" class="mono">${m}</a>`);
 }
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fx="copy-self"]'); if (!b) return;
+  e.preventDefault();
+  const inv = Store.get('invites', (UI.route || {}).id); if (!inv) return;
+  const url = `${location.origin}${location.pathname}#teil=${await packData(inv.data)}`;
+  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch (err) { openSheet('Link', `<textarea class="inp" readonly style="min-height:140px">${h(url)}</textarea>`); }
+}, true);
