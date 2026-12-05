@@ -731,3 +731,5 @@ body.locked #view { padding-bottom: 0; }
 .inst-arrow { position: fixed; left: 50%; bottom: calc(10px + var(--sab, 0px)); transform: translateX(-50%); font-size: 44px; color: var(--tungsten); font-weight: 700; animation: instBounce 1.1s ease-in-out infinite; pointer-events: none; z-index: 50; }
 @keyframes instBounce { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 10px); } }
 @media (prefers-reduced-motion: reduce) { .inst-arrow { animation: none; } }
+.profile .seg.pick label { padding: 10px 14px; }
+.food-card { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }

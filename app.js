@@ -757,9 +757,18 @@ function tabPeople(p) {
   const ppl = peopleOf(p.id);
   let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neu</button><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten</button></div></div>`;
   if (!ppl.length) return html + `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Wähle Leute aus deinen Kontakten oder leg sie neu an – sie landen dann automatisch in den Kontakten.</p><div class="row"><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten wählen</button><button class="btn" data-act="person-new" data-pid="${p.id}">Neue Person</button></div></div>`;
-  return html + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
+  return html + foodCard(ppl) + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
     <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
     <div class="row" style="gap:6px"><button class="btn small" data-fx="invite" data-id="${x.id}">Link senden</button>${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
+}
+// Essen am Set: aus den Steckbriefen der Kontakte
+function foodCard(ppl) {
+  const rows = ppl.map(x => { const c = x.cid ? Store.get('contacts', x.cid) || {} : {}; return { name: x.name, diet: x.diet || c.diet || '', allergies: x.allergies || c.allergies || '' }; });
+  const cnt = k => rows.filter(r => r.diet === k).length, open = rows.filter(r => !r.diet).length;
+  const al = rows.filter(r => r.allergies && !/^(keine?|nein|-|–)$/i.test(r.allergies.trim()));
+  const parts = [['alles', 'Allesesser'], ['vegetarisch', 'vegetarisch'], ['vegan', 'vegan']].filter(([k]) => cnt(k)).map(([k, l]) => `${cnt(k)}× ${l}`);
+  if (open) parts.push(`${open}× noch unbekannt`);
+  return `<div class="card flat food-card"><div class="eyebrow">Essen am Set</div><div><b>${parts.join(' · ')}</b></div>${al.length ? `<div class="alert" style="margin:0">Allergien: ${al.map(r => `${h(firstName(r.name))} (${h(r.allergies)})`).join(', ')}</div>` : ''}</div>`;
 }
 function personSheet(pid, id) {
   const x = id ? Store.get('people', id) : { name: '', role: 'Model / Darsteller', task: '', phone: '', email: '', emergency: '', release: 'offen', note: '' };

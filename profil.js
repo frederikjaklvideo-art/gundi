@@ -4,33 +4,35 @@
 'use strict';
 
 const PROFILE_FIELDS = [
-  ['name', 'Vor- und Nachname', 'text', true],
+  ['first', 'Vorname', 'text', true],
+  ['last', 'Nachname', 'text', true],
   ['phone', 'Handynummer', 'tel', true],
-  ['insta', 'Instagram', 'text'],
-  ['height', 'Körpergröße (cm)', 'number'],
-  ['top', 'Oberteil (S, M, L …)', 'text'],
-  ['bottom', 'Hose (z.B. 32/32 oder M)', 'text'],
-  ['shoes', 'Schuhgröße', 'text'],
-  ['allergies', 'Allergien / Unverträglichkeiten', 'text'],
-  ['emergency', 'Notfallkontakt (Name + Nummer)', 'text'],
+  ['email', 'E-Mail', 'email'],
+  ['allergies', 'Allergien / Unverträglichkeiten', 'text', false, 'z.B. Nüsse, Laktose – oder „keine“'],
+  ['emergency', 'Notfallkontakt (Name + Nummer)', 'text', false, 'z.B. Mama, 0171 …'],
 ];
+const PROFILE_CHOICES = [['adult', 'Volljährig?', [['ja', 'Ja, 18+'], ['nein', 'Nein']]], ['diet', 'Essen', [['alles', 'Allesesser'], ['vegetarisch', 'Vegetarisch'], ['vegan', 'Vegan']]]];
+const DIET_LABEL = { alles: 'Allesesser', vegetarisch: 'vegetarisch', vegan: 'vegan' };
 function getProfile() { try { return JSON.parse(localStorageGet('gundi.profile') || 'null'); } catch (e) { return null; } }
 function needsProfile() { return isGast() && !isPreview() && getRole() === 'model' && !(getProfile() || {}).name; }
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 
 function viewProfileForm(edit) {
   const p = getProfile() || {};
-  const inp = ([k, label, type, req]) => fld(label + (req ? ' *' : ''), k === 'adult' ? '' :
-    `<input class="inp ${type === 'tel' ? 'mono' : ''}" name="${k}" value="${h(p[k] || '')}" ${type === 'tel' ? 'inputmode="tel"' : type === 'number' ? 'inputmode="numeric"' : ''} ${req ? 'required' : ''} autocomplete="${k === 'name' ? 'name' : k === 'phone' ? 'tel' : 'off'}">`);
-  const [nm, ph, ...rest] = PROFILE_FIELDS;
+  if (p.name && !p.first) { const parts = p.name.trim().split(/\s+/); p.first = parts.shift(); p.last = parts.join(' '); }
+  const inp = ([k, label, type, req, ph]) => fld(label + (req ? ' *' : ''),
+    `<input class="inp ${type === 'tel' ? 'mono' : ''}" name="${k}" type="${type === 'email' ? 'email' : 'text'}" value="${h(p[k] || '')}" ${type === 'tel' ? 'inputmode="tel"' : ''} ${ph ? `placeholder="${h(ph)}"` : ''} ${req ? 'required' : ''} autocomplete="${{ first: 'given-name', last: 'family-name', phone: 'tel', email: 'email' }[k] || 'off'}">`);
+  const choice = ([k, label, opts]) => `<div class="field"><span>${label}</span><div class="seg pick" style="align-self:flex-start">${opts.map(([v, l]) => `<label class="${p[k] === v ? 'on' : ''}"><input type="radio" name="${k}" value="${v}" hidden ${p[k] === v ? 'checked' : ''}>${l}</label>`).join('')}</div></div>`;
+  const F = Object.fromEntries(PROFILE_FIELDS.map(f => [f[0], f]));
   return `<div class="profile">
     ${edit ? '' : `<div class="lock-head"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:16px"><h1>Schön, dass du da bist!</h1><p class="muted">Erzähl uns kurz, wer du bist.</p></div>`}
     <form class="card stack" data-form="profile">
       ${edit ? '<h2>Mein Steckbrief</h2>' : ''}
-      ${inp(nm)}${inp(ph)}
-      <div class="field"><span>Volljährig?</span><div class="seg" style="align-self:flex-start">${['ja', 'nein'].map(v => `<label class="${p.adult === v ? 'on' : ''}"><input type="radio" name="adult" value="${v}" hidden ${p.adult === v ? 'checked' : ''}>${v === 'ja' ? 'Ja, 18+' : 'Nein'}</label>`).join('')}</div></div>
-      <details ${edit ? 'open' : ''}><summary class="faint" style="cursor:pointer;padding:6px 0">Größen & mehr (freiwillig)</summary>
-        <div class="form-grid" style="margin-top:10px">${rest.map(inp).join('')}</div></details>
+      <div class="form-grid">${inp(F.first)}${inp(F.last)}</div>
+      ${inp(F.phone)}${inp(F.email)}
+      ${choice(PROFILE_CHOICES[0])}
+      ${choice(PROFILE_CHOICES[1])}
+      ${inp(F.allergies)}${inp(F.emergency)}
       <button class="btn primary" style="min-height:50px">${edit ? 'Speichern' : 'Weiter'}</button>
     </form></div>`;
 }
@@ -39,10 +41,9 @@ function viewProfileForm(edit) {
 async function profileMessage() {
   const p = getProfile(); if (!p) return null;
   if (!p.key) { p.key = 'm-' + Math.random().toString(36).slice(2, 10); localStorageSet('gundi.profile', JSON.stringify(p)); }
-  const note = [p.height && p.height + ' cm', p.top && 'Oberteil ' + p.top, p.bottom && 'Hose ' + p.bottom, p.shoes && 'Schuhe ' + p.shoes, p.allergies && 'Allergien: ' + p.allergies].filter(Boolean).join(' · ');
-  const contact = { key: p.key, name: p.name, role: 'Model / Darsteller', task: 'Model', phone: p.phone, insta: p.insta || '', emergency: p.emergency || '', adult: p.adult || '', height: p.height || '', top: p.top || '', bottom: p.bottom || '', shoes: p.shoes || '', allergies: p.allergies || '', note };
+  const contact = { key: p.key, name: p.name, role: 'Model / Darsteller', task: 'Model', phone: p.phone, email: p.email || '', emergency: p.emergency || '', adult: p.adult || '', diet: p.diet || '', allergies: p.allergies || '' };
   const url = `${location.origin}${location.pathname}#paket=${await packData({ app: 'gundi', kind: 'paket', contacts: [contact] })}`;
-  const info = [`${p.name} · ${p.phone}`, p.insta && 'Instagram: ' + p.insta, p.adult && 'Volljährig: ' + p.adult, note, p.emergency && 'Notfall: ' + p.emergency].filter(Boolean);
+  const info = [`${p.name} · ${p.phone}`, p.email, p.adult && 'Volljährig: ' + p.adult, p.diet && 'Essen: ' + DIET_LABEL[p.diet], p.allergies && 'Allergien: ' + p.allergies, p.emergency && 'Notfall: ' + p.emergency].filter(Boolean);
   return ['Hi, hier mein Steckbrief für den EXAKT Planer:', ...info, '', 'In der App übernehmen:', url].join('\n');
 }
 async function sendProfile() {
@@ -65,9 +66,10 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form="profile"]'); if (!f) return;
   e.preventDefault(); e.stopPropagation();
   const d = formData(f);
-  if (!d.name || !d.phone) { toast('Name und Handynummer fehlen noch'); return; }
+  if (!d.first || !d.last || !d.phone) { toast('Vorname, Nachname und Handynummer fehlen noch'); return; }
+  d.name = `${d.first.trim()} ${d.last.trim()}`;
   const old = getProfile() || {};
-  const changed = PROFILE_FIELDS.some(([k]) => (old[k] || '') !== (d[k] || '')) || (old.adult || '') !== (d.adult || '');
+  const changed = [...PROFILE_FIELDS.map(x => x[0]), 'adult', 'diet'].some(k => (old[k] || '') !== (d[k] || ''));
   localStorageSet('gundi.profile', JSON.stringify(Object.assign(old, d)));
   if (changed) localStorageSet('gundi.profileSent', '');
   closeSheet();
@@ -78,7 +80,7 @@ document.addEventListener('submit', e => {
   if (!localStorageGet('gundi.tour.gast')) setTimeout(() => showTour('gast'), 700);
 }, true);
 document.addEventListener('change', e => {
-  if (e.target.name === 'adult' && e.target.closest('[data-form="profile"]')) e.target.closest('.seg').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(e.target)));
+  if (e.target.type === 'radio' && e.target.closest('[data-form="profile"] .seg')) e.target.closest('.seg').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(e.target)));
 }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-fx]'); if (!b) return;

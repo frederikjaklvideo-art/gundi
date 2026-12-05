@@ -62,8 +62,8 @@ function contactSheet(id) {
     <div class="form-grid">${fld('Rolle', sel('role', c.role, ROLES))}${fld('Was macht die Person?', `<input class="inp" name="task" value="${h(c.task)}" placeholder="z.B. Model, Helfer, Styling">`)}</div>
     <div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="${h(c.phone)}" inputmode="tel">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="${h(c.email)}">`)}</div>
     <div class="form-grid">${fld('Instagram', `<input class="inp" name="insta" value="${h(c.insta)}" placeholder="@name">`)}${fld('Notfallkontakt', `<input class="inp" name="emergency" value="${h(c.emergency)}">`)}</div>
-    <div class="form-grid four-col">${fld('Größe (cm)', `<input class="inp" name="height" value="${h(c.height)}" inputmode="numeric">`)}${fld('Oberteil', `<input class="inp" name="top" value="${h(c.top)}">`)}${fld('Hose', `<input class="inp" name="bottom" value="${h(c.bottom)}">`)}${fld('Schuhe', `<input class="inp" name="shoes" value="${h(c.shoes)}">`)}</div>
-    <div class="form-grid">${fld('Allergien', `<input class="inp" name="allergies" value="${h(c.allergies)}">`)}${fld('Volljährig', sel('adult', c.adult || '', [['', 'unbekannt'], ['ja', 'Ja, 18+'], ['nein', 'Nein']]))}</div>
+    <div class="form-grid">${fld('Essen', sel('diet', c.diet || '', [['', 'unbekannt'], ['alles', 'Allesesser'], ['vegetarisch', 'Vegetarisch'], ['vegan', 'Vegan']]))}${fld('Volljährig', sel('adult', c.adult || '', [['', 'unbekannt'], ['ja', 'Ja, 18+'], ['nein', 'Nein']]))}</div>
+    ${fld('Allergien / Unverträglichkeiten', `<input class="inp" name="allergies" value="${h(c.allergies)}">`)}
     ${fld('Notiz', `<input class="inp" name="note" value="${h(c.note)}" placeholder="Besonderheiten …">`)}`,
     `${id ? '<button class="btn danger left" id="ct-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="ct-ok">Speichern</button>`);
   s.querySelector('#ct-ok').onclick = () => {
