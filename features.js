@@ -30,26 +30,28 @@ const CHECK_TEMPLATES = {
 const checksOf = pid => Store.where('checks', 'pid', pid).sort((a, b) => (a.n ?? a.createdAt) - (b.n ?? b.createdAt));
 const cardsOf = pid => Store.where('cards', 'pid', pid).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 
+function checkColumn(p, ph, label) {
+  const items = checksOf(p.id).filter(c => c.phase === ph);
+  return `<div class="card stack"><div class="row"><h2 style="flex:1">${label}</h2><span class="mono faint">${items.filter(c => c.done).length}/${items.length}</span></div>
+    <div>${items.map(c => `<div class="pack-item ${c.done ? 'done' : ''}" style="grid-template-columns:30px minmax(0,1fr) 36px"><input type="checkbox" ${c.done ? 'checked' : ''} data-fx="check-toggle" data-id="${c.id}" aria-label="Erledigt"><input class="inline-inp" data-bind="checks|${c.id}|text" value="${h(c.text)}"><button class="icon-btn" data-fx="check-del" data-id="${c.id}" aria-label="Entfernen">✕</button></div>`).join('') || '<p class="faint">Noch nichts.</p>'}</div>
+    <form class="row" data-fxform="check-add" data-pid="${p.id}" data-phase="${ph}"><input class="inp" name="text" placeholder="Eigener Punkt …" style="flex:1;min-width:0"><button class="btn small">+</button></form></div>`;
+}
 function tabChecks(p) {
-  const all = checksOf(p.id);
+  const all = checksOf(p.id).filter(c => c.phase !== 'nach');
   const done = all.filter(c => c.done).length;
-  let html = `<div class="row" style="margin-bottom:6px"><h2>Checklisten</h2><span class="mono faint">${done} / ${all.length} erledigt</span><span class="spacer"></span>
-    <button class="btn" data-fx="tpl" data-pid="${p.id}">+ Vorlage</button></div>
-    ${all.length ? `<div class="bar" style="margin:8px 0 18px"><span style="width:${done / all.length * 100}%"></span></div>` : '<p class="muted" style="margin:0 0 16px">Wähle Vorlagen (Grundcheck, Produktdreh, Interview, Event, Genehmigungen) oder trag eigene Punkte ein.</p>'}`;
-  html += `<div class="grid2">` + PHASES.map(([ph, label]) => {
-    const items = all.filter(c => c.phase === ph);
-    return `<div class="card stack"><div class="row"><h2 style="flex:1">${label}</h2><span class="mono faint">${items.filter(c => c.done).length}/${items.length}</span></div>
-      <div>${items.map(c => `<div class="pack-item ${c.done ? 'done' : ''}" style="grid-template-columns:28px minmax(0,1fr) 34px"><input type="checkbox" ${c.done ? 'checked' : ''} data-fx="check-toggle" data-id="${c.id}" aria-label="Erledigt"><input class="inline-inp" data-bind="checks|${c.id}|text" value="${h(c.text)}"><button class="icon-btn" data-fx="check-del" data-id="${c.id}" aria-label="Entfernen">✕</button></div>`).join('') || '<p class="faint" style="margin:0">Noch nichts.</p>'}</div>
-      <form class="row" data-fxform="check-add" data-pid="${p.id}" data-phase="${ph}"><input class="inp" name="text" placeholder="Eigener Punkt …" style="flex:1;min-width:0"><button class="btn small">+</button></form>
-      ${ph === 'nach' ? backupBlock(p) + balanceBlock(p) : ''}</div>`;
-  }).join('') + `</div>`;
-  return html;
+  return `<div class="sec-head"><h2>Checklisten</h2><span class="mono faint">${done} / ${all.length} erledigt</span><button class="btn" data-fx="tpl" data-pid="${p.id}">+ Vorlage</button></div>
+    ${all.length ? `<div class="bar" style="margin:0 0 18px"><span style="width:${done / all.length * 100}%"></span></div>` : '<p class="muted" style="margin:0 0 16px">Vorlagen: Grundcheck, Produktdreh, Interview, Event, Genehmigungen – oder eigene Punkte.</p>'}
+    <div class="grid2">${checkColumn(p, 'vor', 'Vor dem Dreh')}${checkColumn(p, 'set', 'Am Set')}</div>
+    <p class="faint" style="margin-top:14px">Die Punkte für danach stehen unter „Danach → Sicherung & Bilanz“.</p>`;
+}
+function tabBackup(p) {
+  return `<div class="sec-head"><h2>Sicherung & Bilanz</h2></div><div class="grid2"><div class="stack">${backupBlock(p)}</div><div class="stack">${checkColumn(p, 'nach', 'Nach dem Dreh')}${balanceBlock(p)}</div></div>`;
 }
 
 // ---------- Sicherungs-Log: Karte erst formatieren, wenn zweimal gesichert ----------
 function backupBlock(p) {
   const cards = cardsOf(p.id);
-  return `<div class="card flat stack" style="margin-top:6px"><h3>Sicherung der Speicherkarten</h3>
+  return `<div class="card stack"><h2>Speicherkarten sichern</h2>
     <p class="faint" style="margin:0">Formatieren erst, wenn beide Häkchen gesetzt sind. Drive nur online im Browser prüfen – eine lokale Datei heißt nicht, dass sie hochgeladen ist.</p>
     ${cards.map(c => {
       const ok = c.intenso && c.drive;
@@ -69,7 +71,7 @@ function fmtMin(m) { if (m == null) return '–'; const s = m < 0 ? '−' : ''; 
 function balanceBlock(p) {
   const days = daysOf(p.id);
   if (!days.length) return '';
-  return `<div class="card flat stack" style="margin-top:6px"><h3>Zeitbilanz</h3>${days.map(d => {
+  return `<div class="card stack"><h2>Zeitbilanz</h2>${days.map(d => {
     const plan = minutesOf(d.wrap) != null && minutesOf(d.call) != null ? minutesOf(d.wrap) - minutesOf(d.call) : null;
     const real = minutesOf(d.realWrap) != null && minutesOf(d.realCall) != null ? minutesOf(d.realWrap) - minutesOf(d.realCall) : null;
     return `<div class="stack" style="gap:6px"><b>${d.date ? fmtDate(d.date) : 'Drehtag'}</b>
@@ -219,6 +221,10 @@ document.addEventListener('click', e => {
     case 'card-del': e.preventDefault(); Store.del('cards', id); break;
     case 'card-flag': { const c = Store.get('cards', id); c[b.dataset.k] = !c[b.dataset.k]; Store.put('cards', c); break; }
     case 'release': e.preventDefault(); releaseSheet(id); break;
+    case 'deliv-new': e.preventDefault(); delivSheet(pid, null); break;
+    case 'deliv-open': e.preventDefault(); delivSheet(null, id); break;
+    case 'timer': e.preventDefault(); UI.timer = UI.timer && UI.timer.sid === id ? null : { sid: id, start: Date.now() }; render(); break;
+    case 'viewfinder': e.preventDefault(); if (typeof openViewfinder === 'function') openViewfinder(pid || null); break;
     case 'release-view': e.preventDefault(); showRelease(id); break;
   }
 }, true);
@@ -231,3 +237,70 @@ document.addEventListener('submit', e => {
 }, true);
 // Ampel jede Minute auffrischen, wenn „Am Set“ offen ist
 setInterval(() => { if (UI.route.name === 'project' && UI.route.tab === 'set' && !$('#sheet-root').innerHTML && !document.activeElement.matches('input, textarea')) render(); }, 60000);
+
+
+// ======================================================================
+// Schnitt & Lieferung: jedes fertige Video mit Status, Versionen, Feedback mit Zeitcode und Liefer-Check
+// ======================================================================
+const DSTEPS = [['schnitt', 'Im Schnitt'], ['feedback', 'Beim Kunden'], ['korrektur', 'Korrektur'], ['final', 'Final'], ['geliefert', 'Geliefert']];
+const DFORMATS = ['9:16', '16:9', '1:1', '4:5'];
+const DPLATFORMS = ['TikTok', 'Instagram Reel', 'Instagram Post', 'YouTube', 'YouTube Shorts', 'Website', 'Sonstiges'];
+const DELIVER_CHECK = ['Format und Auflösung stimmen', 'Ton gleichmäßig, nichts übersteuert', 'Untertitel / Texte geprüft (Rechtschreibung)', 'Musikrechte geklärt', 'Logo / Produkt gut sichtbar', 'Dateiname nach Schema (Projekt_Video_V#)', 'An Kunden geschickt'];
+const delivsOf = pid => Store.where('deliv', 'pid', pid).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+function stepIdx(st) { return Math.max(0, DSTEPS.findIndex(s => s[0] === st)); }
+function tabPost(p) {
+  const list = delivsOf(p.id);
+  let html = `<div class="sec-head"><h2>Schnitt & Lieferung</h2><span class="faint">${list.filter(d => d.status === 'geliefert').length} / ${list.length} geliefert</span><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">+ Video</button></div>`;
+  if (!list.length) return html + `<div class="empty"><h3>Was wird abgegeben?</h3><p>Leg jedes fertige Video an (z.B. „TikTok Hook A, 9:16, 20 s“). Dann siehst du Status, Versionen und das Feedback vom Kunden mit Zeitcode an einem Ort.</p><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">Erstes Video anlegen</button></div>`;
+  return html + list.map(d => {
+    const i = stepIdx(d.status), fbOpen = (d.feedback || []).filter(x => !x.done).length, v = (d.versions || []).length;
+    const n = d.due ? daysUntil(d.due) : null;
+    return `<div class="deliv" data-fx="deliv-open" data-id="${d.id}">
+      <div style="min-width:0"><b style="font-size:16px">${h(d.title || 'Video')}</b><div class="meta"><span class="mono">${h(d.format || '')}</span>${d.platform ? `<span>${h(d.platform)}</span>` : ''}${d.length ? `<span class="mono">${fmtSec(d.length)}</span>` : ''}${v ? `<span>V${v}</span>` : ''}${fbOpen ? `<span class="pill warn">${fbOpen} Feedback offen</span>` : ''}</div></div>
+      <div class="row" style="gap:6px">${d.due && d.status !== 'geliefert' ? `<span class="pill ${n != null && n <= 2 ? 'bad' : ''}">Abgabe ${n === 0 ? 'heute' : fmtDate(d.due, false)}</span>` : ''}<span class="pill ${d.status === 'geliefert' ? 'ok' : 'warm'}">${DSTEPS[i][1]}</span></div>
+      <div class="pipe">${DSTEPS.map((s, k) => `<span class="${k < i ? 'done' : k === i ? (d.status === 'geliefert' ? 'done' : 'on') : ''}"></span>`).join('')}</div></div>`;
+  }).join('');
+}
+function delivSheet(pid, id) {
+  const d = id ? Store.get('deliv', id) : { pid, title: '', format: (project(pid) || {}).format === '16:9' ? '16:9' : '9:16', platform: 'TikTok', length: null, due: '', status: 'schnitt', versions: [], feedback: [], checks: {} };
+  const isNew = !id;
+  const body = () => `
+    <div class="form-grid">${fld('Titel', `<input class="inp" name="title" value="${h(d.title)}" placeholder="z.B. TikTok Hook A">`)}${fld('Abgabe bis', `<input class="inp" type="date" name="due" value="${h(d.due)}">`)}</div>
+    <div class="form-grid">${fld('Format', sel('format', d.format, DFORMATS))}${fld('Plattform', sel('platform', d.platform, DPLATFORMS))}${fld('Länge (s)', `<input class="inp" type="number" min="0" name="length" value="${h(d.length ?? '')}">`)}</div>
+    ${isNew ? '' : `
+    <div class="field"><span>Status</span><div class="chips">${DSTEPS.map(([k, l]) => `<button type="button" class="chip ${d.status === k ? 'on' : ''}" data-dstep="${k}">${l}</button>`).join('')}</div></div>
+    <div class="card flat stack"><div class="row"><h3 style="flex:1">Versionen</h3><button type="button" class="btn small" data-dver="1">+ Version</button></div>
+      ${(d.versions || []).map((v, i) => `<div class="row" style="gap:8px"><span class="pill">V${i + 1}</span><span class="faint">${fmtDate(v.date, false)}</span><input class="inp" style="flex:1;min-width:140px" data-vlink="${i}" value="${h(v.link)}" placeholder="Link (Drive, Frame.io …)">${/^https?:\/\//.test(v.link || '') ? `<a class="btn small" href="${h(v.link)}" target="_blank" rel="noopener">↗</a>` : ''}</div>`).join('') || '<p class="faint">Noch keine Version.</p>'}</div>
+    <div class="card flat stack"><h3>Feedback mit Zeitcode</h3>
+      ${(d.feedback || []).map((x, i) => `<div class="fb ${x.done ? 'done' : ''}"><input type="checkbox" class="chk" data-fbdone="${i}" ${x.done ? 'checked' : ''} aria-label="Erledigt"><span class="mono">${h(x.t || '–')}</span><input class="inline-inp" data-fbtext="${i}" value="${h(x.text)}"><button type="button" class="icon-btn" data-fbdel="${i}" aria-label="Löschen">✕</button></div>`).join('') || '<p class="faint">Noch kein Feedback.</p>'}
+      <div class="row" style="gap:8px"><input class="inp mono" id="fb-t" placeholder="0:12" style="width:86px"><input class="inp" id="fb-text" placeholder="Was soll geändert werden?" style="flex:1;min-width:160px"><button type="button" class="btn small" data-fbadd="1">+</button></div></div>
+    <div class="card flat stack"><h3>Liefer-Check</h3>${DELIVER_CHECK.map((c, i) => `<label class="row" style="gap:10px"><input type="checkbox" class="chk" data-dcheck="${i}" ${(d.checks || {})[i] ? 'checked' : ''}>${h(c)}</label>`).join('')}</div>`}`;
+  const s = openSheet(isNew ? 'Neues Video' : (d.title || 'Video'), body(), `${isNew ? '' : '<button class="btn danger left" id="dv-del">Löschen</button>'}<button class="btn" data-close>Schließen</button><button class="btn primary" id="dv-ok">${isNew ? 'Anlegen' : 'Speichern'}</button>`);
+  const sync = () => { const o = formData(s.querySelector('.sb')); Object.assign(d, { title: o.title, due: o.due, format: o.format, platform: o.platform, length: o.length }); };
+  const redraw = () => { sync(); s.querySelector('.sb').innerHTML = body(); };
+  s.addEventListener('click', e => {
+    const t = e.target;
+    if (t.dataset.dstep) { d.status = t.dataset.dstep; redraw(); }
+    else if (t.dataset.dver) { (d.versions = d.versions || []).push({ date: todayIso(), link: '' }); if (d.status === 'schnitt' || d.status === 'korrektur') d.status = 'feedback'; redraw(); }
+    else if (t.dataset.fbadd) { const tc = s.querySelector('#fb-t').value.trim(), tx = s.querySelector('#fb-text').value.trim(); if (!tx) { toast('Schreib das Feedback dazu'); return; } (d.feedback = d.feedback || []).push({ t: tc, text: tx, done: false }); if (d.status === 'feedback') d.status = 'korrektur'; redraw(); }
+    else if (t.dataset.fbdel) { d.feedback.splice(+t.dataset.fbdel, 1); redraw(); }
+  });
+  s.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.fbdone) d.feedback[+t.dataset.fbdone].done = t.checked;
+    if (t.dataset.fbtext) d.feedback[+t.dataset.fbtext].text = t.value;
+    if (t.dataset.vlink) d.versions[+t.dataset.vlink].link = t.value.trim();
+    if (t.dataset.dcheck) { d.checks = d.checks || {}; d.checks[t.dataset.dcheck] = t.checked; }
+  });
+  s.querySelector('#dv-ok').onclick = () => { sync(); if (!d.title) { toast('Gib dem Video einen Titel'); return; } Store.put('deliv', d); closeSheet(); toast(isNew ? 'Video angelegt' : 'Gespeichert'); };
+  const del = s.querySelector('#dv-del');
+  if (del) del.onclick = async () => { closeSheet(); if (await confirmSheet(`„${d.title}“ löschen?`)) Store.del('deliv', d.id); };
+}
+
+// ======================================================================
+// Stoppuhr & Uhr im Dreh-Modus
+// ======================================================================
+setInterval(() => {
+  const c = document.getElementById('dm-clock'); if (c) c.textContent = clockNow();
+  const t = document.getElementById('dm-timer'); if (t && UI.timer) t.textContent = fmtClock((Date.now() - UI.timer.start) / 1000);
+}, 500);
