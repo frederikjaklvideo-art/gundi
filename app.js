@@ -89,7 +89,7 @@ function confirmSheet(text, okLabel = 'Löschen') {
 }
 const sel = (name, val, opts, attrs = '') => `<select class="inp" name="${name}" ${attrs}>${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${h(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${h(l)}</option>`; }).join('')}</select>`;
 const fld = (label, inner) => `<label class="field"><span>${label}</span>${inner}</label>`;
-function formData(root) { const o = {}; root.querySelectorAll('[name]').forEach(el => { o[el.name] = el.type === 'number' ? (el.value === '' ? null : parseFloat(el.value)) : el.type === 'checkbox' ? el.checked : el.value.trim(); }); return o; }
+function formData(root) { const o = {}; root.querySelectorAll('[name]').forEach(el => { if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; return; } o[el.name] = el.type === 'number' ? (el.value === '' ? null : parseFloat(el.value)) : el.type === 'checkbox' ? el.checked : el.value.trim(); }); return o; }
 
 // Bilder nachladen (aus dem Gerätespeicher)
 async function hydrate(root = document) {
@@ -179,6 +179,7 @@ function renderNav() {
 
 function render() {
   if (location.hash.startsWith('#teil=')) { handleInvite(location.hash.slice(6)); return; }
+  if (location.hash.startsWith('#paket=')) { handlePaket(location.hash.slice(7)); return; }
   const r = parseRoute();
   const prev = UI.route;
   UI.route = r;
@@ -320,6 +321,7 @@ function newProjectSheet() {
     ${fld('Name', `<input class="inp" name="name" placeholder="z.B. Januar-Drop, Imagefilm Café">`)}
     <div class="form-grid">${fld('Art', sel('type', 'exakt', Object.entries(TYPES)))}${fld('Kunde', `<input class="inp" name="client" placeholder="Name des Kunden">`)}</div>
     <div class="form-grid">${fld('Drehtermin', `<input class="inp" type="date" name="date">`)}${fld('Format', sel('format', '9:16', Object.entries(FORMATS)))}</div>
+    ${stammortField()}
     <label class="row" style="gap:10px"><input type="checkbox" name="tpl" class="chk" checked>Grundcheck-Liste gleich anlegen</label>`,
     `<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="np-ok">Anlegen</button>`);
   s.querySelector('#np-ok').onclick = () => {
@@ -328,6 +330,8 @@ function newProjectSheet() {
     const p = Store.put('projects', { name: d.name, type: d.type, client: d.client, date: d.date, format: d.format, status: 'planung', idea: '', notes: '', loc: {} }, { silent: true });
     if (d.date) Store.put('days', { pid: p.id, date: d.date, call: '', wrap: '', place: '', address: '', schedule: [], contacts: [], notes: '' }, { silent: true });
     if (d.tpl && typeof CHECK_TEMPLATES !== 'undefined') { let i = 0; for (const [ph, list] of Object.entries(CHECK_TEMPLATES.grund.items)) for (const text of list) Store.put('checks', { pid: p.id, phase: ph, text, done: false, n: i++ }, { silent: true }); }
+    const lid = (s.querySelector('[name=_loc]:checked') || {}).value || (s.querySelector('[name=_loc2]') || {}).value;
+    if (lid) applyLocation(p.id, lid);
     Store.emit('*'); closeSheet(); go(`#p/${p.id}/ueberblick`);
   };
 }
@@ -1123,7 +1127,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

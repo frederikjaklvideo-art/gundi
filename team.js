@@ -96,7 +96,7 @@ function viewLocations() {
   const all = locationsAll();
   return `<div class="sec-head"><h2>Locations</h2><button class="btn primary" data-fx="loc-new">+ Location</button></div>
     <p class="muted" style="margin:-4px 0 14px">Drehorte mit Adresse, Strom, Licht und Fotos – im Projekt nur noch auswählen.</p>
-    ${all.length ? `<div class="proj-grid">${all.map(l => `<div class="proj-card" data-fx="loc-edit" data-id="${l.id}" style="cursor:pointer">${(l.photos || [])[0] ? `<div class="thumb" data-blob="${l.photos[0]}" style="width:100%;height:120px;border-radius:8px"></div>` : ''}<div class="name">${h(l.name)}</div><div class="meta">${h(l.address || 'Keine Adresse')}</div><div class="meta"><span class="faint">${projects().filter(p => p.locId === l.id).length} Projekte</span></div></div>`).join('')}</div>`
+    ${all.length ? `<div class="proj-grid">${all.map(l => `<div class="proj-card" data-fx="loc-edit" data-id="${l.id}" style="cursor:pointer">${(l.photos || [])[0] ? `<div class="thumb" data-blob="${l.photos[0]}" style="width:100%;height:120px;border-radius:8px"></div>` : ''}<div class="name">${l.fav ? '<span style="color:var(--tungsten)">★</span> ' : ''}${h(l.name)}</div><div class="meta">${h(l.address || 'Keine Adresse')}</div><div class="meta"><span class="faint">${projects().filter(p => p.locId === l.id).length} Projekte</span></div></div>`).join('')}</div>`
       : `<div class="empty"><h3>Noch keine Locations</h3><p>Leg Orte an, an denen du öfter drehst – Studio, Omas Werkstatt, Lieblingsspot. Oder speichere die Location aus einem Projekt.</p><button class="btn primary" data-fx="loc-new">Erste Location</button></div>`}`;
 }
 function locationSheet(id, fromProject) {
@@ -105,6 +105,7 @@ function locationSheet(id, fromProject) {
   const s = openSheet(id ? l.name : 'Neue Location', `
     ${fld('Name', `<input class="inp" name="name" value="${h(l.name)}" placeholder="z.B. Studio Augsburg">`)}
     ${LOC_FIELDS.map(([k, label, ph]) => fld(label, k === 'notes' ? `<textarea class="inp" name="${k}" placeholder="${h(ph)}">${h(l[k])}</textarea>` : `<input class="inp" name="${k}" value="${h(l[k])}" placeholder="${h(ph)}">`)).join('')}
+    <label class="row" style="gap:10px"><input type="checkbox" class="chk" name="fav" ${l.fav ? 'checked' : ''}>★ Stammort – beim Planen mit einem Tipp auswählbar (nie automatisch)</label>
     <div class="field"><span>Fotos</span><div id="lp">${photos()}</div></div>
     ${l.address ? `<a class="btn small" href="${mapsUrl(l.address)}" target="_blank" rel="noopener">In Google Maps ↗</a>` : ''}`,
     `${id ? '<button class="btn danger left" id="lc-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="lc-ok">Speichern</button>`);
@@ -324,4 +325,36 @@ document.addEventListener('submit', e => {
     Store.put('tasks', { pid: f.dataset.pid, text: d.text, who: d.who || '', due: d.due || '', done: false });
     setTimeout(() => { const n = document.querySelector('[data-fxform=task-add] [name=text]'); if (n) n.focus(); }, 0);
   }
+}, true);
+
+
+// ======================================================================
+// Paket-Link: Locations / Kontakte per Link hinzufügen (z.B. von Brabe vorbereitet)
+// ======================================================================
+async function handlePaket(code) {
+  try {
+    const d = await unpackData(code);
+    if (!d || d.app !== 'gundi' || d.kind !== 'paket') throw new Error('kein Paket');
+    const names = [];
+    for (const l of d.locations || []) {
+      const ex = locationsAll().find(x => (l.key && x.key === l.key) || x.name === l.name);
+      const doc = Object.assign(ex || { photos: [] }, l);
+      Store.put('locations', doc, { silent: true }); names.push(l.name);
+    }
+    for (const c of d.contacts || []) {
+      const ex = contactsAll().find(x => (c.key && x.key === c.key) || x.name === c.name);
+      Store.put('contacts', Object.assign(ex || {}, c), { silent: true }); names.push(c.name);
+    }
+    Store.emit('*');
+    location.replace(d.locations && d.locations.length ? '#lib/orte' : '#lib/kontakte');
+    setTimeout(() => toast(`Hinzugefügt: ${names.join(', ')}`), 300);
+  } catch (e) { location.replace('#start'); setTimeout(() => toast('Paket-Link lässt sich nicht öffnen'), 300); }
+}
+function stammortField() {
+  const favs = locationsAll().filter(l => l.fav), others = locationsAll().filter(l => !l.fav);
+  if (!favs.length && !others.length) return '';
+  return `<div class="field"><span>Drehort</span><div class="chips"><label class="chip"><input type="radio" name="_loc" value="" checked hidden>Noch offen</label>${favs.map(l => `<label class="chip"><input type="radio" name="_loc" value="${l.id}" hidden>★ ${h(l.name)}</label>`).join('')}${others.length ? `<select class="inp" name="_loc2" style="width:auto;min-height:36px"><option value="">Andere Location …</option>${others.map(l => `<option value="${l.id}">${h(l.name)}</option>`).join('')}</select>` : ''}</div></div>`;
+}
+document.addEventListener('change', e => {
+  if (e.target.name === '_loc') { e.target.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.contains(e.target))); }
 }, true);

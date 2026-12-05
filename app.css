@@ -542,3 +542,5 @@ button.gear-row { font: inherit; color: inherit; width: 100%; text-align: left; 
   .person-row { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
   .sec-head .row .btn { min-height: 40px; }
 }
+
+.chips label.chip { display: inline-flex; align-items: center; gap: 4px; }
