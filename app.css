@@ -893,3 +893,13 @@ html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .coach-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--ph-plan), var(--ph-orga), var(--ph-dreh), var(--ph-post)); }
 .coach-body p { line-height: 1.45; }
 .sos-mini { font-size: 13px; color: var(--ink-3); } .sos-mini summary { cursor: pointer; padding: 4px 0; }
+
+/* Personen-Steckbrief */
+.pc-head { display: flex; align-items: center; gap: 12px; }
+.pc-av { width: 46px; height: 46px; border-radius: 14px; background: color-mix(in srgb, var(--c, var(--tungsten)) 18%, var(--surface)); color: var(--c, var(--tungsten)); display: inline-flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; font-size: 20px; flex: none; }
+.pc-grid { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.pc-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.pc-row:last-child { border-bottom: 0; }
+.pc-row > span { color: var(--ink-3); }
+.pc-row > b { font-weight: 600; overflow-wrap: anywhere; }
+.pc-row.warn { background: color-mix(in srgb, var(--bad) 8%, transparent); }

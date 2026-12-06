@@ -856,13 +856,43 @@ function foodCard(ppl) {
   if (open) parts.push(`${open}× noch unbekannt`);
   return `<div class="card flat food-card"><div class="eyebrow">Essen am Set</div><div><b>${parts.join(' · ')}</b></div>${al.length ? `<div class="alert" style="margin:0">Allergien: ${al.map(r => `${h(firstName(r.name))} (${h(r.allergies)})`).join(', ')}</div>` : ''}</div>`;
 }
+// Steckbrief einer Person: alles auf einen Blick (aus Projekt-Eintrag + Kontakt)
+function personCard(id) {
+  const x = Store.get('people', id); if (!x) return;
+  const c = x.cid ? Store.get('contacts', x.cid) || {} : {};
+  const v = k => x[k] || c[k] || '';
+  const DIET = { alles: 'Allesesser', vegetarisch: 'Vegetarisch', vegan: 'Vegan' };
+  const tel = v('phone'), wa = tel ? waNum(tel) : '';
+  const allerg = v('allergies'), noAll = !allerg || /^(keine?|nein|-|–)$/i.test(allerg.trim());
+  const isModel = x.role === 'Model / Darsteller';
+  const row = (k, val, cls = '') => `<div class="pc-row ${cls}"><span>${k}</span><b>${val || '<span class="faint">noch offen</span>'}</b></div>`;
+  const tasks = tasksOf(x.pid).filter(t => t.who === x.id);
+  const s = openSheet(x.name || 'Person', `
+    <div class="pc-head"><div class="pc-av">${h((x.name || '?').trim().charAt(0).toUpperCase())}</div><div><b>${h(x.name)}</b><div class="faint">${h([x.role, x.task].filter(Boolean).join(' · '))}</div></div><span class="spacer"></span>${isModel ? steckbriefPill(x) : ''}</div>
+    ${tel ? `<div class="row" style="gap:8px"><a class="btn" href="tel:${h(tel.replace(/\s+/g, ''))}">Anrufen</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
+    <div class="pc-grid">
+      ${row('Telefon', tel ? `<span class="mono">${h(tel)}</span>` : '')}
+      ${row('E-Mail', h(v('email')))}
+      ${isModel ? row('Volljährig', v('adult') === 'ja' ? 'Ja, 18+' : v('adult') === 'nein' ? '<span style="color:var(--bad)">Nein – Eltern müssen unterschreiben</span>' : '') : ''}
+      ${row('Essen', h(DIET[v('diet')] || ''))}
+      ${row('Allergien', noAll ? (allerg ? 'keine' : '') : `<span style="color:var(--bad)">${h(allerg)}</span>`, noAll ? '' : 'warn')}
+      ${row('Notfallkontakt', h(v('emergency')))}
+      ${isModel ? row('Einverständnis', h(x.release === 'unterschrieben' ? 'unterschrieben ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'fehlt noch')) : ''}
+      ${tasks.length ? row('Aufgaben', tasks.map(t => (t.done ? '✓ ' : '') + h(t.text)).join('<br>')) : ''}
+      ${v('note') ? row('Notiz', h(v('note'))) : ''}
+    </div>
+    ${isModel && !hasSteckbrief(x) ? '<p class="faint" style="margin:0">Sobald der Steckbrief zurückkommt, füllt sich diese Karte von selbst.</p>' : ''}`,
+    `<button class="btn" data-act="person-edit-form" data-id="${x.id}">Bearbeiten</button><button class="btn" data-fx="invite" data-id="${x.id}">${x.invited ? 'Nochmal einladen' : 'Einladen'}</button><button class="btn primary" data-close>Fertig</button>`);
+  return s;
+}
 function personSheet(pid, id) {
   const x = id ? Store.get('people', id) : { name: '', role: 'Model / Darsteller', task: '', phone: '', email: '', emergency: '', release: 'offen', note: '' };
   const s = openSheet(id ? x.name : 'Neue Person', `
     ${fld('Name', `<input class="inp" name="name" value="${h(x.name)}" placeholder="${id ? 'Vor- und Nachname' : 'Vorname reicht – den Rest füllt das Model selbst aus'}">`)}
     <div class="form-grid">${fld('Rolle', sel('role', x.role, ROLES))}${fld('Aufgabe', `<input class="inp" name="task" value="${h(x.task)}" placeholder="z.B. Kamera B, Styling, Hauptdarsteller">`)}</div>
-    <div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="${h(x.phone)}" inputmode="tel" placeholder="+49 …">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="${h(x.email)}">`)}</div>
-    <details class="more"><summary>Mehr Optionen</summary><div class="stack">
+    ${id ? `<div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="${h(x.phone)}" inputmode="tel" placeholder="+49 …">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="${h(x.email)}">`)}</div>` : '<p class="faint" style="margin:0">Telefon, E-Mail, Essen, Allergien und Notfallkontakt trägt das Model selbst im Steckbrief ein.</p>'}
+    <details class="more"><summary>${id ? 'Mehr Optionen' : 'Doch selbst eintragen (Telefon, E-Mail …)'}</summary><div class="stack">
+    ${id ? '' : `<div class="form-grid">${fld('Telefon', `<input class="inp mono" name="phone" value="" inputmode="tel" placeholder="+49 …">`)}${fld('E-Mail', `<input class="inp" name="email" type="email" value="">`)}</div>`}
     ${fld('Notfallkontakt (Name + Telefon)', `<input class="inp" name="emergency" value="${h(x.emergency)}" placeholder="z.B. Mutter, 0171 …">`)}
     ${fld('Einverständnis / Model Release', sel('release', x.release, RELEASE))}
     ${fld('Notiz', `<input class="inp" name="note" value="${h(x.note)}" placeholder="Größe, Outfit, Anreise …">`)}
@@ -1215,7 +1245,8 @@ async function onClick(e) {
     case 'day-edit': UI.dayEdit = id; render(); break;
     case 'day-done': UI.dayEdit = null; render(); break;
     case 'person-new': personSheet(pid, null); break;
-    case 'person-edit': personSheet(null, id); break;
+    case 'person-edit': personCard(id); break;
+    case 'person-edit-form': closeSheet(); setTimeout(() => personSheet(null, id), 50); break;
     case 'day-weather': {
       const d = Store.get('days', id); b.disabled = true; b.textContent = 'Lade Wetter …';
       try { const g = await dayGeo(d); d.weather = await fetchWeather(g, d.date); Store.put('days', d); toast('Wetter geladen'); }
