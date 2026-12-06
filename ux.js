@@ -13,13 +13,13 @@ const isGast = () => getMode() === 'gast';
 
 // ---------- ⓘ-Tipps: 1–2 Sätze statt Textwüste ----------
 const TIPS = {
-  ueberblick: 'Der Fahrplan des Projekts: 4 Phasen von der Idee bis zur Abgabe. Tipp auf eine Phase, um weiterzumachen.',
+  ueberblick: 'Dein Fahrplan: 4 Phasen von der Idee bis zum fertigen Video. Die farbig umrandete Phase ist jetzt dran.',
   board: 'Sammle den Look: Bilder, Links zu Referenz-Videos, Notizen, Farben.',
-  shots: 'Jede Einstellung, die gedreht werden soll. Am Set hakst du sie im Dreh-Modus ab.',
-  setplan: 'Licht, Kamera und Personen von oben planen. Ziehen zum Verschieben, am Punkt drehen.',
+  shots: 'Jeder Shot mit Skizze: antippen, was passiert – die Zeichnung entsteht von selbst. Am Set hakst du ab.',
+  setplan: 'Kulisse, Licht und Kamera von oben planen. Jede Lampe hat ihre eigene Farbe.',
   location: 'Wo gedreht wird. Wähl eine gespeicherte Location oder trag den Ort neu ein.',
   drehtag: 'Die Tagesdispo: Zeiten, Ort, Ablauf, Wetter, Notfall. Als Text oder Link an alle.',
-  personen: 'Wer dabei ist. „Link senden“ schickt jeder Person ihre eigene Dreh-Ansicht.',
+  personen: 'Wer dabei ist. „Einladen“ schickt den Link mit Code – der Steckbrief kommt von selbst zurück.',
   aufgaben: 'Wer macht was bis wann. Aufgaben von Models stehen auch in ihrem Link.',
   pack: 'Was mit muss. Aus Setplan oder Equipment übernehmen und beim Einladen abhaken.',
   checks: 'Checklisten vor dem Dreh und am Set. Vorlagen mit einem Tipp.',

@@ -163,7 +163,7 @@ function renderNav() {
   if (r.name === 'project' && project(r.id)) {
     const p = project(r.id), c = projCounts(p);
     side += `<div class="side-project"><div class="pname">${h(p.name)}</div><div class="faint">${projDate(p) ? fmtDate(projDate(p)) : 'Kein Termin'}</div></div>` +
-      PROJ_NAV.map(g => `<div class="side-group"><div>${ic(g.icon)} ${g.label}</div>${g.tabs.map(([k, l]) => `<a class="side-tab ${r.tab === k ? 'on' : ''} ${k === 'set' ? 'dreh' : ''}" href="#p/${p.id}/${k}"><span>${l}</span>${c[k] ? `<span class="cnt">${c[k]}</span>` : ''}</a>`).join('')}</div>`).join('');
+      PROJ_NAV.map(g => `<div class="side-group ph-${g.k}"><div>${ic(g.icon)} ${g.label}</div>${g.tabs.map(([k, l]) => `<a class="side-tab ${r.tab === k ? 'on' : ''} ${k === 'set' ? 'dreh' : ''}" href="#p/${p.id}/${k}"><span>${l}</span>${c[k] ? `<span class="cnt">${c[k]}</span>` : ''}</a>`).join('')}</div>`).join('');
   } else {
     const act = projects().filter(p => p.status !== 'fertig').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 10);
     side += `<div class="side-label">Aktive Projekte <a href="#" data-act="new-project">+ Neu</a></div>` +
@@ -235,6 +235,7 @@ function render() {
   hydrate(v);
   if (r.name === 'project' && project(r.id)) sbHydrate(v, project(r.id));
   if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) { window.scrollTo(0, 0); maybeSectionTour(r); }
+  if (r.name !== 'project') delete document.body.dataset.phase;
   document.body.classList.toggle('sp-tab', r.name === 'project' && r.tab === 'setplan');
   if (!(r.name === 'project' && r.tab === 'setplan')) document.body.classList.remove('sp-full');
   if (r.name === 'project' && r.tab === 'setplan') requestAnimationFrame(fitSetplan);
@@ -312,9 +313,9 @@ function viewStart() {
     left += `<a class="hero" href="#p/${nx.p.id}/${n === 0 ? 'set' : 'drehtag'}">
       <div class="count">${n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n}<small>${n > 1 ? 'Tage bis zum Dreh' : 'ist Dreh'}</small></div>
       <div><div class="t">${h(nx.p.name)}</div><div class="s">${fmtDate(nx.date)}${nx.day && nx.day.call ? ' · Treffpunkt ' + h(nx.day.call) : ''}${nx.day && nx.day.place ? ' · ' + h(nx.day.place) : ''}</div></div>
-      <div class="go">${n === 0 ? 'Dreh-Modus ›' : 'Zur Dispo ›'}</div></a>
+      <div class="go">${n === 0 ? 'Dreh-Modus ›' : 'Zur Dispo ›'}</div>${(() => { const st = phaseState(nx.p); const all = [...Object.values(st.plan), ...Object.values(st.orga)]; const pct = Math.round(all.filter(Boolean).length / all.length * 100); return `<div class="hero-prep"><span>Vorbereitung ${pct} %</span><div class="hp-bar"><i style="width:${pct}%"></i></div></div>`; })()}</a>
       <div class="tiles three" style="margin-top:12px">
-        ${[['shots', 'Shots offen', open, shots.length], ['pack', 'Eingepackt', packed, pack.length], ['checks', 'Checks', checked, checks.length]].map(([t, k, n, all]) => `<a class="tile ${all && (t === 'shots' ? n === 0 : n === all) ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
+        ${[['shots', 'Shots offen', open, shots.length, 'pencil', 'plan'], ['pack', 'Eingepackt', packed, pack.length, 'box', 'orga'], ['checks', 'Checks', checked, checks.length, 'check', 'orga']].map(([t, k, n, all, icn, phk]) => `<a class="tile ph-${phk} ${all && (t === 'shots' ? n === 0 : n === all) ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><span class="tile-ic">${ic(icn)}</span><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
       </div>`;
   }
   const ag = agendaItems(30);
@@ -388,15 +389,17 @@ function viewProject(p, tab) {
   const c = projCounts(p);
   const head = `<div class="proj-head"><div class="t"><div class="eyebrow">${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Drehtermin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
     <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-    <nav class="phase-switch">${PROJ_NAV.map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
+    <nav class="phase-switch">${PROJ_NAV.map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="ph-${g.k} ${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
   UI.lastTab['ph_' + p.id + ph.k] = tab;
   const body = {
     ueberblick: tabOverview, shots: tabShots, setplan: tabSetplan, drehtag: tabDays, personen: tabPeople, checks: tabChecks, pack: tabPack,
     set: tabSet, board: tabBoard, location: tabLocation, post: tabPost, backup: tabBackup, aufgaben: tabTasks, publish: tabPublish,
   }[tab] || tabOverview;
+  document.body.dataset.phase = ph.k;
   if (tab === 'setplan') return head + body(p);
-  return head + `<div class="proj-body">${body(p)}</div>`;
+  const intro = TIPS[tab] ? `<div class="sec-intro"><i>${ic(ph.icon)}</i><span>${TIPS[tab]}</span></div>` : '';
+  return head + `<div class="proj-body">${intro}${body(p)}</div>`;
 }
 
 // ---------- Überblick ----------
@@ -443,7 +446,7 @@ function tabOverview(p) {
     const m = st[g.k], keys = Object.keys(m), done = keys.filter(k => m[k]).length, all = done === keys.length;
     const isNow = !all && !nowSet; if (isNow) nowSet = true;
     const label = g.k === 'dreh' ? `${st.good}/${st.shotsN} Shots` : `${done}/${keys.length}`;
-    return `<div class="road-card ${all ? 'done' : isNow ? 'now' : ''}"><a class="rc-head" href="#p/${p.id}/${g.tabs[0][0]}"><span class="rc-icon">${ic(all ? 'check' : g.icon)}</span><b>${g.label}</b><span class="spacer"></span><span class="mono faint">${label}</span></a>
+    return `<div class="road-card ph-${g.k} ${all ? 'done' : isNow ? 'now' : ''}"><a class="rc-head" href="#p/${p.id}/${g.tabs[0][0]}"><span class="rc-icon">${ic(all ? 'check' : g.icon)}</span><b>${g.label}</b><span class="spacer"></span><span class="mono faint">${label}</span></a><div class="rc-bar"><span style="width:${Math.round(done / keys.length * 100)}%"></span></div>
       <div class="rc-list">${g.tabs.map(([k, l]) => `<a href="#p/${p.id}/${k}"><span class="rc-dot ${m[k] ? 'ok' : ''}"></span>${l}<span class="spacer"></span>›</a>`).join('')}</div></div>`;
   }).join('');
   const b = (f, ph = '') => `data-bind="projects|${p.id}|${f}" placeholder="${h(ph)}"`;
@@ -1306,7 +1309,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '4.7';
+const APP_VERSION = '5.0';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

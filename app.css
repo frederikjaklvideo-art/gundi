@@ -794,3 +794,91 @@ body.is-chef .logo::after { content: "Chef"; font-family: var(--body); font-size
 .sp-full-btn { position: absolute; right: 10px; bottom: 10px; z-index: 5; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-1); }
 body.sp-full .sp-wrap { position: fixed; inset: 0; z-index: 250; margin: 0 !important; height: 100dvh !important; border: 0; border-radius: 0; padding-top: var(--sat); padding-bottom: var(--sab); background: var(--bg); }
 body.sp-full .sp-full-btn { top: calc(10px + var(--sat)); bottom: auto; right: 10px; }
+
+/* ======================================================================
+   Design v5 – spielerischer und selbsterklärend
+   Jede Phase hat ihre Farbe (Planen lila · Organisieren blau · Drehen orange · Danach grün),
+   jeder Bereich erklärt sich mit einer Zeile, Karten bewegen sich beim Erscheinen.
+   ====================================================================== */
+:root {
+  --ph-plan: #7357f6; --ph-orga: #1f7ae0; --ph-dreh: #f2541b; --ph-post: #13a05a;
+  --r: 16px; --r-s: 11px;
+}
+:root[data-theme="dark"] { --ph-plan: #9b85ff; --ph-orga: #5aa4ff; --ph-dreh: #ff7a45; --ph-post: #3fcf86; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ph-plan: #9b85ff; --ph-orga: #5aa4ff; --ph-dreh: #ff7a45; --ph-post: #3fcf86; } }
+.ph-plan { --c: var(--ph-plan); } .ph-orga { --c: var(--ph-orga); } .ph-dreh { --c: var(--ph-dreh); } .ph-post { --c: var(--ph-post); }
+body[data-phase="plan"] { --c: var(--ph-plan); }
+body[data-phase="orga"] { --c: var(--ph-orga); }
+body[data-phase="dreh"] { --c: var(--ph-dreh); }
+body[data-phase="post"] { --c: var(--ph-post); }
+
+/* Hintergrund: feines Punktraster wie ein Notizblock – lebendiger als eine glatte Fläche */
+body { background-image: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1.2px); background-size: 22px 22px; background-attachment: fixed; }
+h1 { font-weight: 800; letter-spacing: -.03em; }
+h2 { font-weight: 800; }
+
+/* Karten: weicher, Bewegung beim Erscheinen und beim Antippen */
+.card, .tile, .proj-card, .road-card, .gast-card, .sb-frame, .agenda a, .menu-tile { transition: transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s, border-color .18s; }
+.card, .tile, .proj-card, .road-card { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent), 0 6px 18px -12px color-mix(in srgb, var(--ink) 28%, transparent); }
+a.card:hover, .tile:hover, .proj-card:hover, .road-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--ink) 40%, transparent); }
+a.card:active, .tile:active, .proj-card:active, .road-card:active, .btn:active, .chip:active, .menu-tile:active { transform: scale(.97); }
+@keyframes v5in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.wrap > *, .proj-body > *, .road > *, .tiles > *, .proj-grid > *, .sb-grid > * { animation: v5in .38s cubic-bezier(.2,.8,.3,1) both; }
+.wrap > *:nth-child(2), .proj-body > *:nth-child(2), .road > *:nth-child(2), .tiles > *:nth-child(2), .proj-grid > *:nth-child(2) { animation-delay: .04s; }
+.wrap > *:nth-child(3), .proj-body > *:nth-child(3), .road > *:nth-child(3), .tiles > *:nth-child(3), .proj-grid > *:nth-child(3) { animation-delay: .08s; }
+.wrap > *:nth-child(4), .proj-body > *:nth-child(4), .road > *:nth-child(4), .proj-grid > *:nth-child(4) { animation-delay: .12s; }
+.wrap > *:nth-child(n+5), .proj-body > *:nth-child(n+5) { animation-delay: .16s; }
+@media (prefers-reduced-motion: reduce) { .wrap > *, .proj-body > *, .road > *, .tiles > *, .proj-grid > *, .sb-grid > * { animation: none; } }
+
+/* Knöpfe: kräftiger */
+.btn { border-radius: 12px; }
+.btn.primary { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--ink) 60%, transparent); }
+.chip { border-radius: 999px; }
+.chip.on { background: var(--c, var(--ink)); border-color: var(--c, var(--ink)); color: #fff; }
+
+/* Erklärzeile oben in jedem Bereich */
+.sec-intro { display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--c, var(--tungsten)) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c, var(--tungsten)) 28%, transparent); color: var(--ink); border-radius: 14px; padding: 10px 14px; margin-bottom: 18px; font-size: 14px; line-height: 1.4; }
+.sec-intro i { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--c, var(--tungsten)); color: #fff; font-style: normal; }
+.sec-intro i .ic { width: 18px; height: 18px; stroke-width: 2.2; }
+
+/* Phasen-Umschalter (Handy) und Seitenleiste (Mac) in Phasenfarben */
+.phase-switch a.on { background: var(--c); color: #fff; box-shadow: 0 6px 16px -8px var(--c); }
+.phase-switch a:not(.on) i { color: var(--c); }
+.phase-switch a.dreh.on i { color: #fff; }
+.side-group > div { color: var(--c); }
+.side-group .side-tab.on { color: var(--ink); }
+.side-group .side-tab.on::before { background: var(--c); }
+.sub-chips .chip.on { background: var(--c, var(--ink)); border-color: var(--c, var(--ink)); color: #fff; }
+
+/* Fahrplan-Karten: Farbe je Phase, Fortschrittsbalken */
+.road-card { border-top: 4px solid var(--c); }
+.road-card .rc-icon { background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: var(--c); }
+.road-card.now { border: 2px solid var(--c); border-top-width: 4px; box-shadow: 0 14px 30px -16px var(--c); }
+.road-card.now .rc-icon, .road-card.done .rc-icon { background: var(--c); color: #fff; }
+.rc-bar { height: 5px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.rc-bar span { display: block; height: 100%; background: var(--c); border-radius: 4px; transition: width .5s; }
+.rc-dot.ok { background: var(--c); border-color: var(--c); }
+.rc-list a:hover { color: var(--c); }
+
+/* Start: Kacheln mit Symbol, Hero mit Vorbereitung */
+.tile { position: relative; overflow: hidden; }
+.tile-ic { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c, var(--tungsten)) 14%, transparent); color: var(--c, var(--tungsten)); }
+.tile-ic .ic { width: 16px; height: 16px; }
+.tiles.three .tile .k { padding-right: 30px; }
+.hero { border-radius: 22px; }
+.hero::after { display: none; }
+.hero-prep { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 13px; color: color-mix(in srgb, var(--night-ink) 75%, transparent); }
+.hp-bar { flex: 1; height: 7px; background: color-mix(in srgb, var(--night-ink) 15%, transparent); border-radius: 6px; overflow: hidden; }
+.hp-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ph-plan), var(--ph-orga), var(--ph-dreh)); border-radius: 6px; }
+
+/* Leiste unten: aktiver Bereich mit Farbfleck */
+#tabbar a.on i { position: relative; }
+#tabbar a.on:not(.dreh) i::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 18px; height: 3px; border-radius: 3px; background: var(--tungsten); transform: translateX(-50%); }
+
+/* Leere Bereiche einladender */
+.empty { border-radius: 18px; border-color: color-mix(in srgb, var(--c, var(--tungsten)) 40%, var(--line-2)); background: color-mix(in srgb, var(--c, var(--tungsten)) 5%, var(--surface)); }
+.empty h3 { font-size: 18px; }
+
+/* Shot-Liste: Klappen-Nummer in Phasenfarbe */
+.shot .slate { background: var(--ink); }
+.proj-body .shot:hover { border-color: var(--c); }
