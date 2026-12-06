@@ -198,7 +198,7 @@ function buildInvite(pid, personId, withPhones) {
   const crew = peopleOf(pid).filter(x => x.id !== personId);
   return {
     app: 'gundi', v: 1, pid, sent: new Date().toISOString(), from: (typeof myName === 'function' && myName()) || ownerName() || '',
-    project: p.name, client: p.client || '',
+    project: p.name, client: p.client || '', art: artOf(p),
     person: me ? { name: me.name, role: me.role, task: me.task || '' } : null,
     days: daysOf(pid).map(d => ({ date: d.date, call: d.call, wrap: d.wrap, place: d.place, address: d.address, notes: d.notes, schedule: (d.schedule || []).filter(r => r.t || r.title), hospital: d.hospital || null })),
     team: crew.map(x => ({ name: x.name, role: x.role, task: x.task || '', phone: withPhones && x.role !== 'Model / Darsteller' ? x.phone || '' : '' })),
@@ -225,7 +225,7 @@ async function inviteSheet(personId) {
   const key = await ensureInviteKey(x);
   let withPhones = true;
   const s = openSheet(`${x.name} einladen`, `
-    <p class="muted">${h(firstName(x.name))} bekommt einen Link: App installieren, Steckbrief ausfüllen, Dreh-Infos ansehen. Den Code braucht niemand abzutippen. Schickt ${h(firstName(x.name))} den Steckbrief zurück, füllt sich dieser Eintrag von selbst.</p>
+    <p class="muted">${h(firstName(x.name))} bekommt einen Link, füllt den Steckbrief aus – der landet automatisch hier.</p>
     <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="iv-ph" checked>Nummern von Crew und Location mitschicken <span class="faint">(Nummern anderer Models nie)</span></label>
     <div class="card flat" id="iv-prev"></div>`,
     `<button class="btn" id="iv-copy">Kopieren</button>${x.phone ? '<a class="btn" id="iv-wa" target="_blank" rel="noopener">WhatsApp</a>' : ''}<button class="btn primary" id="iv-share">Teilen …</button>`);
@@ -234,8 +234,8 @@ async function inviteSheet(personId) {
     const tel = waNum(localStorageGet('gundi.ownerPhone') || '');
     const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(x.code)}&k=${encodeURIComponent(key)}${tel.length >= 10 ? '&t=' + tel : ''}#teil=${await packData(data)}`;
     const d0 = data.days[0];
-    const text = `Hi ${firstName(x.name)}, du bist beim Exakt-Dreh${d0 && d0.date ? ' am ' + fmtDate(d0.date) : ''} dabei! Hier ist unsere App mit allen Infos. Link antippen, App installieren und kurz deinen Steckbrief ausfüllen:\n${url}\n\nFalls nach einem Code gefragt wird: ${x.code}`;
-    s.querySelector('#iv-prev').innerHTML = `<b>${h(p.name)}</b><div class="faint">Code ${h(x.code)} · ${data.days.length} Drehtag${data.days.length === 1 ? '' : 'e'} · ${data.tasks.length} Aufgabe${data.tasks.length === 1 ? '' : 'n'}</div>${!data.days.length ? '<div class="alert" style="margin-top:8px">Noch kein Drehtag angelegt – das Model sieht dann noch keinen Termin.</div>' : ''}`;
+    const text = `Hi ${firstName(x.name)}, du bist beim Exakt-${artOf(p) === 'video' ? 'Dreh' : 'Shooting'}${d0 && d0.date ? ' am ' + fmtDate(d0.date) : ''} dabei! Hier ist unsere App mit allen Infos. Link antippen, App installieren und kurz deinen Steckbrief ausfüllen:\n${url}\n\nFalls nach einem Code gefragt wird: ${x.code}`;
+    s.querySelector('#iv-prev').innerHTML = `<b>${h(p.name)}</b><div class="faint">Code ${h(x.code)} · ${data.days.length} Termin${data.days.length === 1 ? '' : 'e'} · ${data.tasks.length} Aufgabe${data.tasks.length === 1 ? '' : 'n'}</div>${!data.days.length ? '<div class="alert" style="margin-top:8px">Noch kein Termin in der Dispo – das Model sieht dann noch kein Datum.</div>' : ''}`;
     const wa = s.querySelector('#iv-wa');
     if (wa) { let n = String(x.phone).replace(/[^\d+]/g, ''); if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '49' + n.slice(1); n = n.replace('+', ''); wa.href = `https://wa.me/${n}?text=${encodeURIComponent(text)}`; }
     return { text };
@@ -276,7 +276,7 @@ function viewInvite(id) {
     const hp = x.hospital || {};
     const n = x.date ? daysUntil(x.date) : null;
     return `<article class="dispo">
-      <div class="dispo-top"><div class="dispo-date"><div class="eyebrow">Drehtag</div><h2>${x.date ? fmtDate(x.date) : 'Datum folgt'}</h2>${n != null ? `<span class="pill ${n >= 0 && n <= 3 ? 'warm' : ''}">${untilText(n)}</span>` : ''}</div>
+      <div class="dispo-top"><div class="dispo-date"><div class="eyebrow">${d.art && d.art !== 'video' ? 'Shooting-Tag' : 'Drehtag'}</div><h2>${x.date ? fmtDate(x.date) : 'Datum folgt'}</h2>${n != null ? `<span class="pill ${n >= 0 && n <= 3 ? 'warm' : ''}">${untilText(n)}</span>` : ''}</div>
         <div class="dispo-times"><div><small>Treffpunkt</small><b>${h(x.call || '--:--')}</b></div><div><small>Ende ca.</small><b>${h(x.wrap || '--:--')}</b></div></div></div>
       <div class="dispo-grid">
         <section><h3>Wo</h3>${x.place ? `<b>${h(x.place)}</b>` : ''}${x.address ? `<div class="muted">${h(x.address)}</div><a class="btn small" href="${mapsUrl(x.address)}" target="_blank" rel="noopener">Route ↗</a>` : '<div class="faint">Adresse folgt</div>'}${d.loc && d.loc.parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(d.loc.parking)}</div>` : ''}${d.loc && d.loc.contact ? `<div><b>Vor Ort:</b> ${phoneLinks(d.loc.contact)}</div>` : ''}</section>
@@ -291,9 +291,10 @@ function viewInvite(id) {
   const first = (prof && (prof.first || firstName(prof.name))) || (me.name && !/^model\b/i.test(me.name) ? me.name.split(' ')[0] : '') || 'du';
   const d0 = days[0] || {}, n0 = d0.date ? daysUntil(d0.date) : null;
   const after = n0 != null && n0 < 0;
-  return `${isGast() ? profileCard() : ''}<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from && !/exakt clothing/i.test(d.from) ? 'Einladung von ' + h(d.from) : 'Einladung zum Exakt-Dreh'}</div>
+  const ev = d.art && d.art !== 'video' ? 'Shooting' : 'Dreh';
+  return `${isGast() ? profileCard() : ''}<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : d.art === 'foto' ? '📷' : '🎬'}</div><div class="eyebrow">${d.from && !/exakt clothing/i.test(d.from) ? 'Einladung von ' + h(d.from) : 'Einladung zum Exakt-' + ev}</div>
       <h1>${after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
-      ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum Dreh` : n0 === 1 ? '<b>Morgen</b> ist Dreh' : n0 === 0 ? '<b>Heute</b> ist Dreh' : 'Der Dreh ist vorbei – deine Bilder findest du unten'}</div>` : ''}</div>
+      ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum ${ev}` : n0 === 1 ? `<b>Morgen</b> ist ${ev}` : n0 === 0 ? `<b>Heute</b> ist ${ev}` : `Das ${ev} ist vorbei – deine Bilder findest du unten`.replace('Das Dreh', 'Der Dreh')}</div>` : ''}</div>
     ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>${after ? 'Deine Bilder & Videos' : 'Ordner & Links'}</h2>${d.links.map(l => `<a class="btn ${after ? 'primary' : ''}" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
     ${(d.tasks || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>Deine Aufgaben</h2>${d.tasks.map(t => `<div class="row" style="gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${t.done ? '✓' : '○'}</span><span style="flex:1">${h(t.text)}</span>${t.due ? `<span class="pill">${fmtDate(t.due, false)}</span>` : ''}</div>`).join('')}</div>` : ''}
     ${days.map(dayHtml).join('') || '<div class="empty"><h3>Termin folgt</h3></div>'}

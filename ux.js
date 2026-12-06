@@ -41,7 +41,7 @@ function openMenu() {
   if (getMode() === 'none') return;
   if (isGast()) {
     const s = openSheet('Menü', `<div class="menu-grid">
-      <a class="menu-tile" href="#start" data-close><i>${ic('star')}</i><b>Meine Drehs</b></a>
+      <a class="menu-tile" href="#start" data-close><i>${ic('star')}</i><b>Meine Termine</b></a>
       <a class="menu-tile" href="#hilfe" data-close><i>${ic('help')}</i><b>Hilfe</b></a>
       <button class="menu-tile" data-fx="paste-invite"><i>${ic('paste')}</i><b>Link einfügen</b></button>
       <button class="menu-tile" data-fx="tour" data-v="gast"><i>${ic('play')}</i><b>Tutorial</b></button>
@@ -129,7 +129,7 @@ const FAQ = {
     ['Ein Link öffnet Safari statt im Planer?', 'Link kopieren → Planer öffnen → Menü ☰ → Einstellungen → „Link einfügen“.'],
   ],
   gast: [
-    ['Wo finde ich meinen Dreh?', 'Auf der Startseite unter „Meine Drehs“. Tipp drauf für Zeit, Ort, Ablauf und Notfall.'],
+    ['Wo finde ich meinen Termin?', 'Auf der Startseite unter „Meine Termine“. Tipp drauf für Zeit, Ort, Ablauf und Notfall.'],
     ['Wo sind meine Bilder?', 'In deinem Dreh unter „Deine Bilder“, sobald sie fertig sind. Du bekommst dann einen neuen Link.'],
     ['Der Link öffnet Safari statt im Planer?', 'Link kopieren → Planer öffnen → „Link einfügen“.'],
     ['Wen rufe ich an, wenn ich mich verspäte?', 'In deinem Dreh unter „Vor Ort“ bzw. „Wer ist dabei“ – einfach auf die Nummer tippen.'],
@@ -160,11 +160,11 @@ function viewGastHome() {
 }
 function renderGastNav() {
   const r = UI.route;
-  const items = [['start', 'star', 'Meine Drehs'], ['hilfe', 'help', 'Hilfe']];
+  const items = [['start', 'star', 'Meine Termine'], ['hilfe', 'help', 'Hilfe']];
   $('#side').innerHTML = items.map(([k, i, l]) => `<a class="nav-link ${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${ic(i)}</i>${l}</a>`).join('');
   $('#tabbar').innerHTML = items.map(([k, i, l]) => `<a class="${r.name === k || (k === 'start' && r.name === 'invite') ? 'on' : ''}" href="#${k}"><i>${ic(i)}</i>${l}</a>`).join('');
   $('#tabbar').classList.add('two');
-  $('#crumbs').innerHTML = isPreview() ? `<b>Model-Vorschau</b> <button class="btn small" data-fx="preview-end" style="margin-left:8px">Zurück</button>` : `<b>${r.name === 'invite' ? 'Dein Dreh' : r.name === 'hilfe' ? 'Hilfe' : 'Meine Drehs'}</b>`;
+  $('#crumbs').innerHTML = isPreview() ? `<b>Model-Vorschau</b> <button class="btn small" data-fx="preview-end" style="margin-left:8px">Zurück</button>` : `<b>${r.name === 'invite' ? 'Deine Einladung' : r.name === 'hilfe' ? 'Hilfe' : 'Meine Termine'}</b>`;
 }
 async function pasteInvite() {
   let v = '';
