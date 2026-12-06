@@ -903,3 +903,5 @@ html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .pc-row > span { color: var(--ink-3); }
 .pc-row > b { font-weight: 600; overflow-wrap: anywhere; }
 .pc-row.warn { background: color-mix(in srgb, var(--bad) 8%, transparent); }
+
+@media (max-width: 760px) { .sp-full-btn { display: none; } }

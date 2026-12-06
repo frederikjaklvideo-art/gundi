@@ -315,3 +315,46 @@ body.pal-dragging, body.pal-dragging * { user-select: none; -webkit-user-select:
 
 .shape-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .shape-pick .btn { flex-direction: column; padding: 8px 4px; font-size: 12px; line-height: 1.2; }
+
+/* ================= Handy: einfacher Setplan ================= */
+.m-top, .m-fab, .m-sheet, .m-selbar, .m-start, .m-pop { display: none; }
+body.m #topbar, body.m #setupbar, body.m #mtools, body.m .drawer-toggle { display: none !important; }
+body.m #app { grid-template-rows: 1fr !important; grid-template-areas: "stage" !important; }
+body.m #palette { display: none; }
+body.m #inspector { top: 0 !important; width: min(340px, 90vw); }
+body.m #statusbar { display: none; }
+body.m .m-top { display: flex; position: absolute; top: 8px; left: 8px; right: 8px; z-index: 36; gap: 6px; align-items: center; }
+body.m .m-btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 12px; min-height: 44px; min-width: 44px; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 3px 10px rgba(0,0,0,.12); cursor: pointer; }
+body.m .m-btn:disabled { opacity: .4; }
+body.m .m-select { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 12px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 3px 10px rgba(0,0,0,.12); max-width: 40vw; }
+.m-sp { flex: 1; }
+body.m .m-pop:not([hidden]) { display: flex; flex-direction: column; position: absolute; top: 60px; right: 8px; z-index: 40; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.25); min-width: 220px; }
+body.m .m-pop button { border: 0; background: transparent; color: var(--ink); text-align: left; padding: 12px 12px; font: inherit; font-size: 15px; border-radius: 9px; }
+body.m .m-pop button:active { background: var(--panel-2); }
+body.m .m-fab:not([hidden]) { display: flex; position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 36; width: 64px; height: 64px; border-radius: 22px; border: 0; background: var(--ink); color: var(--panel); font-size: 34px; font-weight: 300; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+body.m .m-sheet:not([hidden]) { display: flex; position: absolute; inset: 0; z-index: 45; background: rgba(0,0,0,.35); align-items: flex-end; }
+.m-sheet-in { width: 100%; max-height: 78%; overflow-y: auto; background: var(--panel); border-radius: 22px 22px 0 0; padding: 14px 14px calc(20px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+.m-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 18px; }
+.m-sec small { display: block; color: var(--ink-3); font-size: 12px; font-weight: 600; margin: 12px 2px 6px; }
+.m-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.m-grid button { border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 14px; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 4px; text-align: center; line-height: 1.2; }
+.m-grid button i { font-style: normal; font-size: 24px; }
+body.m .m-selbar:not([hidden]) { display: flex; flex-direction: column; gap: 10px; position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 37; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.28); }
+.m-sel-head { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.m-sel-head .m-btn { min-height: 38px; box-shadow: none; }
+.m-sel-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.m-sel-acts button { border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 12px; min-height: 46px; font: inherit; font-size: 12.5px; font-weight: 600; padding: 4px 2px; }
+.m-sel-acts button.danger { color: #c2412b; }
+.m-slider { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.m-slider span { display: flex; gap: 8px; align-items: baseline; color: var(--ink-2); font-weight: 600; }
+.m-slider em { font-style: normal; color: var(--ink); font-family: ui-monospace, Menlo, monospace; }
+.m-slider small { color: var(--ink-3); font-weight: 500; }
+.m-slider input { width: 100%; height: 30px; accent-color: var(--ink); }
+body.m .m-start:not([hidden]) { display: flex; position: absolute; inset: 0; z-index: 44; background: color-mix(in srgb, var(--plan-bg, #f6f4ef) 88%, transparent); align-items: center; justify-content: center; padding: 20px; }
+.m-start-in { width: min(380px, 100%); text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.m-start-in > b { font-size: 22px; }
+.m-start-in > p { margin: 0 0 10px; color: var(--ink-3); }
+.m-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.m-cards button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 18px; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px rgba(0,0,0,.1); }
+.m-cards button span { font-size: 34px; font-weight: 400; line-height: 1; }
+body.m .wall-bar { top: 64px; }

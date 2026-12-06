@@ -43,7 +43,8 @@ function draw() {
   ctx.fillStyle = R.css['plan-bg'];
   ctx.fillRect(0, 0, R.w, R.h);
   if (S.settings.grid) drawGrid(ctx, S.view, R.w, R.h);
-  drawScene(ctx, items(), S.view, R.w, R.h, { selId: S.selId, ui: true, specs: S.settings.specs, beams: S.settings.beams, heat: S.settings.heat, wallLen: S.settings.wallLen });
+  const mob = document.body.classList.contains('m');
+  drawScene(ctx, items(), S.view, R.w, R.h, { selId: S.selId, ui: true, specs: S.settings.specs && !mob, beams: S.settings.beams, heat: S.settings.heat, wallLen: S.settings.wallLen && !mob });
   if (R.temp) drawTemp(ctx);
   drawScaleBar(ctx, S.view, R.w, R.h);
 }
@@ -461,7 +462,7 @@ function drawLabels(ctx, list, v, W, H, opt) {
   const ff = s => (s * ls) + 'px ' + font;
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  const occ = (opt.specs) ? buildOccluders(list) : null;
+  const occ = (opt.specs || opt.selId) ? buildOccluders(list) : null;
   const refl = occ ? reflectorSources(list, occ) : [];
   const cam = mainCamera(list);
   const pill = (text, x, y, size, color, bg) => {
@@ -473,7 +474,7 @@ function drawLabels(ctx, list, v, W, H, opt) {
   };
   for (const it of list) {
     if (it.type === 'wall') {
-      if (!opt.wallLen) continue;
+      if (!opt.wallLen && it.id !== opt.selId) continue;
       const L = wallInnerLen(it, list);
       if (L * v.zoom < 50) continue;
       const [sx, sy] = w2s((it.x1 + it.x2) / 2, (it.y1 + it.y2) / 2, v, W, H);
@@ -527,7 +528,7 @@ function drawLabels(ctx, list, v, W, H, opt) {
       if (lc) { ctx.font = ff(11); const tw = ctx.measureText(it.label).width; ctx.fillStyle = rgba(lc, 1); ctx.beginPath(); ctx.arc(sx - tw / 2 - 9 * ls, y + 6 * ls, 4.5 * ls, 0, Math.PI * 2); ctx.fill(); }
       y += 15 * ls;
     }
-    if (opt.specs) {
+    if (opt.specs || it.id === opt.selId) {
       let spec = '';
       if (it.type === 'light') spec = [MODIFIERS[it.mod] && it.mod !== 'ohne' ? MODIFIERS[it.mod].name : null, it.rgb ? 'RGB' : it.cct + ' K', it.on ? it.intensity + ' %' : 'aus', it.z != null ? fmtLen(it.z) + ' hoch' : ''].filter(Boolean).join(' · ');
       if (it.type === 'camera') spec = `${it.focal} mm · ${Math.round(camFov(it))}° · ${it.orient === 'hoch' ? '9:16' : '16:9'}`;

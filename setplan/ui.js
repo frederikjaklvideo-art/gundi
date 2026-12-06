@@ -103,8 +103,9 @@ function setZoom(z, sx = R.w / 2, sy = R.h / 2) {
 }
 function fitView() {
   const b = items().length ? sceneBounds(items()) : { minX: -400, maxX: 400, minY: -300, maxY: 300 };
-  const pad = innerWidth < 700 ? 24 : 50;
-  const z = Math.min((R.w - pad * 2) / Math.max(b.maxX - b.minX, 100), (R.h - pad * 2) / Math.max(b.maxY - b.minY, 100));
+  const mob = document.body.classList.contains('m');
+  const pad = innerWidth < 700 ? 24 : 50, padY = mob ? 90 : pad; // Handy: Platz für Leiste oben und ＋ unten
+  const z = Math.min((R.w - pad * 2) / Math.max(b.maxX - b.minX, 100), (R.h - padY * 2) / Math.max(b.maxY - b.minY, 100));
   S.view.cx = (b.minX + b.maxX) / 2; S.view.cy = (b.minY + b.maxY) / 2;
   setZoom(z);
 }

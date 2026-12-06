@@ -257,7 +257,7 @@ function render() {
   if (r.name !== 'project') delete document.body.dataset.phase;
   document.body.classList.toggle('sp-tab', r.name === 'project' && r.tab === 'setplan');
   if (!(r.name === 'project' && r.tab === 'setplan')) document.body.classList.remove('sp-full');
-  if (r.name === 'project' && r.tab === 'setplan') requestAnimationFrame(fitSetplan);
+  if (r.name === 'project' && r.tab === 'setplan') { if (innerWidth <= 760) document.body.classList.add('sp-full'); requestAnimationFrame(fitSetplan); }
 }
 // Handy: Setplan genau bis über die untere Leiste ziehen (sonst verschwinden Knöpfe dahinter)
 function fitSetplan() {
@@ -605,7 +605,7 @@ function moveShot(id, dir) {
 
 // ---------- Setplan (eingebettet) ----------
 function tabSetplan(p) {
-  return `<div class="sp-wrap"><button class="sp-full-btn" data-act="sp-full" aria-label="Vollbild">⤢ Vollbild</button><iframe id="sp-frame" aria-label="Setplan" src="setplan/index.html?embed=1&v=5"></iframe></div>`;
+  return `<div class="sp-wrap"><button class="sp-full-btn" data-act="sp-full" aria-label="Vollbild">⤢ Vollbild</button><iframe id="sp-frame" aria-label="Setplan" src="setplan/index.html?embed=1&v=6"></iframe></div>`;
 }
 function gearPresets() {
   return Store.all('gear').filter(g => g.cat === 'Licht' && g.lux).map(g => ({ preset: g.name, kind: g.kind || 'spot', mod: 'ohne', spread: g.spread || 55, lux: g.lux, cct: g.cct || 5600, len: g.len || 0 }));
@@ -622,6 +622,7 @@ window.addEventListener('message', e => {
   if (e.data.type === 'sp-ready') {
     fr.contentWindow.postMessage({ type: 'sp-load', project: setplanOf(p.id), name: p.name, theme: themeIsDark() ? 'dunkel' : 'hell', presets: gearPresets() }, '*');
   }
+  if (e.data.type === 'sp-exit') { document.body.classList.remove('sp-full'); go(`#p/${p.id}/ueberblick`); return; }
   if (e.data.type === 'sp-save' && e.data.project) {
     Store.put('setplans', { id: p.id, pid: p.id, data: e.data.project }, { silent: true });
   }

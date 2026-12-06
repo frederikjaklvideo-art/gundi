@@ -65,7 +65,7 @@ function runCoach(role, then, given, doneKey, opts = {}) {
   const end = () => { cancelAnimationFrame(raf); window.removeEventListener('resize', place); root.remove(); localStorageSet(doneKey || 'gundi.tour.' + role, '1'); if (then) then(); };
   function place() {
     if (el && !document.body.contains(el)) el = coachFind(steps[i].sel);
-    if (!el || !document.body.contains(el)) { hole.style.display = 'none'; tip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)'; arrow.style.display = 'none'; return; }
+    if (!el || !document.body.contains(el)) { hole.style.display = 'none'; const W0 = innerWidth, tw0 = Math.min(opts.full ? 400 : 320, W0 - 24); tip.style.cssText = `left:${Math.round((W0 - tw0) / 2)}px;top:${Math.round(innerHeight * 0.32)}px;width:${tw0}px;transform:none`; arrow.style.display = 'none'; return; }
     const r = el.getBoundingClientRect(), pad = 6, W = innerWidth, H = innerHeight;
     Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
     const tw = Math.min(opts.full ? 400 : 320, W - 24); tip.style.width = tw + 'px'; tip.style.transform = '';
@@ -115,7 +115,7 @@ showTour = function (role, then) { setTimeout(() => runCoach(role, then), 250); 
 // ---------- Kurz-Tipps: beim ersten Öffnen eines Bereichs die 2–4 wichtigsten Knöpfe zeigen ----------
 const SECTION_TOURS = {
   shots: [
-    { sel: '[data-act="new-shot"]', t: 'Neuer Shot', d: 'Antippen, was passiert und wie groß – die Skizze zeichnet sich von selbst.' },
+    { sel: '[data-act="new-shot"]', t: 'Neuer Shot', d: 'Antippen, was passiert – die Skizze zeichnet sich selbst.' },
     { sel: '.seg:has([data-act="shot-view"])', t: 'Liste oder Storyboard', d: 'Storyboard zeigt alle Skizzen wie beim Film – auch als PDF zum Ausdrucken.' },
     { sel: '.seg:has([data-act="shot-filter"])', t: 'Filter', d: 'Am Set nur die offenen Shots anzeigen.' },
   ],
