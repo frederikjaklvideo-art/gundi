@@ -233,6 +233,7 @@ function render() {
     v.innerHTML = `<div class="wrap ${['mehr', 'hilfe', 'invite'].includes(r.name) ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
+  if (r.name === 'project' && project(r.id)) sbHydrate(v, project(r.id));
   if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) { window.scrollTo(0, 0); maybeSectionTour(r); }
   document.body.classList.toggle('sp-tab', r.name === 'project' && r.tab === 'setplan');
   if (r.name === 'project' && r.tab === 'setplan') requestAnimationFrame(fitSetplan);
@@ -471,19 +472,19 @@ function tabShots(p) {
     <div class="row" style="margin:-4px 0 14px;gap:8px">
     <div class="seg">${[['alle', 'Alle'], ['offen', 'Offen'], ['gedreht', 'Gedreht']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="shot-filter" data-v="${k}">${l}</button>`).join('')}</div>
     <span class="spacer"></span>
-    <div class="seg">${[['liste', '☰ Liste'], ['board', '▦ Board']].map(([k, l]) => `<button class="${UI.shotView === k ? 'on' : ''}" data-act="shot-view" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+    <div class="seg">${[['liste', '☰ Liste'], ['board', '▦ Storyboard']].map(([k, l]) => `<button class="${UI.shotView === k ? 'on' : ''}" data-act="shot-view" data-v="${k}">${l}</button>`).join('')}</div></div>`;
   if (!all.length) return html + `<div class="empty"><h3>Noch keine Shots</h3><p>Jeder Shot bekommt Einstellungsgröße, Brennweite, Bewegung und Dauer – am Set hakst du ihn dann ab.</p><button class="btn primary" data-act="new-shot" data-pid="${p.id}">Ersten Shot anlegen</button></div>`;
   if (!shots.length) return html + `<div class="empty"><h3>Keine Shots in dieser Ansicht</h3></div>`;
   const isDone = s => goodTake(p.id, s.id) || s.status === 'gedreht';
   const meta = s => [s.size, s.focal ? s.focal + ' mm' : '', s.move, s.setup ? (/^aufbau/i.test(s.setup) ? s.setup : 'Aufbau ' + s.setup) : ''].filter(Boolean).join(' · ');
   if (UI.shotView === 'board') {
-    return html + `<div class="board-grid ${vert ? 'v' : ''}">${shots.map(s => `<div class="sb-card" data-act="edit-shot" data-id="${s.id}">
-      <div class="img" ${s.blob ? `data-blob="${s.blob}"` : ''}>${s.blob ? '' : h(s.size || 'Kein Bild')}</div>
-      <div class="txt"><b>${s.n}. ${h(s.title || 'Shot')}</b><span class="muted">${h(meta(s))}</span></div></div>`).join('')}</div>`;
+    return html + `<div class="row" style="margin:-4px 0 14px"><span class="faint">Weißer Pfeil im Bild = Motiv bewegt sich · Schwarzer Pfeil außen = Kamera bewegt sich</span><span class="spacer"></span><button class="btn small" data-act="sb-pdf" data-pid="${p.id}">Als PDF</button></div>
+      <div class="sb-grid">${shots.map(s => `<div class="sb-frame" data-act="edit-shot" data-id="${s.id}"><div class="sk" data-sketch="${s.id}"></div>
+      <div class="txt"><b><span class="n">${s.n}</span>${h(s.title || 'Shot')}</b><span class="muted">${h([s.size, s.dur ? 'ca. ' + fmtSec(s.dur) : ''].filter(Boolean).join(' · '))}</span>${s.desc ? `<span class="faint">${h(s.desc)}</span>` : ''}</div></div>`).join('')}</div>`;
   }
   return html + `<div class="shot-list">${shots.map(s => `<div class="shot ${isDone(s) ? 'done' : ''}" data-act="edit-shot" data-id="${s.id}">
       <div class="slate"><small>SHOT</small>${s.n}</div>
-      <div class="thumb ${vert ? 'v' : ''}" ${s.blob ? `data-blob="${s.blob}"` : ''}>${s.blob ? '' : h(s.size || '')}</div>
+      <div class="thumb sk ${sbOf(s, p).orient === '9:16' ? 'v' : ''}" data-sketch="${s.id}" data-bare="1"></div>
       <div style="min-width:0"><div class="title">${h(s.title || 'Shot ohne Titel')}</div><div class="sub">${h(meta(s))}${s.dur ? ' · ' + fmtSec(s.dur) : ''}</div></div>
       <div class="side"><button class="pill ${isDone(s) ? 'ok' : 'warn'}" data-act="toggle-shot" data-id="${s.id}">${isDone(s) ? 'gedreht' : 'offen'}</button>
       <div class="order-btns"><button data-act="shot-up" data-id="${s.id}" aria-label="Nach oben">▲</button><button data-act="shot-down" data-id="${s.id}" aria-label="Nach unten">▼</button></div></div></div>`).join('')}</div>`;
@@ -492,27 +493,73 @@ function setupNames(pid) { const sp = setplanOf(pid); return sp && Array.isArray
 function shotSheet(pid, id) {
   const s = id ? Store.get('shots', id) : null;
   const p = project(pid);
-  const d = s || { title: '', desc: '', size: 'Nah', focal: 35, move: 'Statisch', dur: 3, sound: 'Musik', setup: '', status: 'offen', blob: null };
+  const d = JSON.parse(JSON.stringify(s || { title: '', desc: '', size: 'Halbnah', focal: 35, move: '', dur: 3, sound: 'Musik', setup: '', status: 'offen', blob: null }));
+  d.id = d.id || 'neu' + Date.now();
+  d.sb = sbOf(d, p);
   UI.pick = d.blob || null;
   const setups = setupNames(pid);
+  const chips = (key, opts) => `<div class="chips pick" data-sbk="${key}">${opts.map(([v, l]) => `<button type="button" class="chip ${String(key === 'size' ? d.size : d.sb[key]) === String(v) ? 'on' : ''}" data-v="${h(v)}">${l}</button>`).join('')}</div>`;
   const sh = openSheet(s ? `Shot ${s.n}` : 'Neuer Shot', `
-    ${fld('Was passiert?', `<input class="inp" name="title" value="${h(d.title)}" placeholder="Hoodie fliegt ins Bild">`)}
-    <div class="form-grid">${fld('Einstellungsgröße', sel('size', d.size, SIZES))}${fld('Dauer (Sekunden)', `<input class="inp" type="number" name="dur" value="${h(d.dur)}" min="0" step="0.5">`)}</div>
-    <details class="more"><summary>Mehr Optionen</summary><div class="stack">
-    ${fld('Beschreibung', `<textarea class="inp" name="desc" placeholder="Details, Text im Bild, Schnitt-Idee …">${h(d.desc)}</textarea>`)}
-    <div class="form-grid">${fld('Brennweite (mm)', `<input class="inp" type="number" name="focal" value="${h(d.focal)}" min="8" max="600" step="1">`)}${fld('Bewegung', sel('move', d.move, MOVES))}</div>
-    <div class="form-grid">${fld('Ton', sel('sound', d.sound, SOUNDS))}${fld('Aufbau im Setplan', setups.length ? sel('setup', d.setup, [['', '–'], ...setups]) : `<input class="inp" name="setup" value="${h(d.setup)}" placeholder="z.B. Aufbau A">`)}</div>
-    </div></details>
-    ${fld('Skizze oder Referenzbild', `<div class="img-pick"><div class="prev" id="shot-prev" ${d.blob ? `data-blob="${d.blob}"` : ''} style="${p && p.format === '9:16' ? 'aspect-ratio:9/16;width:80px' : ''}">${d.blob ? '' : 'kein Bild'}</div><div class="stack" style="gap:6px"><button class="btn small" type="button" id="shot-img">Bild wählen</button>${d.blob ? '<button class="btn small ghost" type="button" id="shot-img-x">Bild entfernen</button>' : ''}</div></div>`)}`,
+    ${fld('Was passiert im Shot?', `<input class="inp" name="title" value="${h(d.title)}" placeholder="z.B. Pia zieht den Hoodie über">`)}
+    <div class="sb-editor">
+      <div class="sb-stage" id="sb-stage"><div class="sb-prev" id="sb-prev"></div></div>
+      <div class="sb-draw row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn small" id="sb-pen">✎ Selbst zeichnen</button>
+        <span class="sb-pentools" hidden><button type="button" class="dot-btn on" data-pc="#1d1c1a" aria-label="Schwarz"></button><button type="button" class="dot-btn" data-pc="#e8572a" aria-label="Orange"></button><button type="button" class="btn small ghost" id="sb-undo">↶</button><button type="button" class="btn small ghost" id="sb-clear">Striche löschen</button></span>
+        <span class="spacer"></span>
+        <button type="button" class="btn small ghost" id="shot-img">${d.blob ? 'Foto ändern' : '+ Foto'}</button>${d.blob ? '<button type="button" class="btn small ghost" id="shot-img-x">Foto weg</button>' : ''}
+      </div>
+    </div>
+    <div class="sb-q"><span>Einstellungsgröße</span>${chips('size', SB_SIZES.map(x => [x, x]))}</div>
+    <div class="sb-q"><span>Wer ist im Bild?</span>${chips('persons', [['0', 'niemand'], ['1', '1 Person'], ['2', '2'], ['3', '3']])}</div>
+    <div class="sb-q sb-pers"><span>Haltung</span>${chips('pose', SB_POSES)}</div>
+    <div class="sb-q sb-pers"><span>Wo im Bild?</span>${chips('pos', SB_POS)}</div>
+    <div class="sb-q"><span>Bewegt sich etwas im Bild? <em>weißer Pfeil</em></span>${chips('motion', SB_MOTION)}</div>
+    <div class="sb-q"><span>Bewegt sich die Kamera? <em>schwarzer Pfeil außen</em></span>${chips('cam', SB_CAM)}</div>
+    <div class="sb-q"><span>Kamera</span>${chips('rig', SB_RIGS.map(x => [x, x]))}</div>
+    <div class="form-grid">${fld('Dauer (Sekunden)', `<input class="inp" type="number" name="dur" value="${h(d.dur)}" min="0" step="0.5">`)}${fld('Format der Skizze', `<div class="chips pick" data-sbk="orient"><button type="button" class="chip ${d.sb.orient === '16:9' ? 'on' : ''}" data-v="16:9">▭ quer</button><button type="button" class="chip ${d.sb.orient === '9:16' ? 'on' : ''}" data-v="9:16">▯ hochkant</button></div>`)}</div>
+    <details class="more"><summary>Mehr: Perspektive, Brennweite, Ton, Notizen</summary><div class="stack">
+    <div class="sb-q"><span>Perspektive</span>${chips('angle', SB_ANGLE)}</div>
+    <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="sb-product" ${d.sb.product ? 'checked' : ''}>EXAKT-Druck auf dem Hoodie zeigen</label>
+    <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="sb-own" ${d.sb.own ? 'checked' : ''}>Nur meine Zeichnung (keine Figur)</label>
+    ${fld('Notizen', `<textarea class="inp" name="desc" placeholder="Text im Bild, Schnitt-Idee, Requisiten …">${h(d.desc)}</textarea>`)}
+    <div class="form-grid">${fld('Brennweite (mm)', `<input class="inp" type="number" name="focal" value="${h(d.focal)}" min="8" max="600" step="1">`)}${fld('Ton', sel('sound', d.sound, SOUNDS))}</div>
+    ${fld('Aufbau im Setplan', setups.length ? sel('setup', d.setup, [['', '–'], ...setups]) : `<input class="inp" name="setup" value="${h(d.setup)}" placeholder="z.B. Aufbau A">`)}
+    </div></details>`,
     `${s ? `<button class="btn danger left" id="sh-del">Löschen</button><button class="btn" id="sh-dup">Duplizieren</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="sh-ok">Speichern</button>`);
-  hydrate(sh);
-  sh.querySelector('#shot-img').onclick = () => pickImages(false, ids => { UI.pick = ids[0]; const pv = sh.querySelector('#shot-prev'); pv.dataset.blob = ids[0]; hydrate(sh); });
-  const x = sh.querySelector('#shot-img-x'); if (x) x.onclick = () => { UI.pick = null; const pv = sh.querySelector('#shot-prev'); pv.style.backgroundImage = ''; pv.textContent = 'kein Bild'; };
+  const prev = sh.querySelector('#sb-prev');
+  let photoUrl = null;
+  const draw = () => {
+    const shot = Object.assign({}, d, { title: sh.querySelector('[name=title]').value, blobUrl: UI.pick && photoUrl ? photoUrl : null });
+    prev.innerHTML = sketchSVG(shot, p, { uid: 'ed' });
+    sh.querySelectorAll('.sb-pers').forEach(x => x.style.display = String(d.sb.persons) === '0' ? 'none' : '');
+  };
+  const loadPhoto = async () => { photoUrl = UI.pick ? await Store.blobUrl(UI.pick) : null; draw(); };
+  loadPhoto();
+  sh.addEventListener('click', e => {
+    const b = e.target.closest('[data-sbk] [data-v]'); if (!b) return;
+    const key = b.parentElement.dataset.sbk, v = b.dataset.v;
+    if (key === 'size') d.size = v; else d.sb[key] = (key === 'persons') ? +v : v;
+    b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+    draw();
+  });
+  sh.querySelector('#sb-product').onchange = e => { d.sb.product = e.target.checked; draw(); };
+  sh.querySelector('#sb-own').onchange = e => { d.sb.own = e.target.checked; draw(); };
+  const stage = sh.querySelector('#sb-stage');
+  const pad = sbPad(stage, () => d, draw);
+  sh.querySelector('#sb-pen').onclick = () => { const on = !stage.classList.contains('drawing'); stage.classList.toggle('drawing', on); sh.querySelector('#sb-pen').classList.toggle('primary', on); sh.querySelector('#sb-pen').textContent = on ? '✓ Fertig gezeichnet' : '✎ Selbst zeichnen'; sh.querySelector('.sb-pentools').hidden = !on; };
+  sh.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { pad.setColor(b.dataset.pc); sh.querySelectorAll('[data-pc]').forEach(x => x.classList.toggle('on', x === b)); });
+  sh.querySelector('#sb-undo').onclick = () => { d.sb.strokes.pop(); draw(); };
+  sh.querySelector('#sb-clear').onclick = () => { d.sb.strokes = []; draw(); };
+  sh.querySelector('[name=title]').addEventListener('input', draw);
+  sh.querySelector('#shot-img').onclick = () => pickImages(false, ids => { UI.pick = ids[0]; loadPhoto(); });
+  const x = sh.querySelector('#shot-img-x'); if (x) x.onclick = () => { UI.pick = null; photoUrl = null; x.remove(); draw(); };
   sh.querySelector('#sh-ok').onclick = () => {
     const f = formData(sh);
     const doc = s || { pid, n: shotsOf(pid).length + 1, status: 'offen' };
     const oldBlob = doc.blob;
-    Object.assign(doc, f, { blob: UI.pick || null });
+    const camL = (SB_CAM.find(m => m[0] === d.sb.cam) || ['', ''])[1];
+    Object.assign(doc, f, { size: d.size, sb: d.sb, blob: UI.pick || null, move: [d.sb.rig, camL && camL !== 'keine' ? camL : ''].filter(Boolean).join(' · ') });
     Store.put('shots', doc);
     if (oldBlob && oldBlob !== doc.blob) Store.delBlob(oldBlob);
     closeSheet(); toast(s ? 'Shot gespeichert' : `Shot ${doc.n} angelegt`);
@@ -857,7 +904,7 @@ function tabSet(p) {
     <div class="shot-strip">${shots.map(s => `<button class="${s.id === cur.id ? 'on' : ''} ${goodTake(p.id, s.id) ? 'ok' : ''}" data-act="set-shot" data-pid="${p.id}" data-id="${s.id}">${s.n}${goodTake(p.id, s.id) ? ' ✓' : ''}</button>`).join('')}</div>
     <div class="cur-shot">
       <div class="head"><div class="slate"><small>SHOT</small>${cur.n}</div><div style="flex:1;min-width:0"><h2>${h(cur.title || 'Shot')}</h2><div class="muted">${h(meta)}</div></div>${goodTake(p.id, cur.id) ? '<span class="pill ok">im Kasten</span>' : ''}</div>
-      ${cur.blob ? `<div class="img ${vert ? 'v' : ''}" data-blob="${cur.blob}"></div>` : ''}
+      <div class="sk dm-sk" data-sketch="${cur.id}"></div>
       ${cur.desc ? `<p class="muted">${h(cur.desc)}</p>` : ''}
       <div class="row"><div class="timer ${running ? 'run' : ''}"><b id="dm-timer">${running ? fmtClock((Date.now() - UI.timer.start) / 1000) : '0:00'}</b><button class="btn small" data-fx="timer" data-id="${cur.id}">${running ? '■ Stopp' : '▶ Take läuft'}</button></div><span class="spacer"></span><span class="faint">${takes.length} Take${takes.length === 1 ? '' : 's'}</span></div>
       <input class="inp" id="take-note" placeholder="Notiz zum Take (optional)">
@@ -1056,7 +1103,8 @@ function loadDemo() {
   const date = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const p = Store.put('projects', { name: 'Beispiel: Hoodie-Drop', type: 'exakt', date, format: '9:16', status: 'planung', idea: 'Beispielprojekt zum Ausprobieren – kann gelöscht werden.', notes: '', loc: { address: '', power: '2 Steckdosen an der Fensterwand', light: 'Fenster nach Westen' } }, { silent: true });
   [['Hoodie fliegt ins Bild', 'Nah', 35, 'Statisch', 2], ['Anziehen vor dem Spiegel', 'Halbnah', 24, 'Gimbal', 4], ['Detail Stick auf der Brust', 'Detail', 90, 'Slider', 1.5], ['Laufen Richtung Kamera', 'Totale', 18, 'Handheld', 3]]
-    .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '' }, { silent: true }));
+    .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '',
+      sb: [{ persons: 1, pose: 'steht', pos: 'mitte', motion: 'runter', cam: '', rig: 'Stativ' }, { persons: 1, pose: 'steht', pos: 'links', motion: '', cam: 'ran', rig: 'Gimbal' }, { persons: 1, pose: 'steht', pos: 'mitte', motion: '', cam: 'zoom-rein', rig: 'Slider' }, { persons: 1, pose: 'geht', pos: 'mitte', motion: 'hin', cam: 'raus', rig: 'Hand' }][i] }, { silent: true }));
   Store.put('days', { pid: p.id, date, call: '10:00', wrap: '15:00', place: 'Studio', address: '', schedule: [{ t: '10:00', title: 'Ankommen, Aufbau A' }, { t: '10:45', title: 'Shot 1 und 2' }, { t: '12:30', title: 'Umbau auf Aufbau B, Pause' }, { t: '13:30', title: 'Shot 3 und 4' }], contacts: [], notes: 'Outfits in Tüten mitbringen, keine Logos außer Exakt.' }, { silent: true });
   Store.put('people', { pid: p.id, name: 'Model (Beispiel)', role: 'Model / Darsteller', task: 'Hauptdarsteller', phone: '', email: '', emergency: '', release: 'nicht nötig', note: '' }, { silent: true });
   Store.put('people', { pid: p.id, name: 'Kamera (Beispiel)', role: 'Crew', task: 'Kamera, Licht, Schnitt', phone: '', email: '', emergency: '', release: 'nicht nötig', note: '' }, { silent: true });
@@ -1102,6 +1150,7 @@ async function onClick(e) {
   if (b.tagName !== 'INPUT') e.preventDefault();
   switch (a) {
     case 'new-project': newProjectSheet(); break;
+    case 'sb-pdf': storyboardPdf(project(pid)); break;
     case 'open-idea': {
       if (!location.hash.endsWith('/ueberblick')) { go(b.getAttribute('href')); await new Promise(r => setTimeout(r, 200)); }
       const d = document.querySelector('details.more'); if (d) d.open = true;
@@ -1255,7 +1304,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '4.6';
+const APP_VERSION = '4.7';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
