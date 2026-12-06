@@ -905,3 +905,9 @@ html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .pc-row.warn { background: color-mix(in srgb, var(--bad) 8%, transparent); }
 
 @media (max-width: 760px) { .sp-full-btn { display: none; } }
+
+/* Team-Konto angemeldet: eine schlanke Zeile */
+.sb-mini { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; }
+.sb-mini > span:first-child { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2, inherit); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-mini svg { width: 16px; height: 16px; color: var(--ok, #13a05a); flex: none; }
+.stack > .sb-mini { order: 99; }
