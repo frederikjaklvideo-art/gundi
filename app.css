@@ -887,3 +887,8 @@ a.card:active, .tile:active, .proj-card:active, .road-card:active, .btn:active, 
 html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .sheet .sb, .chef-hello, .onb, .sheet-bg { overscroll-behavior: contain; }
 .sheet .sb { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+
+/* Profi-Tutorial */
+.coach-prog { height: 4px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-top: 10px; }
+.coach-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--ph-plan), var(--ph-orga), var(--ph-dreh), var(--ph-post)); }
+.coach-body p { line-height: 1.45; }

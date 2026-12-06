@@ -51,10 +51,10 @@ const COACH = {
   },
 };
 
-function runCoach(role, then, given, doneKey) {
+function runCoach(role, then, given, doneKey, opts = {}) {
   if (document.querySelector('.coach') || document.querySelector('.chef-hello') || getMode() === 'none' || needsProfile() || shouldShowInstall()) return;
   const steps = given || COACH[role]();
-  const mini = !!given;
+  const mini = !!given && !opts.full;
   let i = 0, el = null, raf = 0;
   const root = document.createElement('div'); root.className = 'coach';
   root.innerHTML = `<div class="coach-block"></div><div class="coach-hole"></div><div class="coach-tip"><div class="coach-arrow"></div><div class="coach-body"></div></div>`;
@@ -67,7 +67,7 @@ function runCoach(role, then, given, doneKey) {
     if (!el || !document.body.contains(el)) { hole.style.display = 'none'; tip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)'; arrow.style.display = 'none'; return; }
     const r = el.getBoundingClientRect(), pad = 6, W = innerWidth, H = innerHeight;
     Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
-    const tw = Math.min(320, W - 24); tip.style.width = tw + 'px'; tip.style.transform = '';
+    const tw = Math.min(opts.full ? 400 : 320, W - 24); tip.style.width = tw + 'px'; tip.style.transform = '';
     const th = tip.offsetHeight, below = r.bottom + 14 + th < H - 10 || r.top < th + 24;
     let left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), W - tw - 12);
     tip.style.left = left + 'px';
@@ -80,12 +80,14 @@ function runCoach(role, then, given, doneKey) {
   function show(retry = 0) {
     const s = steps[i];
     el = coachFind(s.sel);
+    if (opts.force && s.route && location.hash !== s.route && retry === 0) { closeSheet(); document.body.classList.remove('sp-full'); location.hash = s.route; setTimeout(() => show(1), 550); return; }
     if (mini && !el && retry >= 1) { advance(); return; }
     if (!el && s.route && retry === 0) { location.hash = s.route; setTimeout(() => show(1), 450); return; }
     if (!el && retry < 3) { setTimeout(() => show(retry + 1), 300); return; }
     if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
-    body.innerHTML = `<div class="coach-step">${mini ? 'Kurz gezeigt · ' : ''}${i + 1} / ${steps.length}</div><b>${h(s.t)}</b><p>${h(s.d)}</p>
-      <div class="row" style="justify-content:space-between;margin-top:10px">${mini ? '<button class="coach-skip coach-off">Keine Tipps mehr</button>' : '<button class="coach-skip">Beenden</button>'}${s.next || !el ? `<button class="btn primary small coach-next">${s.last ? 'Fertig' : 'Weiter'}</button>` : '<span class="coach-hint">👆 Tipp drauf</span>'}</div>`;
+    body.innerHTML = `<div class="coach-step">${mini ? 'Kurz gezeigt · ' : opts.full ? `Profi-Tutorial · ${h(s.ch || '')} · ` : ''}${i + 1} / ${steps.length}</div><b>${h(s.t)}</b><p>${h(s.d).replace(/\n/g, '<br>')}</p>
+      ${opts.full ? `<div class="coach-prog"><i style="width:${Math.round((i + 1) / steps.length * 100)}%"></i></div>` : ''}
+      <div class="row" style="justify-content:space-between;margin-top:10px">${mini ? '<button class="coach-skip coach-off">Keine Tipps mehr</button>' : '<button class="coach-skip">Beenden</button>'}${opts.full && i > 0 ? '<button class="btn small ghost coach-back">Zurück</button>' : ''}${s.next || !el ? `<button class="btn primary small coach-next">${s.last ? 'Fertig' : 'Weiter'}</button>` : '<span class="coach-hint">👆 Tipp drauf</span>'}</div>`;
     place();
   }
   function advance() { i++; if (i >= steps.length) { end(); return; } setTimeout(() => show(0), 380); }
@@ -93,6 +95,7 @@ function runCoach(role, then, given, doneKey) {
     if (e.target.closest('.coach-off')) { localStorageSet('gundi.tips', 'off'); toast('Tipps aus – unter Einstellungen wieder einschalten'); end(); return; }
     if (e.target.closest('.coach-skip')) { end(); return; }
     if (e.target.closest('.coach-next')) { advance(); return; }
+    if (e.target.closest('.coach-back')) { i = Math.max(0, i - 1); setTimeout(() => show(0), 200); return; }
   });
   // Tipp auf die Fläche: liegt er im hervorgehobenen Knopf, wird der echte Knopf gedrückt
   block.addEventListener('click', e => {

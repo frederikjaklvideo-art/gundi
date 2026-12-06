@@ -30,7 +30,7 @@ async function makeCode(role) {
 async function checkCode(raw) {
   const c = String(raw || '').toUpperCase().replace(/\s+/g, '').replace(/[–—]/g, '-');
   if (!c) return null;
-  if (/^\d{4}$/.test(c)) return (await sha256hex('gundi-chef:' + c)) === CHEF_HASH ? 'chef' : null;
+  if (/^\d{4}$/.test(c)) { if (await isMeisterCode(c)) { window.__meister = true; return 'chef'; } return (await sha256hex('gundi-chef:' + c)) === CHEF_HASH ? 'chef' : null; }
   const m = c.match(/^([TM])-([A-Z0-9]{4}-[A-Z0-9]{4})-([A-F0-9]{4})$/);
   if (!m) return null;
   const chk = (await sha256hex('gundi:' + m[1] + '-' + m[2])).slice(0, 4).toUpperCase();
@@ -87,6 +87,7 @@ document.addEventListener('submit', async e => {
   const inv = localStorageGet('gundi.pendingInvite');
   if (inv && role === 'model' && Store.get('invites', inv) && (getProfile() || {}).name) { localStorageSet('gundi.pendingInvite', ''); closeSheet(); go(`#einladung/${inv}`); render(); toast('Freigeschaltet'); return; }
   closeSheet(); go('#start'); render();
+  if (window.__meister && role === 'chef') { window.__meister = false; localStorageSet('gundi.chefHello', todayIso()); closeSheet(); go('#start'); render(); startMeister(); return; }
   if (role === 'chef' || role === 'team') { setTimeout(() => chefHello(true), 150); return; }
   toast(`Freigeschaltet als ${ROLE_LABEL[role]}`);
   if (!localStorageGet('gundi.tour.' + (role === 'model' ? 'gast' : 'team'))) setTimeout(() => showTour(role === 'model' ? 'gast' : 'team'), 500);
@@ -98,7 +99,7 @@ document.addEventListener('click', async e => {
     case 'code-del': e.preventDefault(); if (await confirmSheet('Code aus deiner Liste löschen? (Wer ihn schon eingegeben hat, bleibt freigeschaltet.)', 'Löschen')) Store.del('codes', b.dataset.id); break;
     case 'preview-model': e.preventDefault(); closeSheet(); localStorageSet('gundi.preview', '1'); go('#start'); render(); toast('Vorschau: So sieht es für Models aus'); break;
     case 'preview-end': e.preventDefault(); localStorageSet('gundi.preview', ''); go('#start'); render(); break;
-    case 'upgrade': e.preventDefault(); { const s = openSheet('Code eingeben', `<form class="stack" data-form="upgrade"><input class="inp mono" name="code" placeholder="X-XXXX-XXXX-XXXX" autocapitalize="characters" style="text-align:center;font-size:18px"><div class="faint err" style="color:var(--bad);min-height:18px"></div><button class="btn primary">Freischalten</button></form>`); } break;
+    case 'upgrade': e.preventDefault(); { const s = openSheet('Code eingeben', `<form class="stack" data-form="upgrade"><input class="inp mono" name="code" placeholder="Code" autocapitalize="characters" style="text-align:center;font-size:18px"><div class="faint err" style="color:var(--bad);min-height:18px"></div><button class="btn primary">Freischalten</button></form>`); } break;
   }
 }, true);
 
