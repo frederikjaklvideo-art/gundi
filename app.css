@@ -892,3 +892,4 @@ html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .coach-prog { height: 4px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-top: 10px; }
 .coach-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--ph-plan), var(--ph-orga), var(--ph-dreh), var(--ph-post)); }
 .coach-body p { line-height: 1.45; }
+.sos-mini { font-size: 13px; color: var(--ink-3); } .sos-mini summary { cursor: pointer; padding: 4px 0; }

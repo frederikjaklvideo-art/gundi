@@ -197,7 +197,7 @@ function buildInvite(pid, personId, withPhones) {
   const p = project(pid), me = Store.get('people', personId);
   const crew = peopleOf(pid).filter(x => x.id !== personId);
   return {
-    app: 'gundi', v: 1, pid, sent: new Date().toISOString(), from: ownerName() || '',
+    app: 'gundi', v: 1, pid, sent: new Date().toISOString(), from: (typeof myName === 'function' && myName()) || ownerName() || '',
     project: p.name, client: p.client || '',
     person: me ? { name: me.name, role: me.role, task: me.task || '' } : null,
     days: daysOf(pid).map(d => ({ date: d.date, call: d.call, wrap: d.wrap, place: d.place, address: d.address, notes: d.notes, schedule: (d.schedule || []).filter(r => r.t || r.title), hospital: d.hospital || null })),
@@ -280,17 +280,18 @@ function viewInvite(id) {
         <div class="dispo-times"><div><small>Treffpunkt</small><b>${h(x.call || '--:--')}</b></div><div><small>Ende ca.</small><b>${h(x.wrap || '--:--')}</b></div></div></div>
       <div class="dispo-grid">
         <section><h3>Wo</h3>${x.place ? `<b>${h(x.place)}</b>` : ''}${x.address ? `<div class="muted">${h(x.address)}</div><a class="btn small" href="${mapsUrl(x.address)}" target="_blank" rel="noopener">Route ↗</a>` : '<div class="faint">Adresse folgt</div>'}${d.loc && d.loc.parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(d.loc.parking)}</div>` : ''}${d.loc && d.loc.contact ? `<div><b>Vor Ort:</b> ${phoneLinks(d.loc.contact)}</div>` : ''}</section>
-        <section class="sos"><h3>Notfall</h3><div class="sos-nums"><a href="tel:112"><b>112</b> Rettung</a><a href="tel:110"><b>110</b> Polizei</a></div>${hp.name ? `<div><b>${h(hp.name)}</b>${hp.address ? `<div class="muted">${h(hp.address)}</div>` : ''}${hp.phone ? telLink(hp.phone) : ''}</div>` : ''}</section>
+        <details class="sos-mini"><summary>Notfall-Infos</summary><div class="faint">Notruf 112${hp.name ? ` · nächstes Krankenhaus: ${h(hp.name)}${hp.address ? ', ' + h(hp.address) : ''}` : ''}</div></details>
       </div>
       ${(x.schedule || []).length ? `<section><h3>Ablauf</h3><div class="timeline">${x.schedule.map(r => `<div><span class="mono">${h(r.t || '--:--')}</span><span>${h(r.title || '')}</span></div>`).join('')}</div></section>` : ''}
       ${d.loc && d.loc.guest ? `<section><h3>Gut zu wissen</h3><p style="white-space:pre-wrap">${h(d.loc.guest)}</p></section>` : ''}
       ${x.notes ? `<section><h3>Info</h3><p style="white-space:pre-wrap">${h(x.notes)}</p></section>` : ''}
     </article>`;
   };
-  const first = (me.name || '').split(' ')[0] || 'du';
+  const prof = isGast() && typeof getProfile === 'function' ? getProfile() : null;
+  const first = (prof && (prof.first || firstName(prof.name))) || (me.name && !/^model\b/i.test(me.name) ? me.name.split(' ')[0] : '') || 'du';
   const d0 = days[0] || {}, n0 = d0.date ? daysUntil(d0.date) : null;
   const after = n0 != null && n0 < 0;
-  return `${isGast() ? profileCard() : ''}<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from ? 'Einladung von ' + h(d.from) : 'Einladung'}</div>
+  return `${isGast() ? profileCard() : ''}<div class="invite-hero"><div class="ih-emoji">${after ? '🎞' : '🎬'}</div><div class="eyebrow">${d.from && !/exakt clothing/i.test(d.from) ? 'Einladung von ' + h(d.from) : 'Einladung zum Exakt-Dreh'}</div>
       <h1>${after ? `Danke, ${h(first)}!` : `Schön, dass du dabei bist, ${h(first)}!`}</h1><p>${h(d.project)}${me.task ? ' · ' + h(me.task) : ''}</p>
       ${n0 != null ? `<div class="ih-count">${n0 > 1 ? `<b>${n0}</b> Tage bis zum Dreh` : n0 === 1 ? '<b>Morgen</b> ist Dreh' : n0 === 0 ? '<b>Heute</b> ist Dreh' : 'Der Dreh ist vorbei – deine Bilder findest du unten'}</div>` : ''}</div>
     ${(d.links || []).length ? `<div class="card stack" style="margin-bottom:16px"><h2>${after ? 'Deine Bilder & Videos' : 'Ordner & Links'}</h2>${d.links.map(l => `<a class="btn ${after ? 'primary' : ''}" style="justify-content:space-between" href="${/^https?:\/\//.test(l.url) ? h(l.url) : '#'}" target="_blank" rel="noopener"><span>${h(l.label)}</span><span>↗</span></a>`).join('')}</div>` : ''}
