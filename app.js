@@ -79,6 +79,17 @@ function openSheet(title, body, foot = '') {
   const f = bg.querySelector('input:not([type=file]), textarea, select'); if (f && matchMedia('(hover: hover)').matches) setTimeout(() => f.focus(), 30);
   return bg;
 }
+// Telefonnummer → internationale Ziffern für wa.me (0179… → 49179…)
+function waNum(v) { let n = String(v || '').replace(/[^\d+]/g, ''); if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '49' + n.slice(1); return n.replace('+', ''); }
+// Eigene Nummer für Rückmeldungen – wird bei Bedarf einmal abgefragt
+function ensureOwnerPhone() {
+  return new Promise(res => {
+    const cur = localStorageGet('gundi.ownerPhone'); if (cur && waNum(cur).length >= 10) { res(waNum(cur)); return; }
+    const s = openSheet('Deine Handynummer', `<p class="muted" style="margin:0">Damit die Steckbriefe direkt im WhatsApp-Chat mit dir landen. Einmal eintragen, steht dann unter Mehr.</p>${fld('Handynummer', `<input class="inp mono" id="op-in" inputmode="tel" placeholder="0179 …">`)}`, `<button class="btn" data-close>Ohne Nummer</button><button class="btn primary" id="op-ok">Speichern</button>`);
+    s.querySelector('#op-ok').onclick = () => { const v = s.querySelector('#op-in').value.trim(); if (waNum(v).length < 10) { toast('Bitte die ganze Nummer eintragen'); return; } localStorageSet('gundi.ownerPhone', v); closeSheet(); res(waNum(v)); };
+    s.addEventListener('click', e => { if (e.target.closest('[data-close]')) res(''); });
+  });
+}
 function closeSheet() { $('#sheet-root').innerHTML = ''; UI.pick = null; }
 // Solange ein Fenster oder Overlay offen ist, scrollt die Seite dahinter nicht mit (Menü, Shot, Begrüßung, Tutorial, Setplan-Vollbild)
 function overlayOpen() { return !!($('#sheet-root') && $('#sheet-root').innerHTML) || !!document.querySelector('.chef-hello, .onb, .coach') || document.body.classList.contains('sp-full'); }
@@ -1317,7 +1328,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '5.1';
+const APP_VERSION = '5.2';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

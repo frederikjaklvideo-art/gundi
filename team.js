@@ -221,6 +221,7 @@ async function ensureInviteKey(x) {
 async function inviteSheet(personId) {
   const x = Store.get('people', personId); if (!x) return;
   const p = project(x.pid);
+  await ensureOwnerPhone();
   const key = await ensureInviteKey(x);
   let withPhones = true;
   const s = openSheet(`${x.name} einladen`, `
@@ -230,7 +231,8 @@ async function inviteSheet(personId) {
     `<button class="btn" id="iv-copy">Kopieren</button>${x.phone ? '<a class="btn" id="iv-wa" target="_blank" rel="noopener">WhatsApp</a>' : ''}<button class="btn primary" id="iv-share">Teilen …</button>`);
   const make = async () => {
     const data = buildInvite(x.pid, personId, withPhones);
-    const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(x.code)}&k=${encodeURIComponent(key)}#teil=${await packData(data)}`;
+    const tel = waNum(localStorageGet('gundi.ownerPhone') || '');
+    const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(x.code)}&k=${encodeURIComponent(key)}${tel.length >= 10 ? '&t=' + tel : ''}#teil=${await packData(data)}`;
     const d0 = data.days[0];
     const text = `Hi ${firstName(x.name)}, du bist beim Exakt-Dreh${d0 && d0.date ? ' am ' + fmtDate(d0.date) : ''} dabei! Hier ist unsere App mit allen Infos. Link antippen, App installieren und kurz deinen Steckbrief ausfüllen:\n${url}\n\nFalls nach einem Code gefragt wird: ${x.code}`;
     s.querySelector('#iv-prev').innerHTML = `<b>${h(p.name)}</b><div class="faint">Code ${h(x.code)} · ${data.days.length} Drehtag${data.days.length === 1 ? '' : 'e'} · ${data.tasks.length} Aufgabe${data.tasks.length === 1 ? '' : 'n'}</div>${!data.days.length ? '<div class="alert" style="margin-top:8px">Noch kein Drehtag angelegt – das Model sieht dann noch keinen Termin.</div>' : ''}`;

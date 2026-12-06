@@ -64,7 +64,8 @@ function viewAccess() {
 }
 async function shareCode(id) {
   const c = Store.get('codes', id); if (!c) return;
-  const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.code)}`;
+  const tel = await ensureOwnerPhone();
+  const url = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.code)}${tel ? '&t=' + tel : ''}`;
   const text = `Hi${c.who ? ' ' + c.who.split(' ')[0] : ''}! Hier ist die EXAKT-Planer-App für unseren Dreh. Link antippen und installieren:\n${url}\n\nFalls nach einem Code gefragt wird: ${c.code}`;
   if (navigator.share) { try { await navigator.share({ title: 'EXAKT-Planer-Zugang', text }); return; } catch (e) { return; } }
   try { await navigator.clipboard.writeText(text); toast('Text mit Code kopiert'); } catch (e) { openSheet('Zugang', `<textarea class="inp" readonly style="min-height:140px">${h(text)}</textarea>`); }

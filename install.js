@@ -19,6 +19,7 @@ window.addEventListener('appinstalled', () => { installDone = true; installEvt =
   const q = new URLSearchParams(location.search), qc = q.get('c'), qk = q.get('k');
   try {
     if (qk) localStorage.setItem('gundi.inviteKey', qk);
+    const qt = (q.get('t') || '').replace(/[^\d]/g, ''); if (qt.length >= 8) localStorage.setItem('gundi.chefPhone', qt);
     const qn = q.get('n'); if (qn && !localStorage.getItem('gundi.myName')) localStorage.setItem('gundi.myName', qn.trim().slice(0, 30));
     if (location.hash.startsWith('#teil=')) localStorage.setItem('gundi.pendingTeil', location.hash.slice(6));
   } catch (e) { }

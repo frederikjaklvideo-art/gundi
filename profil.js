@@ -34,6 +34,7 @@ function viewProfileForm(edit) {
       ${choice(PROFILE_CHOICES[1])}
       ${inp(F.allergies)}${inp(F.emergency)}
       <button class="btn primary" style="min-height:50px">${edit ? 'Speichern' : 'Weiter'}</button>
+      ${edit && p.name ? '<button type="button" class="btn" data-fx="profile-send" style="min-height:46px">Steckbrief nochmal schicken</button>' : ''}
     </form></div>`;
 }
 
@@ -48,20 +49,28 @@ async function profileMessage() {
   const info = [`${p.name} · ${p.phone}`, p.email, p.adult && 'Volljährig: ' + p.adult, p.diet && 'Essen: ' + DIET_LABEL[p.diet], p.allergies && 'Allergien: ' + p.allergies, p.emergency && 'Notfall: ' + p.emergency].filter(Boolean);
   return ['Hi, hier mein Steckbrief für den EXAKT Planer:', ...info, '', 'In der App übernehmen:', url].join('\n');
 }
+function chefTarget() {
+  const inv = invitesAll().find(i => i.data && i.data.fromPhone);
+  const n = waNum((inv && inv.data.fromPhone) || localStorageGet('gundi.chefPhone') || '');
+  return n.length >= 10 ? n : '';
+}
 async function sendProfile() {
   const text = await profileMessage(); if (!text) return;
-  const inv = invitesAll().find(i => i.data && i.data.fromPhone);
-  if (inv) {
-    let n = String(inv.data.fromPhone).replace(/[^\d+]/g, ''); if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '49' + n.slice(1); n = n.replace('+', '');
-    window.open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`, '_blank');
-  } else if (navigator.share) { try { await navigator.share({ text }); } catch (e) { return; } }
-  else { try { await navigator.clipboard.writeText(text); toast('Kopiert – jetzt in WhatsApp einfügen'); } catch (e) { openSheet('Steckbrief', `<textarea class="inp" readonly style="min-height:200px">${h(text)}</textarea>`); } }
-  localStorageSet('gundi.profileSent', '1'); render();
+  const n = chefTarget();
+  if (n) window.open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`, '_blank');
+  else if (navigator.share) { try { await navigator.share({ text }); } catch (e) { return; } }
+  else { try { await navigator.clipboard.writeText(text); toast('Kopiert – jetzt in WhatsApp einfügen'); } catch (e) { openSheet('Steckbrief', `<textarea class="inp" readonly style="min-height:200px">${h(text)}</textarea>`); return; } }
+  // Erst als erledigt merken, wenn das Model bestätigt, dass es wirklich gesendet hat
+  setTimeout(() => {
+    const sh = openSheet('Abgeschickt?', `<p style="margin:0">Hast du in WhatsApp auf <b>Senden ➤</b> getippt${n ? '' : ' – und den Chat mit dem Absender deines Links gewählt'}?</p>`,
+      `<button class="btn" data-close id="ps-no">Noch nicht</button><button class="btn primary" id="ps-yes">Ja, gesendet</button>`);
+    sh.querySelector('#ps-yes').onclick = () => { localStorageSet('gundi.profileSent', '1'); closeSheet(); render(); toast('Danke! Dein Steckbrief ist unterwegs.'); };
+  }, 900);
 }
 function profileCard() {
   const p = getProfile(); if (!p) return '';
   if (localStorageGet('gundi.profileSent')) return '';
-  return `<div class="card stack profile-send"><b>Steckbrief abschicken</b><p class="muted" style="margin:0">Damit wir deine Infos für den Dreh haben. Geht per WhatsApp.</p><button class="btn primary" data-fx="profile-send">Per WhatsApp schicken</button></div>`;
+  return `<div class="card stack profile-send"><b>Letzter Schritt: Steckbrief abschicken</b><p class="muted" style="margin:0">${chefTarget() ? 'Ein Tipp öffnet WhatsApp im Chat mit uns – dort nur noch auf Senden tippen.' : 'Ein Tipp öffnet WhatsApp – wähl den Chat mit der Person, die dir den Link geschickt hat, und tipp auf Senden.'}</p><button class="btn primary" data-fx="profile-send">${chefTarget() ? 'An uns schicken (WhatsApp)' : 'Per WhatsApp schicken'}</button></div>`;
 }
 
 document.addEventListener('submit', e => {
