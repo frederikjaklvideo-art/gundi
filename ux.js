@@ -46,7 +46,7 @@ function openMenu() {
       <button class="menu-tile" data-fx="paste-invite"><i>${ic('paste')}</i><b>Link einfügen</b></button>
       <button class="menu-tile" data-fx="tour" data-v="gast"><i>${ic('play')}</i><b>Tutorial</b></button>
       <button class="menu-tile" data-fx="profile-edit"><i>${ic('user')}</i><b>Mein Steckbrief</b></button></div>
-      ${isPreview() ? '<button class="btn small" data-fx="preview-end" style="align-self:center">Zurück zur Chef-Ansicht</button>' : '<button class="btn ghost small" data-fx="upgrade" style="align-self:center">Mitarbeiter-Code eingeben</button>'}`);
+      ${isPreview() ? '<button class="btn small" data-fx="preview-end" style="align-self:center">Zurück zur Planer-Ansicht</button>' : '<button class="btn ghost small" data-fx="upgrade" style="align-self:center">Mitarbeiter-Code eingeben</button>'}`);
     return s;
   }
   const r = UI.route, p = r.name === 'project' ? project(r.id) : null;
@@ -60,7 +60,7 @@ function openMenu() {
       ${tile('#start', 'home', 'Start', 'Kalender, Demnächst')}${tile('#projekte', 'grid', 'Projekte')}${tile('#dreh', 'rec', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', 'idea', 'Ideen')}
       ${tile('#lib/kontakte', 'users', 'Kontakte')}${tile('#lib/orte', 'pin', 'Locations')}${tile('#lib/refs', 'image', 'Referenzen')}${tile('#lib/musik', 'music', 'Musik')}${tile('#lib/gear', 'camera', 'Equipment')}${tile('#auswertung', 'chart', 'Auswertung', 'Was funktioniert')}</div>
     <div class="menu-sec">Werkzeuge & Hilfe</div><div class="menu-grid">
-      ${btn('viewfinder', 'frame', 'Sucher')}${tile('#hilfe', 'help', 'Hilfe')}${btn('tour', 'play', 'Tutorial', 'data-v="team"')}${tile('#mehr', 'gear', 'Einstellungen', 'Sicherung, Darstellung')}${isChef() ? tile('#zugang', 'key', 'Zugänge', 'Codes vergeben') + btn('preview-model', 'eye', 'Als Model ansehen') : ''}</div>`);
+      ${btn('viewfinder', 'frame', 'Sucher')}${tile('#hilfe', 'help', 'Hilfe')}${btn('tour', 'play', 'Tutorial', 'data-v="team"')}${tile('#mehr', 'gear', 'Einstellungen', 'Sicherung, Darstellung')}${canManage() ? tile('#zugang', 'key', 'Zugänge', 'Codes vergeben') + btn('preview-model', 'eye', 'Als Model ansehen') : ''}</div>`);
   return s;
 }
 

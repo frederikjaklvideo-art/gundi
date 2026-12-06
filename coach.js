@@ -52,7 +52,7 @@ const COACH = {
 };
 
 function runCoach(role, then, given, doneKey) {
-  if (document.querySelector('.coach') || getMode() === 'none' || needsProfile() || shouldShowInstall()) return;
+  if (document.querySelector('.coach') || document.querySelector('.chef-hello') || getMode() === 'none' || needsProfile() || shouldShowInstall()) return;
   const steps = given || COACH[role]();
   const mini = !!given;
   let i = 0, el = null, raf = 0;
