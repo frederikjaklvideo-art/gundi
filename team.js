@@ -257,7 +257,10 @@ async function handleInvite(code) {
     const data = await unpackData(code);
     if (!data || data.app !== 'gundi') throw new Error('kein EXAKT-Planer-Link');
     const id = ('i' + (data.pid || '') + '-' + ((data.person && data.person.name) || 'x')).replace(/[^\w-]/g, '').slice(0, 60);
-    const old = Store.get('invites', id);
+    // Pro Projekt nur eine Einladung: ältere Fassung (z.B. vor dem Steckbrief, anderer Name) ersetzen
+    const older = data.pid ? Store.all('invites').filter(i => i.id !== id && i.data && i.data.pid === data.pid) : [];
+    const old = Store.get('invites', id) || older[0];
+    older.forEach(i => Store.del('invites', i.id, { silent: true }));
     Store.put('invites', { id, data, receivedAt: Date.now() }, { silent: true });
     if (getRole() === 'none') { localStorageSet('gundi.pendingInvite', id); location.replace('#start'); return; }
     location.replace(`#einladung/${id}`);
