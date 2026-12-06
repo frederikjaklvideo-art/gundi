@@ -1,8 +1,8 @@
 /* Gundi – Offline-Fähigkeit. Erst Netz, bei Funkloch aus dem Speicher. */
-const CACHE = 'gundi-v40';
-const SHELL = ['./', './index.html', './app.css?v=40', './store.js?v=40', './install.js?v=40', './icons.js?v=40', './app.js?v=40', './features.js?v=40', './viewfinder.js?v=40', './team.js?v=40', './profil.js?v=40', './publish.js?v=40', './extras.js?v=40', './ux.js?v=40', './access.js?v=40', './coach.js?v=40', './vorschau.html', './manifest.webmanifest',
+const CACHE = 'gundi-v41';
+const SHELL = ['./', './index.html', './app.css?v=41', './store.js?v=41', './install.js?v=41', './icons.js?v=41', './app.js?v=41', './features.js?v=41', './viewfinder.js?v=41', './team.js?v=41', './profil.js?v=41', './publish.js?v=41', './extras.js?v=41', './ux.js?v=41', './access.js?v=41', './coach.js?v=41', './vorschau.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png',
-  './setplan/index.html', './setplan/style.css?v=40', './setplan/model.js', './setplan/light.js', './setplan/render.js', './setplan/ui.js'];
+  './setplan/index.html', './setplan/style.css?v=41', './setplan/model.js', './setplan/light.js', './setplan/render.js', './setplan/ui.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

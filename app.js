@@ -399,9 +399,9 @@ function viewProject(p, tab) {
 
 // ---------- Überblick ----------
 function nextSteps(p) {
-  const s = [], L = (t, href, why) => s.push({ t, href, why });
+  const s = [], L = (t, href, why, act) => s.push({ t, href, why, act });
   const shots = shotsOf(p.id), days = daysOf(p.id), ppl = peopleOf(p.id), pack = packOf(p.id), d0 = days[0];
-  if (!p.idea) L('Idee und Ziel aufschreiben', `#p/${p.id}/ueberblick`, 'Unten in „Projekt-Details“');
+  if (!p.idea) L('Idee und Ziel aufschreiben', `#p/${p.id}/ueberblick`, 'Tippen – das Feld öffnet sich', 'open-idea');
   if (!boardOf(p.id).some(c => c.section !== 'Location')) L('Moodboard füllen', `#p/${p.id}/board`, 'Look, Referenzen, Farben sammeln');
   if (!shots.length) L('Shotliste anlegen', `#p/${p.id}/shots`, 'Welche Einstellungen braucht das Video?');
   if (!days.length) L('Drehtag anlegen', `#p/${p.id}/drehtag`, 'Datum, Treffpunkt, Ablauf');
@@ -445,7 +445,7 @@ function tabOverview(p) {
       <div class="rc-list">${g.tabs.map(([k, l]) => `<a href="#p/${p.id}/${k}"><span class="rc-dot ${m[k] ? 'ok' : ''}"></span>${l}<span class="spacer"></span>›</a>`).join('')}</div></div>`;
   }).join('');
   const b = (f, ph = '') => `data-bind="projects|${p.id}|${f}" placeholder="${h(ph)}"`;
-  return `${steps.length ? `<div class="card next-up"><div class="eyebrow">Als Nächstes</div><div class="agenda">${steps.slice(0, 3).map(x => `<a href="${x.href}"><div class="d"><b>→</b></div><div class="w"><b>${h(x.t)}</b><span class="faint">${h(x.why)}</span></div><span class="faint">›</span></a>`).join('')}</div></div>` : `<div class="card flat next-up"><b>Alles vorbereitet.</b> <span class="muted">Am Drehtag: Dreh-Knopf.</span></div>`}
+  return `${steps.length ? `<div class="card next-up"><div class="eyebrow">Als Nächstes</div><div class="agenda">${steps.slice(0, 3).map(x => `<a href="${x.href}"${x.act ? ` data-act="${x.act}"` : ''}><div class="d"><b>→</b></div><div class="w"><b>${h(x.t)}</b><span class="faint">${h(x.why)}</span></div><span class="faint">›</span></a>`).join('')}</div></div>` : `<div class="card flat next-up"><b>Alles vorbereitet.</b> <span class="muted">Am Drehtag: Dreh-Knopf.</span></div>`}
     <div class="road">${road}</div>
     ${timeCard(p, false)}
     <details class="more card" style="margin-top:18px"><summary>Projekt-Details: Name, Termin, Idee, Links</summary><div class="stack" style="margin-top:14px">
@@ -1102,6 +1102,12 @@ async function onClick(e) {
   if (b.tagName !== 'INPUT') e.preventDefault();
   switch (a) {
     case 'new-project': newProjectSheet(); break;
+    case 'open-idea': {
+      if (!location.hash.endsWith('/ueberblick')) { go(b.getAttribute('href')); await new Promise(r => setTimeout(r, 200)); }
+      const d = document.querySelector('details.more'); if (d) d.open = true;
+      const ta = document.querySelector('[data-bind$="|idea"]'); if (ta) { ta.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => ta.focus(), 250); }
+      break;
+    }
     case 'demo': loadDemo(); break;
     case 'proj-filter': UI.projFilter = b.dataset.v; render(); break;
     case 'cal': UI.calMonth = b.dataset.v === '0' ? 0 : (UI.calMonth || 0) + Number(b.dataset.v); render(); break;

@@ -756,3 +756,7 @@ body.is-chef .logo::after { content: "Chef"; font-family: var(--body); font-size
 @keyframes chIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
 /* Scharfe Schrift: kein Milchglas in den festen Leisten (iPhone rendert Inhalte darin unscharf) */
 #top, #tabbar { background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* iPhone: Datums-/Zeitfelder nicht breiter als ihre Spalte */
+.form-grid > * { min-width: 0; }
+.inp[type=date], .inp[type=time], .inp[type=datetime-local] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
+.inp[type=date]::-webkit-date-and-time-value, .inp[type=time]::-webkit-date-and-time-value { text-align: left; }
