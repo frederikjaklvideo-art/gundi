@@ -86,6 +86,7 @@ document.addEventListener('submit', async e => {
   const inv = localStorageGet('gundi.pendingInvite');
   if (inv && role === 'model' && Store.get('invites', inv) && (getProfile() || {}).name) { localStorageSet('gundi.pendingInvite', ''); closeSheet(); go(`#einladung/${inv}`); render(); toast('Freigeschaltet'); return; }
   closeSheet(); go('#start'); render();
+  if (role === 'chef') { setTimeout(() => chefHello(true), 150); return; }
   toast(`Freigeschaltet als ${ROLE_LABEL[role]}`);
   if (!localStorageGet('gundi.tour.' + (role === 'model' ? 'gast' : 'team'))) setTimeout(() => showTour(role === 'model' ? 'gast' : 'team'), 500);
 }, true);
@@ -99,3 +100,26 @@ document.addEventListener('click', async e => {
     case 'upgrade': e.preventDefault(); { const s = openSheet('Code eingeben', `<form class="stack" data-form="upgrade"><input class="inp mono" name="code" placeholder="X-XXXX-XXXX-XXXX" autocapitalize="characters" style="text-align:center;font-size:18px"><div class="faint err" style="color:var(--bad);min-height:18px"></div><button class="btn primary">Freischalten</button></form>`); } break;
   }
 }, true);
+
+// ---------- Chef-Zugang: persönliche Begrüßung (nur Freddy, nur mit dem Chef-Code) ----------
+const CHEF_NAME = 'Freddy';
+function chefHello(force) {
+  if (!isChef() || isPreview()) return;
+  const today = todayIso();
+  if (!force && localStorageGet('gundi.chefHello') === today) return;
+  localStorageSet('gundi.chefHello', today);
+  const hr = new Date().getHours();
+  const greet = hr < 5 ? 'Noch wach' : hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
+  const nx = nextShoot(), n = nx ? daysUntil(nx.date) : null;
+  const sb = Store.all('people').filter(x => x.role === 'Model / Darsteller' && project(x.pid) && project(x.pid).status !== 'fertig' && !hasSteckbrief(x)).length;
+  const lines = [
+    nx ? `<li><b>${n === 0 ? 'Heute' : n === 1 ? 'Morgen' : `In ${n} Tagen`}</b> Dreh: ${h(nx.p.name)}</li>` : '<li>Kein Dreh geplant</li>',
+    sb ? `<li><b>${sb}</b> Steckbrief${sb === 1 ? '' : 'e'} fehlen noch</li>` : '',
+  ].join('');
+  const el = document.createElement('div'); el.className = 'chef-hello';
+  el.innerHTML = `<div class="ch-card"><img src="icons/icon-192.png" alt="" width="72" height="72"><span class="ch-badge">Chef-Zugang</span>
+    <h1>${greet}, ${CHEF_NAME}.</h1><ul>${lines}</ul><button class="btn primary ch-go">Los geht's</button></div>`;
+  const close = () => { el.classList.add('out'); setTimeout(() => el.parentNode && el.parentNode.removeChild(el), 220); if (!localStorageGet('gundi.tour.team')) setTimeout(() => showTour('team'), 300); };
+  el.addEventListener('click', e => { if (e.target.closest('.ch-go') || e.target === el) close(); });
+  document.body.appendChild(el);
+}

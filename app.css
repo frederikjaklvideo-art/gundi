@@ -740,3 +740,17 @@ body.locked #view { padding-bottom: 0; }
   body.sp-tab .proj-head h1 { font-size: 18px; -webkit-line-clamp: 1; }
   body.sp-tab .sub-chips { margin-top: 6px; }
 }
+
+/* Chef-Zugang */
+.chef-tag { color: var(--tungsten); font-weight: 700; }
+body.is-chef .logo::after { content: "Chef"; font-family: var(--body); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1b1206; background: var(--tungsten); border-radius: 4px; padding: 2px 6px; margin-left: 2px; }
+.chef-hello { position: fixed; inset: 0; z-index: 300; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 24px; animation: chIn .25s ease-out; }
+.chef-hello.out { opacity: 0; transition: opacity .2s; }
+.ch-card { width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.ch-card img { border-radius: 18px; }
+.ch-badge { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #1b1206; background: var(--tungsten); border-radius: 4px; padding: 3px 8px; }
+.ch-card h1 { font-size: 36px; line-height: 1.05; }
+.ch-card ul { list-style: none; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); }
+.ch-card ul b { color: var(--ink); font-family: var(--mono); font-weight: 500; margin-right: 4px; }
+.ch-go { min-height: 50px; width: 100%; font-size: 16px; }
+@keyframes chIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }

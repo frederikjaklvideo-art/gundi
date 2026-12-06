@@ -133,7 +133,7 @@ const SECTION_TOURS = {
     { sel: '.pack-group', t: 'Abhaken', d: 'Beim Einpacken antippen. Vor dem Dreh siehst du, was noch fehlt.' },
   ],
   personen: [
-    { sel: '[data-act="person-new"]', t: 'Person dazu', d: 'Model, Crew oder Kunde mit Telefonnummer.' },
+    { sel: '[data-act="person-new"]', t: 'Person dazu', d: 'Model oder Crew – Vorname reicht.' },
     { sel: '[data-fx="contacts-pick"]', t: 'Aus Kontakten', d: 'Leute, die schon in der Bibliothek sind, mit einem Tipp holen.' },
     { sel: '[data-fx="invite"]', t: 'Link senden', d: 'Jede Person bekommt ihren eigenen Link mit allen Infos.' },
     { sel: ['[data-fx="release"]', '[data-fx="release-view"]'], t: 'Einverständnis', d: 'Models unterschreiben direkt auf dem Handy.' },
@@ -142,7 +142,7 @@ const SECTION_TOURS = {
     { sel: '[data-act="board-add"]', t: 'Bild dazu', d: 'Referenzen, Farben, Looks – Fotos vom Handy oder Screenshots.' },
     { sel: '[data-act="board-sec"]', t: 'Bereiche', d: 'Sortiert das Moodboard nach Look, Outfit, Licht …' },
   ],
-  post: [{ sel: '[data-fx="deliv-new"]', t: 'Video für die Abgabe', d: 'Jedes fertige Video mit Status, Frist und Kunden-Feedback.' }],
+  post: [{ sel: '[data-fx="deliv-new"]', t: 'Video für die Abgabe', d: 'Jedes fertige Video mit Status, Frist und Feedback.' }],
   publish: [
     { sel: '[data-fx="post-new"]', t: 'Post planen', d: 'Plattform, Datum, Hook und Caption.' },
     { sel: '[data-fx="post-from"]', t: 'Aus einem Video', d: 'Macht aus einem fertigen Video direkt einen Post.' },

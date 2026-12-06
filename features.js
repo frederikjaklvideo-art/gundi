@@ -8,13 +8,13 @@
 const PHASES = [['vor', 'Vor dem Dreh'], ['set', 'Am Set'], ['nach', 'Nach dem Dreh']];
 const CHECK_TEMPLATES = {
   grund: { name: 'Grundcheck (jeder Dreh)', items: {
-    vor: ['Termin mit allen bestätigt', 'Location bestätigt, Adresse in der Dispo', 'Shotliste fertig und mit Kunde abgestimmt', 'Einverständnis aller Personen im Bild geklärt', 'Wetter gecheckt (bei Außendreh)', 'Alle Akkus geladen (Kamera, Licht, Gimbal, Handy)', 'Speicherkarten leer – vorher gesichert!', 'Packliste abgehakt', 'Tagesdispo am Vorabend an alle geschickt'],
+    vor: ['Termin mit allen bestätigt', 'Location bestätigt, Adresse in der Dispo', 'Shotliste fertig und mit Moritz abgestimmt', 'Einverständnis aller Personen im Bild geklärt', 'Wetter gecheckt (bei Außendreh)', 'Alle Akkus geladen (Kamera, Licht, Gimbal, Handy)', 'Speicherkarten leer – vorher gesichert!', 'Packliste abgehakt', 'Tagesdispo am Vorabend an alle geschickt'],
     set: ['Location vor dem Aufbau fotografiert (zum Zurückräumen)', 'Take-Log in „Am Set“ führen', 'Details und Zwischenschnitte gedreht', 'Hook-Varianten gedreht', 'Behind-the-Scenes für Social Media', 'Location wie vorgefunden verlassen'],
     nach: ['Alle Karten zweifach gesichert (siehe Sicherung)', 'Projektordner nach Ordnerstruktur angelegt', 'Danke-Nachricht an alle Beteiligten', 'Zeitbilanz eingetragen', 'Schnitt-Termin bzw. Abgabe festgelegt'] } },
   produkt: { name: 'Produktdreh (Exakt)', items: {
     vor: ['Alle Teile in allen Farben/Größen dabei', 'Teile gebügelt und fusselfrei', 'Etiketten und Preisschilder ab', 'Fusselrolle und Klammern eingepackt'],
     set: ['Logo/Stick im Detail gedreht', 'Produkt einmal klar und ruhig im Bild (ohne Bewegung)', 'Stoff in Bewegung gezeigt', 'Packshot vor neutralem Hintergrund'],
-    nach: ['Produktfotos an den Kunden geschickt'] } },
+    nach: ['Produktfotos an Moritz geschickt'] } },
   interview: { name: 'Interview', items: {
     vor: ['Fragen vorab an den Gast geschickt', 'Gast auf Outfit hingewiesen (keine feinen Streifen, kein grelles Weiß)', 'Ruhigen Raum ohne Hall ausgesucht'],
     set: ['Ton vor dem ersten Take angehört', 'Handy des Gastes auf lautlos', 'Am Ende: „Möchtest du noch etwas sagen?“'],
@@ -242,16 +242,16 @@ setInterval(() => { if (UI.route.name === 'project' && UI.route.tab === 'set' &&
 // ======================================================================
 // Schnitt & Lieferung: jedes fertige Video mit Status, Versionen, Feedback mit Zeitcode und Liefer-Check
 // ======================================================================
-const DSTEPS = [['schnitt', 'Im Schnitt'], ['feedback', 'Beim Kunden'], ['korrektur', 'Korrektur'], ['final', 'Final'], ['geliefert', 'Geliefert']];
+const DSTEPS = [['schnitt', 'Im Schnitt'], ['feedback', 'Zur Freigabe'], ['korrektur', 'Korrektur'], ['final', 'Final'], ['geliefert', 'Geliefert']];
 const DFORMATS = ['9:16', '16:9', '1:1', '4:5'];
 const DPLATFORMS = ['TikTok', 'Instagram Reel', 'Instagram Post', 'YouTube', 'YouTube Shorts', 'Website', 'Sonstiges'];
-const DELIVER_CHECK = ['Format und Auflösung stimmen', 'Ton gleichmäßig, nichts übersteuert', 'Untertitel / Texte geprüft (Rechtschreibung)', 'Musikrechte geklärt', 'Logo / Produkt gut sichtbar', 'Dateiname nach Schema (Projekt_Video_V#)', 'An Kunden geschickt'];
+const DELIVER_CHECK = ['Format und Auflösung stimmen', 'Ton gleichmäßig, nichts übersteuert', 'Untertitel / Texte geprüft (Rechtschreibung)', 'Musikrechte geklärt', 'Logo / Produkt gut sichtbar', 'Dateiname nach Schema (Projekt_Video_V#)', 'Von Moritz freigegeben'];
 const delivsOf = pid => Store.where('deliv', 'pid', pid).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 function stepIdx(st) { return Math.max(0, DSTEPS.findIndex(s => s[0] === st)); }
 function tabPost(p) {
   const list = delivsOf(p.id);
   let html = `<div class="sec-head"><h2>Schnitt & Lieferung</h2><span class="faint">${list.filter(d => d.status === 'geliefert').length} / ${list.length} geliefert</span><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">+ Video</button></div>`;
-  if (!list.length) return html + `<div class="empty"><h3>Was wird abgegeben?</h3><p>Leg jedes fertige Video an (z.B. „TikTok Hook A, 9:16, 20 s“). Dann siehst du Status, Versionen und das Feedback vom Kunden mit Zeitcode an einem Ort.</p><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">Erstes Video anlegen</button></div>`;
+  if (!list.length) return html + `<div class="empty"><h3>Was wird abgegeben?</h3><p>Leg jedes fertige Video an (z.B. „TikTok Hook A, 9:16, 20 s“). Dann siehst du Status, Versionen und das Feedback mit Zeitcode an einem Ort.</p><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">Erstes Video anlegen</button></div>`;
   return html + list.map(d => {
     const i = stepIdx(d.status), fbOpen = (d.feedback || []).filter(x => !x.done).length, v = (d.versions || []).length;
     const n = d.due ? daysUntil(d.due) : null;

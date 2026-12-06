@@ -196,6 +196,7 @@ function render() {
     location.replace('#start'); return;
   }
   document.body.classList.toggle('locked', getMode() === 'none' || needsProfile());
+  document.body.classList.toggle('is-chef', isChef() && !isPreview());
   if (getMode() === 'none') {
     closeSheet(); document.querySelectorAll('.coach, .onb').forEach(x => x.remove());
     $('#side').innerHTML = ''; $('#tabbar').innerHTML = ''; $('#crumbs').innerHTML = '';
@@ -292,10 +293,10 @@ function viewStart() {
   const ps = projects();
   const hr = new Date().getHours();
   const greet = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
-  let html = `<div class="page-head"><div><div class="eyebrow">${fmtDate(todayIso())}</div><h1>${greet}</h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
+  let html = `<div class="page-head"><div><div class="eyebrow">${fmtDate(todayIso())}${isChef() ? ' · <span class="chef-tag">Chef</span>' : ''}</div><h1>${greet}${isChef() ? ', ' + CHEF_NAME : ''}</h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
   html += invitesCard();
   if (!ps.length) {
-    html += `<div class="empty"><h3>Leg dein erstes Projekt an</h3><p>Ein Projekt ist ein Dreh – von der Idee über Shotliste, Setplan und Dispo bis zur Abgabe an den Kunden.</p>
+    html += `<div class="empty"><h3>Leg dein erstes Projekt an</h3><p>Ein Projekt ist ein Dreh – von der Idee über Shotliste, Setplan und Dispo bis zum fertigen Video.</p>
       <div class="row" style="justify-content:center"><button class="btn primary" data-act="new-project">Projekt anlegen</button><button class="btn" data-act="demo">Beispiel ansehen</button></div></div>`;
     return html + installCard();
   }
@@ -406,7 +407,7 @@ function nextSteps(p) {
   if (!days.length) L('Drehtag anlegen', `#p/${p.id}/drehtag`, 'Datum, Treffpunkt, Ablauf');
   else if (d0 && !d0.address) L('Adresse in die Dispo', `#p/${p.id}/drehtag`, 'Für Route, Wetter und Krankenhaus');
   else if (d0 && !(d0.hospital || {}).name) L('Nächstes Krankenhaus eintragen', `#p/${p.id}/drehtag`, 'Ein Knopf in der Dispo');
-  if (!ppl.length) L('Personen eintragen', `#p/${p.id}/personen`, 'Models, Crew, Kunde mit Telefon');
+  if (!ppl.length) L('Personen eintragen', `#p/${p.id}/personen`, 'Models und Crew mit Telefon');
   const noSb = ppl.filter(x => x.role === 'Model / Darsteller' && !hasSteckbrief(x));
   if (noSb.length) L(`Steckbrief fehlt (${noSb.length})`, `#p/${p.id}/personen`, noSb.map(x => x.name).join(', ') + (noSb.some(x => !x.invited) ? ' – noch einladen' : ' – eingeladen'));
   const miss = ppl.filter(x => x.role === 'Model / Darsteller' && x.release === 'offen');
@@ -1016,7 +1017,7 @@ function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
     <div class="card stack"><h2>Deine Angaben für Links</h2><p class="faint">Stehen in Einladungen an Models und Helfer.</p><div class="form-grid">${fld('Absender', `<input class="inp" data-ls="gundi.owner" value="${h(localStorageGet('gundi.owner') || '')}" placeholder="Exakt Clothing">`)}${fld('Telefon (für Rückfragen der Models)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(localStorageGet('gundi.ownerPhone') || '')}" inputmode="tel" placeholder="0179 …">`)}</div></div>
-    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps einschalten' : 'Kurz-Tipps neu zeigen'}</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${ROLE_LABEL[getRole()] || '–'}</p></div>
+    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps einschalten' : 'Kurz-Tipps neu zeigen'}</button>${isChef() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${isChef() ? `<b>Chef (${CHEF_NAME})</b> · <a href="#" data-act="chef-hello">Begrüßung zeigen</a>` : ROLE_LABEL[getRole()] || '–'}</p></div>
     <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der EXAKT-Planer-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
     <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
     <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -1218,6 +1219,7 @@ async function onClick(e) {
     }
     case 'restore': $('#file-backup').click(); break;
     case 'update-now': checkUpdateNow(b); break;
+    case 'chef-hello': chefHello(true); break;
     case 'tips-toggle': resetSectionTours(); toast('Kurz-Tipps kommen beim nächsten Öffnen der Bereiche wieder'); render(); break;
   }
 }
@@ -1246,7 +1248,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '4.3';
+const APP_VERSION = '4.5';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
@@ -1299,6 +1301,7 @@ async function boot() {
   });
   render();
   setTimeout(maybeOnboard, 300);
+  setTimeout(() => { if (getMode() === 'team' && !shouldShowInstall() && localStorageGet('gundi.tour.team') && !document.querySelector('.coach')) chefHello(false); }, 500);
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => { const el = $('#storage-info'); if (el) el.textContent = `Belegt: ${num(s.usage / 1e6, 1)} MB`; }).catch(() => { });
   setupUpdates();
 }

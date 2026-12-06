@@ -28,7 +28,7 @@ const TIPS = {
   backup: 'Speicherkarten erst formatieren, wenn alles doppelt gesichert ist.',
   publish: 'Wann geht welches Video online, mit Hook und Caption. Nach 2 Tagen Zahlen eintragen.',
   ideen: 'Ideen sammeln. Wenn eine reif ist: „Projekt daraus“.',
-  kontakte: 'Models, Helfer, Kunden – einmal anlegen, im Projekt nur noch antippen.',
+  kontakte: 'Models und Helfer – einmal anlegen, im Projekt nur noch antippen.',
   orte: 'Drehorte mit allen Infos. ★ = Stammort, beim Planen schnell auswählbar.',
   refs: 'Gute Bilder als Vorlage, mit Schlagworten wiederfinden.',
   gear: 'Dein Equipment. Lampen mit Lux-Wert erscheinen im Setplan.',
@@ -67,7 +67,7 @@ function openMenu() {
 // ---------- Tutorial (zum Durchklicken) ----------
 const TOURS = {
   team: [
-    { i: '▦', t: 'Ein Projekt = ein Dreh', d: 'Von der Idee bis zur Abgabe an den Kunden – alles an einem Ort.' },
+    { i: '▦', t: 'Ein Projekt = ein Dreh', d: 'Von der Idee bis zum fertigen Video – alles an einem Ort.' },
     { i: '✎ ☰ ● ✓', t: '4 Phasen', d: 'Planen → Organisieren → Drehen → Danach. Oben im Projekt umschalten.' },
     { i: '☺ ⌖', t: 'Einmal anlegen, immer antippen', d: 'Kontakte und Locations liegen in der Bibliothek und sind in jedem Projekt mit einem Tipp drin.' },
     { i: '➚', t: 'Models bekommen einen Link', d: 'Unter Personen → „Link senden“. Sie sehen nur ihren Dreh und ihre Bilder.' },

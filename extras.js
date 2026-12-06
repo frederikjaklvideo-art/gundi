@@ -44,7 +44,7 @@ function viewMusic() {
     ${moods.length ? `<div class="chips" style="margin:-4px 0 14px"><button class="chip ${!f ? 'on' : ''}" data-fx="music-mood" data-v="">Alle</button>${moods.map(m => `<button class="chip ${f === m ? 'on' : ''}" data-fx="music-mood" data-v="${h(m)}">${h(m)}</button>`).join('')}</div>` : ''}
     ${list.length ? list.map(m => `<div class="gear-row" data-fx="music-edit" data-id="${m.id}" style="grid-template-columns:40px minmax(0,1fr) auto"><span style="font-size:20px;text-align:center">♪</span><div style="min-width:0"><b>${h(m.title)}</b><div class="faint">${[m.artist, m.mood, m.bpm ? m.bpm + ' bpm' : ''].filter(Boolean).map(h).join(' · ')}</div></div><div class="row" style="gap:6px"><span class="pill ${m.source === 'Lizenzfrei' || m.source === 'Gekauft' ? 'ok' : ''}">${h(m.source || '')}</span>${/^https?:\/\//.test(m.url || '') ? `<a class="btn small" href="${h(m.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶</a>` : ''}</div></div>`).join('')
       : `<div class="empty"><h3>Noch keine Musik</h3><p>Sounds, die gerade trenden, eigene Lieblings-Tracks, Soundeffekte – mit Link und Stimmung.</p><button class="btn primary" data-fx="music-new">Ersten Track speichern</button></div>`}
-    <p class="faint" style="margin-top:12px">Für Kundenvideos und Werbung nur Musik mit passender Lizenz verwenden.</p>`;
+    <p class="faint" style="margin-top:12px">Für Exakt-Videos und Werbung nur Musik mit passender Lizenz verwenden.</p>`;
 }
 function musicSheet(id) {
   const m = id ? Store.get('music', id) : { title: '', artist: '', url: '', mood: '', bpm: null, source: 'TikTok-Sound', note: '' };
