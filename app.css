@@ -882,3 +882,8 @@ a.card:active, .tile:active, .proj-card:active, .road-card:active, .btn:active, 
 /* Shot-Liste: Klappen-Nummer in Phasenfarbe */
 .shot .slate { background: var(--ink); }
 .proj-body .shot:hover { border-color: var(--c); }
+
+/* Kein Mitscrollen hinter Fenstern */
+html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
+.sheet .sb, .chef-hello, .onb, .sheet-bg { overscroll-behavior: contain; }
+.sheet .sb { touch-action: pan-y; -webkit-overflow-scrolling: touch; }

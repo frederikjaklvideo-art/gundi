@@ -80,6 +80,14 @@ function openSheet(title, body, foot = '') {
   return bg;
 }
 function closeSheet() { $('#sheet-root').innerHTML = ''; UI.pick = null; }
+// Solange ein Fenster oder Overlay offen ist, scrollt die Seite dahinter nicht mit (Menü, Shot, Begrüßung, Tutorial, Setplan-Vollbild)
+function overlayOpen() { return !!($('#sheet-root') && $('#sheet-root').innerHTML) || !!document.querySelector('.chef-hello, .onb, .coach') || document.body.classList.contains('sp-full'); }
+function syncScrollLock() { const on = overlayOpen(); document.documentElement.classList.toggle('no-scroll', on); document.body.classList.toggle('no-scroll', on); }
+new MutationObserver(syncScrollLock).observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] });
+document.addEventListener('DOMContentLoaded', () => { const sr = $('#sheet-root'); if (sr) new MutationObserver(syncScrollLock).observe(sr, { childList: true }); });
+// iPhone: Wischen auf dem abgedunkelten Hintergrund oder an nicht scrollbaren Stellen nicht an die Seite weitergeben
+function canScroll(el) { for (; el && el !== document.body; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true; } return false; }
+document.addEventListener('touchmove', e => { if (overlayOpen() && !document.body.classList.contains('sp-full') && !canScroll(e.target)) e.preventDefault(); }, { passive: false });
 function confirmSheet(text, okLabel = 'Löschen') {
   return new Promise(res => {
     const s = openSheet('Sicher?', `<p style="margin:0">${h(text)}</p>`, `<button class="btn" data-close>Abbrechen</button><button class="btn danger" id="cf-ok">${h(okLabel)}</button>`);
