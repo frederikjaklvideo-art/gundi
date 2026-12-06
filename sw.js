@@ -1,5 +1,5 @@
 /* Gundi – Offline-Fähigkeit. Erst Netz, bei Funkloch aus dem Speicher. */
-const CACHE = 'gundi-v59';
+const CACHE = 'gundi-v60';
 const SHELL = ['./', './index.html', './app.css?v=59', './store.js?v=59', './install.js?v=59', './icons.js?v=59', './app.js?v=59', './storyboard.js?v=59', './features.js?v=59', './viewfinder.js?v=59', './team.js?v=59', './profil.js?v=59', './sync.js?v=59', './publish.js?v=59', './extras.js?v=59', './ux.js?v=59', './access.js?v=59', './coach.js?v=59', './meister.js?v=59', './vorschau.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png',
   './setplan/index.html', './setplan/style.css?v=59', './setplan/model.js', './setplan/light.js', './setplan/render.js', './setplan/ui.js', './setplan/mobile.js'];
