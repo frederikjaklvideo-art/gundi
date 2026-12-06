@@ -34,11 +34,31 @@ function viewProfileForm(edit) {
       ${choice(PROFILE_CHOICES[1])}
       ${inp(F.allergies)}${inp(F.emergency)}
       <button class="btn primary" style="min-height:50px">${edit ? 'Speichern' : 'Weiter'}</button>
-      ${edit && p.name ? '<button type="button" class="btn" data-fx="profile-send" style="min-height:46px">Steckbrief nochmal schicken</button>' : ''}
+
     </form></div>`;
 }
 
 // Steckbrief als Kontakt-Paket für Freddys Gundi
+function profileContact() {
+  const p = getProfile(); if (!p) return null;
+  const linkKey = localStorageGet('gundi.inviteKey');
+  if (linkKey && p.key !== linkKey) { p.key = linkKey; localStorageSet('gundi.profile', JSON.stringify(p)); }
+  if (!p.key) { p.key = 'm-' + Math.random().toString(36).slice(2, 10); localStorageSet('gundi.profile', JSON.stringify(p)); }
+  return { key: p.key, name: p.name, first: p.first || '', last: p.last || '', role: 'Model / Darsteller', task: 'Model', phone: p.phone, email: p.email || '', emergency: p.emergency || '', adult: p.adult || '', diet: p.diet || '', allergies: p.allergies || '' };
+}
+let _psBusy = false;
+async function profileSendAuto() {
+  if (_psBusy) return false; _psBusy = true;
+  try {
+  const c = profileContact(); if (!c) return false;
+  // nicht doppelt einreihen
+  let q; try { q = JSON.parse(localStorageGet('gundi.sbQueue') || '[]'); } catch (e) { q = []; }
+  const ok = q.some(x => x.data && x.data.key === c.key) ? await sbFlushQueue() : await sbSendSteckbrief(c);
+  if (ok) localStorageSet('gundi.profileSent', '1');
+  if (getMode() !== 'none') render();
+  return ok;
+  } finally { _psBusy = false; }
+}
 async function profileMessage() {
   const p = getProfile(); if (!p) return null;
   const linkKey = localStorageGet('gundi.inviteKey');
@@ -70,7 +90,7 @@ async function sendProfile() {
 function profileCard() {
   const p = getProfile(); if (!p) return '';
   if (localStorageGet('gundi.profileSent')) return '';
-  return `<div class="card stack profile-send"><b>Letzter Schritt: Steckbrief abschicken</b><p class="muted" style="margin:0">${chefTarget() ? 'Ein Tipp öffnet WhatsApp im Chat mit uns – dort nur noch auf Senden tippen.' : 'Ein Tipp öffnet WhatsApp – wähl den Chat mit der Person, die dir den Link geschickt hat, und tipp auf Senden.'}</p><button class="btn primary" data-fx="profile-send">${chefTarget() ? 'An uns schicken (WhatsApp)' : 'Per WhatsApp schicken'}</button></div>`;
+  return `<div class="card stack profile-send"><b>Dein Steckbrief ist noch nicht angekommen</b><p class="muted" style="margin:0">Wahrscheinlich kein Internet. Er wird automatisch gesendet, sobald du online bist.</p><button class="btn primary" data-fx="profile-retry">Jetzt nochmal senden</button></div>`;
 }
 
 document.addEventListener('submit', e => {
@@ -82,7 +102,7 @@ document.addEventListener('submit', e => {
   const old = getProfile() || {};
   const changed = [...PROFILE_FIELDS.map(x => x[0]), 'adult', 'diet'].some(k => (old[k] || '') !== (d[k] || ''));
   localStorageSet('gundi.profile', JSON.stringify(Object.assign(old, d)));
-  if (changed) localStorageSet('gundi.profileSent', '');
+  if (changed || !localStorageGet('gundi.profileSent')) { localStorageSet('gundi.profileSent', ''); profileSendAuto(); }
   closeSheet();
   const inv = localStorageGet('gundi.pendingInvite');
   if (inv && Store.get('invites', inv)) { localStorageSet('gundi.pendingInvite', ''); go(`#einladung/${inv}`); } else go('#start');
@@ -96,5 +116,8 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-fx]'); if (!b) return;
   if (b.dataset.fx === 'profile-send') { e.preventDefault(); sendProfile(); }
+  if (b.dataset.fx === 'profile-retry') { e.preventDefault(); profileSendAuto().then(ok => toast(ok ? 'Angekommen – danke!' : 'Noch kein Internet – wir versuchen es weiter')); }
   if (b.dataset.fx === 'profile-edit') { e.preventDefault(); openSheet('Mein Steckbrief', viewProfileForm(true)); }
 }, true);
+
+setTimeout(() => { if (getProfile() && getProfile().name && !localStorageGet('gundi.profileSent')) profileSendAuto(); else sbFlushQueue(); }, 3000);

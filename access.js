@@ -82,6 +82,7 @@ document.addEventListener('submit', async e => {
   }
   const role = await checkCode(f.querySelector('[name=code]').value);
   if (!role) { const err = f.querySelector('#unlock-err') || f.querySelector('.err'); if (err) err.textContent = 'Code stimmt nicht – bitte nochmal prüfen.'; return; }
+  localStorageSet('gundi.usedCode', String(f.querySelector('[name=code]').value || '').trim().toUpperCase());
   setRole(role); localStorageSet('gundi.preview', ''); afterUnlockCleanup();
   const pend = localStorageGet('gundi.pendingPaket');
   if (pend && role !== 'model') { localStorageSet('gundi.pendingPaket', ''); closeSheet(); toast(`Freigeschaltet als ${ROLE_LABEL[role]}`); location.hash = '#paket=' + pend; return; }
