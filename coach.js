@@ -8,7 +8,8 @@ function coachFind(sels) {
     let list = []; try { list = document.querySelectorAll(s); } catch (e) { continue; }
     for (const el of list) {
       const r = el.getBoundingClientRect();
-      if (r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null) return el;
+      const cs = getComputedStyle(el);
+      if (r.width > 4 && r.height > 4 && cs.visibility !== 'hidden' && cs.display !== 'none' && (el.offsetParent !== null || cs.position === 'fixed')) return el;
     }
   }
   return null;

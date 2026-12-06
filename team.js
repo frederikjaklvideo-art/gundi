@@ -133,7 +133,7 @@ function applyLocation(pid, lid) {
 }
 function locationPickerCard(p) {
   const all = locationsAll(), cur = p.locId ? Store.get('locations', p.locId) : null;
-  return `<div class="card" style="margin-bottom:18px"><div class="sec-head" style="margin-bottom:8px"><h2>${cur ? h(cur.name) : 'Welche Location?'}</h2>${cur ? '<span class="pill ok">gespeichert</span>' : ''}</div>
+  return `<div class="card loc-pick" style="margin-bottom:18px"><div class="sec-head" style="margin-bottom:8px"><h2>${cur ? h(cur.name) : 'Welche Location?'}</h2>${cur ? '<span class="pill ok">gespeichert</span>' : ''}</div>
     <div class="row">${all.length ? `<select class="inp" style="flex:1;min-width:200px" data-fx-change="loc-apply" data-pid="${p.id}"><option value="">${cur ? 'Andere Location wählen …' : 'Gespeicherte Location wählen …'}</option>${all.map(l => `<option value="${l.id}">${h(l.name)}${l.address ? ' – ' + h(l.address) : ''}</option>`).join('')}</select>` : '<span class="faint" style="flex:1">Noch keine gespeicherten Locations.</span>'}
     <button class="btn" data-fx="loc-save-from" data-pid="${p.id}">${cur ? 'In der Liste aktualisieren' : 'Als Location speichern'}</button></div>
     ${cur && (cur.photos || []).length ? `<div class="row" style="margin-top:12px;gap:8px">${cur.photos.map(b => `<div class="thumb" data-blob="${b}" style="width:110px;height:72px"></div>`).join('')}</div>` : ''}</div>`;
