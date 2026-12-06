@@ -55,7 +55,7 @@ function openMenu() {
   const s = openSheet('Alles im EXAKT Planer', `
     <div class="menu-sec">Neu</div><div class="menu-grid four">
       ${btn('m-new-project', 'plus', 'Projekt')}${btn('m-new-idea', 'idea', 'Idee')}${btn('contact-new', 'user', 'Kontakt')}${btn('loc-new', 'pin', 'Location')}</div>
-    ${p ? `<div class="menu-sec">${h(p.name)}</div>${PROJ_NAV.map(g => `<div class="menu-row"><span>${ic(g.icon)} ${g.label}</span><div class="chips">${g.tabs.map(([k, l]) => `<a class="chip ${r.tab === k ? 'on' : ''}" href="#p/${p.id}/${k}" data-close style="text-decoration:none">${l}</a>`).join('')}</div></div>`).join('')}` : ''}
+    ${p ? `<div class="menu-sec">${h(p.name)}</div>${projNav(p).map(g => `<div class="menu-row"><span>${ic(g.icon)} ${g.label}</span><div class="chips">${g.tabs.map(([k, l]) => `<a class="chip ${r.tab === k ? 'on' : ''}" href="#p/${p.id}/${k}" data-close style="text-decoration:none">${l}</a>`).join('')}</div></div>`).join('')}` : ''}
     <div class="menu-sec">Bereiche</div><div class="menu-grid">
       ${tile('#start', 'home', 'Start', 'Kalender, Demnächst')}${tile('#projekte', 'grid', 'Projekte')}${tile('#dreh', 'rec', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', 'idea', 'Ideen')}
       ${tile('#lib/kontakte', 'users', 'Kontakte')}${tile('#lib/orte', 'pin', 'Locations')}${tile('#lib/refs', 'image', 'Referenzen')}${tile('#lib/musik', 'music', 'Musik')}${tile('#lib/gear', 'camera', 'Equipment')}${tile('#auswertung', 'chart', 'Auswertung', 'Was funktioniert')}</div>

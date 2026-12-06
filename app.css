@@ -911,3 +911,17 @@ html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .sb-mini > span:first-child { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2, inherit); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sb-mini svg { width: 16px; height: 16px; color: var(--ok, #13a05a); flex: none; }
 .stack > .sb-mini { order: 99; }
+
+/* Projektart: Video / Fotos / Beides */
+.art-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.art-pick button { border: 1.5px solid var(--line); background: var(--surface-2, var(--panel)); color: inherit; border-radius: 16px; min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.art-pick button i { font-style: normal; font-size: 26px; line-height: 1; }
+.art-pick button.on { border-color: var(--c, var(--tungsten)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--tungsten)) 25%, transparent); }
+.art-pick.need button { border-color: var(--bad); }
+.art-chip { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 99px; padding: 1px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; margin-right: 4px; }
+.k-foto { display: none; }
+.is-foto .k-foto { display: revert; }
+.is-foto .k-vid { display: none !important; }
+.is-foto .sb-q.k-foto { display: flex; }
+.is-foto div.k-foto:not(.sb-q) { display: block; }
+.slate small { white-space: nowrap; }
