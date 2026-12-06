@@ -236,6 +236,7 @@ function render() {
   if (r.name === 'project' && project(r.id)) sbHydrate(v, project(r.id));
   if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) { window.scrollTo(0, 0); maybeSectionTour(r); }
   document.body.classList.toggle('sp-tab', r.name === 'project' && r.tab === 'setplan');
+  if (!(r.name === 'project' && r.tab === 'setplan')) document.body.classList.remove('sp-full');
   if (r.name === 'project' && r.tab === 'setplan') requestAnimationFrame(fitSetplan);
 }
 // Handy: Setplan genau bis über die untere Leiste ziehen (sonst verschwinden Knöpfe dahinter)
@@ -582,7 +583,7 @@ function moveShot(id, dir) {
 
 // ---------- Setplan (eingebettet) ----------
 function tabSetplan(p) {
-  return `<div class="sp-wrap"><iframe id="sp-frame" title="Setplan" src="setplan/index.html?embed=1&v=4"></iframe></div>`;
+  return `<div class="sp-wrap"><button class="sp-full-btn" data-act="sp-full" aria-label="Vollbild">⤢ Vollbild</button><iframe id="sp-frame" aria-label="Setplan" src="setplan/index.html?embed=1&v=5"></iframe></div>`;
 }
 function gearPresets() {
   return Store.all('gear').filter(g => g.cat === 'Licht' && g.lux).map(g => ({ preset: g.name, kind: g.kind || 'spot', mod: 'ohne', spread: g.spread || 55, lux: g.lux, cct: g.cct || 5600, len: g.len || 0 }));
@@ -1150,6 +1151,7 @@ async function onClick(e) {
   if (b.tagName !== 'INPUT') e.preventDefault();
   switch (a) {
     case 'new-project': newProjectSheet(); break;
+    case 'sp-full': { const on = !document.body.classList.contains('sp-full'); document.body.classList.toggle('sp-full', on); b.textContent = on ? '✕ Schließen' : '⤢ Vollbild'; setTimeout(() => { const f = document.querySelector('#sp-frame'); if (f) f.contentWindow.dispatchEvent(new Event('resize')); }, 60); break; }
     case 'sb-pdf': storyboardPdf(project(pid)); break;
     case 'open-idea': {
       if (!location.hash.endsWith('/ueberblick')) { go(b.getAttribute('href')); await new Promise(r => setTimeout(r, 200)); }

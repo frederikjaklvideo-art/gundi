@@ -788,3 +788,9 @@ body.is-chef .logo::after { content: "Chef"; font-family: var(--body); font-size
 .sb-frame .txt b { font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
 .sb-frame .txt .n { font-family: var(--mono); color: var(--tungsten); }
 .dm-sk { background: #fbfaf6; border-radius: 8px; margin: 10px 0; }
+
+/* Setplan: Vollbild */
+.sp-wrap { position: relative; }
+.sp-full-btn { position: absolute; right: 10px; bottom: 10px; z-index: 5; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-1); }
+body.sp-full .sp-wrap { position: fixed; inset: 0; z-index: 250; margin: 0 !important; height: 100dvh !important; border: 0; border-radius: 0; padding-top: var(--sat); padding-bottom: var(--sab); background: var(--bg); }
+body.sp-full .sp-full-btn { top: calc(10px + var(--sat)); bottom: auto; right: 10px; }

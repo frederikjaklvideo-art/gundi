@@ -31,6 +31,10 @@ function paletteDef() {
       { icon: '░', name: 'Diffusion', make: () => makeItem('grip', { kind: 'diffusion', w: 120 }) },
       { icon: '▮', name: 'Negativ / Fahne', make: () => makeItem('grip', { kind: 'negativ', w: 90 }) },
     ] },
+    { id: 'kulisse', title: 'Kulisse (2,50 m hoch)', items: [
+      { icon: '▬', name: 'Kulissenwand', sub: '2,50 m · 4 cm', make: () => makeItem('wall', { t: 4, h: 250, kulisse: true }), wall: 250 },
+      { icon: '◜', name: 'Wand mit Tür', sub: '2,50 m · 4 cm', make: () => makeItem('wall', { t: 4, h: 250, kulisse: true }), wall: 250, door: true },
+    ] },
     { id: 'raum', title: 'Raum', items: [
       { icon: '◜', name: 'Tür', make: () => makeItem('door') },
       { icon: '▤', name: 'Fenster', make: () => makeItem('window') },
@@ -58,10 +62,17 @@ function buildPalette() {
 }
 function palItem(sec, i) { const s = PAL.find(p => p.id === sec); return s && s.items[i]; }
 
-function addItemAt(it, wx, wy) {
+function addItemAt(it, wx, wy, spec) {
   if (it.type === 'wall' || it.type === 'dim') {
-    const w = 200;
+    const w = (spec && spec.wall) || 200;
+    wx = snapV(wx, 10); wy = snapV(wy, 10);
     Object.assign(it, { x1: wx - w / 2, y1: wy, x2: wx + w / 2, y2: wy });
+    const m1 = magnet(it.x1, it.y1), m2 = magnet(it.x2, it.y2);
+    if (m1 || m2) { const [mx, my] = m1 || m2, ex = m1 ? it.x1 : it.x2, ey = m1 ? it.y1 : it.y2; it.x1 += mx - ex; it.x2 += mx - ex; it.y1 += my - ey; it.y2 += my - ey; }
+    if (spec && spec.door) {
+      change(() => { items().push(it); const d = makeItem('door'); d.x = (it.x1 + it.x2) / 2; d.y = (it.y1 + it.y2) / 2; d.angle = 0; items().push(d); });
+      S.selId = it.id; refresh(); toast('Wand mit Tür gesetzt – Ende ziehen zum Drehen'); return;
+    }
   } else {
     it.x = snapV(wx, 5); it.y = snapV(wy, 5);
     if (it.type === 'door' || it.type === 'window') snapToWall(it, 80);
@@ -91,8 +102,8 @@ function setZoom(z, sx = R.w / 2, sy = R.h / 2) {
   requestDraw();
 }
 function fitView() {
-  const b = sceneBounds(items());
-  const pad = 70;
+  const b = items().length ? sceneBounds(items()) : { minX: -400, maxX: 400, minY: -300, maxY: 300 };
+  const pad = innerWidth < 700 ? 24 : 50;
   const z = Math.min((R.w - pad * 2) / Math.max(b.maxX - b.minX, 100), (R.h - pad * 2) / Math.max(b.maxY - b.minY, 100));
   S.view.cx = (b.minX + b.maxX) / 2; S.view.cy = (b.minY + b.maxY) / 2;
   setZoom(z);
@@ -378,7 +389,7 @@ function wallClick(wx, wy, e) {
   const last = t.pts[t.pts.length - 1];
   if (e.detail >= 2 && e.pointerType !== 'touch') { finishWall(); return; }
   ptr.down = false;
-  if (last && dist(last[0], last[1], p[0], p[1]) < 2) { if (TOUCH && t.pts.length >= 2) finishWall(); return; }
+  if (last && dist(last[0], last[1], p[0], p[1]) < (TOUCH ? 25 : 2)) { if (TOUCH && t.pts.length >= 2 && dist(last[0], last[1], p[0], p[1]) < 2) finishWall(); return; }
   const closing = t.pts.length >= 2 && dist(t.pts[0][0], t.pts[0][1], p[0], p[1]) < 1;
   if (last) {
     const q = closing ? t.pts[0] : p;
@@ -395,7 +406,7 @@ function finishWall() {
   const t = R.temp;
   if (t && t.kind === 'wall' && t.made) toast(`${t.made} Wand${t.made > 1 ? 'teile' : ''} gespeichert`);
   R.temp = null;
-  wallBar();
+  setTool('select');
   refresh();
 }
 // Leiste unten beim Wand-Zeichnen (vor allem fürs Handy: dort gibt es kein Enter / Doppelklick)
@@ -468,6 +479,8 @@ function renderInspector() {
       h += F.sec('Licht',
         F.seg('on', 'Schalter', it.on, [[false, 'Aus'], [true, 'An']]) +
         F.range('intensity', 'Helligkeit', it.intensity, 0, 100, 1, '%') +
+        F.num('z', 'Höhe (Stativ, Lampenmitte)', it.z ?? 200, 'cm', 10, 20, 600) +
+        `<p class="note-small">Höher als eine Kulissenwand → das Licht geht über die Wand. Direkt dahinter bleibt ein Schatten.</p>` +
         F.seg('rgb', 'Farbe', it.rgb, [[false, 'Weiß (Kelvin)'], [true, 'Farbig (RGB)']]) +
         (it.rgb ? `<div class="field"><label>Farbton</label>${F.swatches('color', it.color, RGB_SWATCHES)}</div>`
           : F.range('cct', 'Farbtemperatur', it.cct, 2000, 10000, 100, 'K', fmtNum(it.cct) + ' K') +
@@ -578,7 +591,7 @@ function renderInspector() {
       break;
     case 'wall': {
       const L = dist(it.x1, it.y1, it.x2, it.y2);
-      h += F.sec('Wand', F.num('_len', 'Länge (Wandmitte)', Math.round(L), 'cm', 1, 1) + `<div class="info">Innen gemessen ≈ <b>${fmtLen(wallInnerLen(it, items()))}</b></div>` + F.num('t', 'Dicke', it.t, 'cm', 1, 2, 60) +
+      h += F.sec('Wand', F.num('_len', 'Länge (Wandmitte)', Math.round(L), 'cm', 1, 1) + `<div class="info">Innen gemessen ≈ <b>${fmtLen(wallInnerLen(it, items()))}</b></div>` + F.num('t', 'Dicke', it.t, 'cm', 1, 2, 60) + F.num('h', 'Höhe', it.h || 0, 'cm', 10, 0, 600) + `<p class="note-small">Höhe 0 = Wand bis zur Decke, kein Licht kommt drüber. Kulisse: 250 cm.</p>` +
         `<p class="note-small">Endpunkte ziehen verschiebt die Ecke samt angrenzender Wand. ⇧ = gerade.</p>`);
       h += actions(it);
       break;
@@ -834,27 +847,32 @@ function closeModal() { $('#modal-root').innerHTML = ''; }
 
 function roomDialog() {
   const hasWalls = items().some(i => i.type === 'wall');
-  const m = modal('Raum nach Maß', `
-    <div class="row2">${F.num('rw', 'Breite', 500, 'cm', 10, 50)}${F.num('rd', 'Tiefe', 400, 'cm', 10, 50)}</div>
-    ${F.num('rt', 'Wanddicke', 12, 'cm', 1, 2)}
+  const m = modal('Raum / Kulisse nach Maß', `
+    <div class="field"><label>Form</label><div class="shape-pick">
+      ${[['u', '⊔', 'U-Form'], ['l', '└', 'L-Form'], ['gerade', '—', 'Gerade'], ['rechteck', '▢', 'Raum']].map(([k, i, l], n) => `<button class="btn ${n === 0 ? 'primary' : ''}" data-shape="${k}"><b style="font-size:20px;display:block">${i}</b>${l}</button>`).join('')}
+    </div></div>
+    <div class="row2">${F.num('rw', 'Breite (hinten)', 250, 'cm', 10, 50)}${F.num('rd', 'Tiefe (Seiten)', 250, 'cm', 10, 50)}</div>
+    <div class="row2">${F.num('rt', 'Wanddicke', 4, 'cm', 1, 1)}${F.num('rh', 'Wandhöhe', 250, 'cm', 10, 0)}</div>
     ${hasWalls ? `<label style="display:flex;gap:8px;align-items:center;font-size:12px"><input type="checkbox" id="r-replace" checked> Vorhandene Wände ersetzen</label>` : ''}
-    <p class="note-small">Maße innen von Wand zu Wand. Danach kannst du jede Ecke einzeln verschieben.</p>`,
-    `<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="r-ok">Raum anlegen</button>`);
-  m.querySelector('[data-k="rw"]').focus();
+    <p class="note-small">Die offene Seite zeigt nach unten – dort steht die Kamera. Wandhöhe 0 = bis zur Decke. Danach kannst du jede Wand einzeln verschieben und drehen.</p>`,
+    `<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="r-ok">Anlegen</button>`);
+  let shape = 'u';
+  m.querySelectorAll('[data-shape]').forEach(bt => bt.onclick = () => { shape = bt.dataset.shape; m.querySelectorAll('[data-shape]').forEach(x => x.classList.toggle('primary', x === bt)); });
   m.querySelector('#r-ok').onclick = () => {
-    const w = parseFloat(m.querySelector('[data-k="rw"]').value), d = parseFloat(m.querySelector('[data-k="rd"]').value), t = parseFloat(m.querySelector('[data-k="rt"]').value) || 12;
+    const num = k => parseFloat(m.querySelector(`[data-k="${k}"]`).value);
+    const w = num('rw'), d = num('rd'), t = num('rt') || 4, hh = num('rh') || 0;
     if (!(w > 0 && d > 0)) return;
     const replace = m.querySelector('#r-replace')?.checked;
     const cx = snapV(S.view.cx, 10), cy = snapV(S.view.cy, 10);
-    // Wände werden auf der Mittellinie gespeichert → Innenmaß = eingegebenes Maß
-    const W2 = w + t, D2 = d + t, x0 = cx - W2 / 2, y0 = cy - D2 / 2;
+    const W2 = w + t, D2 = d + t / 2, x0 = cx - W2 / 2, y0 = cy - D2 / 2;
+    const back = [x0, y0, x0 + W2, y0], left = [x0, y0, x0, y0 + D2], right = [x0 + W2, y0, x0 + W2, y0 + D2], front = [x0 + W2, y0 + D2, x0, y0 + D2];
+    const segs = { u: [left, back, right], l: [left, back], gerade: [back], rechteck: [back, right, front, left] }[shape];
     change(() => {
       if (replace) setup().items = items().filter(i => i.type !== 'wall');
-      [[x0, y0, x0 + W2, y0], [x0 + W2, y0, x0 + W2, y0 + D2], [x0 + W2, y0 + D2, x0, y0 + D2], [x0, y0 + D2, x0, y0]]
-        .forEach(([x1, y1, x2, y2]) => items().push(Object.assign(makeItem('wall'), { x1, y1, x2, y2, t })));
+      segs.forEach(([x1, y1, x2, y2]) => items().push(Object.assign(makeItem('wall', { t, h: hh, kulisse: hh > 0 }), { x1, y1, x2, y2 })));
     });
     closeModal(); refresh(); fitView();
-    toast(`Raum ${fmtLen(w)} × ${fmtLen(d)} angelegt`);
+    toast({ u: 'U-Form', l: 'L-Form', gerade: 'Wand', rechteck: 'Raum' }[shape] + ` ${fmtLen(w)} × ${fmtLen(d)} angelegt`);
   };
 }
 
@@ -961,7 +979,7 @@ function helpDialog() {
 // ======================================================================
 // Ansicht-Menü
 // ======================================================================
-const VIEW_TOGGLES = [['grid', 'Raster', 'G'], ['snap', 'Einrasten', 'S'], ['beams', 'Lichtkegel', 'L'], ['heat', 'Falschfarben', 'F'], ['specs', 'Technik-Angaben', 'T'], ['wallLen', 'Wandlängen', '']];
+const VIEW_TOGGLES = [['grid', 'Raster', 'G'], ['snap', 'Einrasten', 'S'], ['beams', 'Lichtkegel', 'L'], ['heat', 'Falschfarben', 'F'], ['specs', 'Technik-Angaben', 'T'], ['wallLen', 'Wandlängen', ''], ['kelvin', 'Echte Lichtfarbe statt Farbe je Lampe', '']];
 function renderViewMenu() {
   $('#menu-view').innerHTML = VIEW_TOGGLES.map(([k, l, key]) => `<button data-toggle="${k}"><span>${l} ${key ? `<kbd>${key}</kbd>` : ''}</span><span class="check ${S.settings[k] ? 'on' : ''}"></span></button>`).join('');
 }
@@ -1114,7 +1132,7 @@ function bindUi() {
     const [sec, i] = (e.dataTransfer.getData('text/plain') || '').split('|');
     const p = palItem(sec, +i); if (!p) return;
     const [sx, sy] = evPos(e); const [wx, wy] = s2w(sx, sy);
-    addItemAt(p.make(), wx, wy);
+    addItemAt(p.make(), wx, wy, p);
   });
 
   $('#palette').addEventListener('click', e => {
@@ -1131,7 +1149,7 @@ function bindUi() {
       // leicht versetzt, falls dort schon etwas steht
       let [wx, wy] = [S.view.cx, S.view.cy];
       while (items().some(i => i.x != null && dist(i.x, i.y, wx, wy) < 20)) { wx += 30; wy += 20; }
-      addItemAt(p.make(), wx, wy);
+      addItemAt(p.make(), wx, wy, p);
       document.body.classList.remove('show-left');
       return;
     }
@@ -1170,7 +1188,7 @@ function bindUi() {
       const r = R.canvas.getBoundingClientRect();
       if (e.type === 'pointerup' && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
         const p = palItem(PD.b.dataset.sec, +PD.b.dataset.i);
-        if (p) { const [wx, wy] = s2w(e.clientX - r.left, e.clientY - r.top); addItemAt(p.make(), wx, wy); }
+        if (p) { const [wx, wy] = s2w(e.clientX - r.left, e.clientY - r.top); addItemAt(p.make(), wx, wy, p); }
       }
     }
     pdEnd();

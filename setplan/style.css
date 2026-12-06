@@ -312,3 +312,6 @@ body.pal-dragging, body.pal-dragging * { user-select: none; -webkit-user-select:
   .drawer-toggle { display: none !important; }
   .wall-bar { top: 68px; bottom: auto; }
 }
+
+.shape-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.shape-pick .btn { flex-direction: column; padding: 8px 4px; font-size: 12px; line-height: 1.2; }

@@ -42,6 +42,14 @@ function hexToRgb(h) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 function lightRgb(it) { return it.rgb ? hexToRgb(it.color) : cctToRgb(it.cct); }
+// Jede Lampe ihre eigene Farbe, damit man sieht, wo welches Licht hinfällt und wo sie sich mischen
+const LAMP_COLORS = [[255, 122, 0], [0, 132, 255], [0, 176, 80], [230, 40, 150], [235, 190, 0], [0, 185, 200], [140, 80, 255], [235, 60, 50]];
+function lampColor(L, list) {
+  if (S.settings.kelvin) return null;
+  const lamps = (list || []).filter(i => i.type === 'light');
+  const i = Math.max(0, lamps.findIndex(x => x.id === L.id));
+  return LAMP_COLORS[i % LAMP_COLORS.length];
+}
 
 // ---------- Kamera ----------
 // Sensorbreite in mm. A6700: APS-C 23,3 mm; 4K 120p schneidet ca. 1,58× zu.
@@ -125,7 +133,7 @@ function makeItem(type, opt = {}) {
     case 'light': {
       const p = opt.presetData || LIGHT_PRESETS[0];
       it = { ...base, kind: p.kind, mod: p.mod, spread: p.spread, lux: p.lux, cct: p.cct, len: p.len, preset: p.preset,
-        intensity: 80, rgb: false, color: '#ff4d6d', on: true, label: p.preset, showBeam: true };
+        intensity: 80, rgb: false, color: '#ff4d6d', on: true, label: p.preset, showBeam: true, z: 300 };
       break;
     }
     case 'camera':
@@ -161,7 +169,7 @@ function makeItem(type, opt = {}) {
       it = { ...base, text: 'Notiz', color: '#c07a1f', size: 13 };
       break;
     case 'wall':
-      it = { id: uid(), type: 'wall', x1: 0, y1: 0, x2: 100, y2: 0, t: 12 };
+      it = { id: uid(), type: 'wall', x1: 0, y1: 0, x2: 100, y2: 0, t: opt.t || 12, h: opt.h || 0, kulisse: !!opt.kulisse };
       break;
     case 'dim':
       it = { id: uid(), type: 'dim', x1: 0, y1: 0, x2: 100, y2: 0 };
@@ -234,7 +242,7 @@ const Store = {
 // ---------- Zustand ----------
 const S = {
   project: null,
-  settings: Object.assign({ grid: true, snap: true, beams: true, specs: true, heat: false, wallLen: true, theme: 'hell', paletteShut: [] }, lsGet(LS.settings, {})),
+  settings: Object.assign({ grid: true, snap: true, beams: true, specs: true, heat: false, wallLen: true, kelvin: false, theme: 'hell', paletteShut: [] }, lsGet(LS.settings, {})),
   presets: lsGet(LS.presets, []), // „Mein Equipment“
   view: { cx: 250, cy: 200, zoom: 1.4 }, // zoom = Pixel pro cm
   selId: null,

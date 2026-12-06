@@ -39,7 +39,7 @@ function buildOccluders(list) {
     let t0 = 0;
     const push = (a, b) => {
       if (b - a < 1e-4) return;
-      segs.push({ x1: w.x1 + (w.x2 - w.x1) * a, y1: w.y1 + (w.y2 - w.y1) * a, x2: w.x1 + (w.x2 - w.x1) * b, y2: w.y1 + (w.y2 - w.y1) * b, k: 'opaque', id: w.id });
+      segs.push({ x1: w.x1 + (w.x2 - w.x1) * a, y1: w.y1 + (w.y2 - w.y1) * a, x2: w.x1 + (w.x2 - w.x1) * b, y2: w.y1 + (w.y2 - w.y1) * b, k: 'opaque', id: w.id, h: w.h || 0 });
     };
     for (const [a, b] of cuts) { push(t0, a); t0 = Math.max(t0, b); }
     push(t0, 1);
@@ -94,6 +94,14 @@ function rayCircle(ox, oy, dx, dy, c) {
   return t > 0 ? t : Infinity;
 }
 
+// ---------- Licht über Wände ----------
+// Steht die Lampe höher als eine Wand (Kulisse), leuchtet sie drüber. Direkt hinter der Wand bleibt ein Schatten:
+// auf Kopfhöhe (150 cm) ist alles dunkel bis zum Abstand t · (Lampe − 150) / (Lampe − Wand).
+const TARGET_H = 150;
+let _lfLamp = null; // Lampe, für die gerade gerechnet wird (Höhe zählt bei Wänden)
+function overWall(L, s) { const z = L && L.z != null ? L.z : 200; return s.h > 0 && z > s.h + 1; }
+function shadowEnd(L, s, t) { const z = L.z != null ? L.z : 200; return t * (z - TARGET_H) / (z - s.h); }
+
 // ---------- Lichtkegel (Sichtbarkeits-Polygon) ----------
 function beamPolygon(L, occ) {
   const g = lightGeom(L);
@@ -117,24 +125,34 @@ function beamPolygon(L, occ) {
     }
   }
   angles.sort((a, b) => a - b);
-  const start = [], hit = [];
+  const start = [], hit = [], start2 = [], hit2 = [];
   const tmin = g.vOff;
   for (const ang of angles) {
     const r = ang * DEG, dx = Math.cos(r), dy = Math.sin(r);
     let t = tmin + reach;
+    const overs = [];
     for (const s of occ.segs) {
       if (s.k === 'diff' || s.id === L.id) continue;
       const tt = raySeg(ox, oy, dx, dy, s);
-      if (tt > tmin + 0.5 && tt < t) t = tt;
+      if (!(tt > tmin + 0.5)) continue;
+      if (overWall(L, s)) { overs.push([tt, s]); continue; }
+      if (tt < t) t = tt;
     }
     for (const c of occ.circles) {
       const tt = rayCircle(ox, oy, dx, dy, c);
       if (tt > tmin + 0.5 && tt < t) t = tt;
     }
+    // Teil 1: Lampe bis zur ersten Wand, über die das Licht drübergeht
+    let first = t, back = null;
+    for (const [tt, s] of overs) if (tt < t) { first = Math.min(first, tt); back = Math.max(back ?? 0, shadowEnd(L, s, tt)); }
     start.push([ox + dx * tmin, oy + dy * tmin]);
-    hit.push([ox + dx * t, oy + dy * t]);
+    hit.push([ox + dx * first, oy + dy * first]);
+    // Teil 2: hinter dem Schatten der Wand wieder Licht (bis zum nächsten echten Hindernis)
+    const b = back == null ? t : Math.min(back, t);
+    start2.push([ox + dx * b, oy + dy * b]);
+    hit2.push([ox + dx * t, oy + dy * t]);
   }
-  return { g, reach, ox, oy, start, hit };
+  return { g, reach, ox, oy, start, hit, start2, hit2 };
 }
 
 // Bildwinkel der Kamera, an Wänden abgeschnitten
@@ -165,6 +183,7 @@ function lineFactor(ax, ay, bx, by, occ, ignoreId) {
     const t = raySeg(ax, ay, ux, uy, s);
     if (t < len - 0.5 && t > 0.5) {
       if (s.k === 'diff') f *= Math.pow(0.5, s.strength || 1);
+      else if (_lfLamp && overWall(_lfLamp, s)) { if (len < shadowEnd(_lfLamp, s, t)) return 0; }
       else return 0;
     }
   }
@@ -178,6 +197,7 @@ function lineFactor(ax, ay, bx, by, occ, ignoreId) {
 }
 
 function directLux(L, px, py, occ) {
+  _lfLamp = L;
   const P = lightPower(L);
   if (P <= 0) return 0;
   const g = lightGeom(L);
@@ -196,6 +216,7 @@ function directLux(L, px, py, occ) {
   const dm = dist(g.fx, g.fy, px, py) / 100;
   const d2 = dm * dm + Math.pow((L.len || 0) / 200, 2);
   const lf = lineFactor(g.fx, g.fy, px, py, occ, L.id);
+  _lfLamp = null;
   if (!lf) return 0;
   return P * f * lf / Math.max(d2, 0.04);
 }

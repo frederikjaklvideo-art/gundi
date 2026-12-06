@@ -96,6 +96,7 @@ function drawScene(ctx, list, v, W, H, opt) {
     }
   }
 
+  R.walls = list.filter(i => i.type === 'wall');
   // 2) Bodenelemente (Teppich, Möbel, Hintergrund)
   const order = { furniture: 1, backdrop: 2, dim: 3, wall: 4, window: 5, door: 5, grip: 6, light: 7, meter: 8, person: 9, camera: 10, note: 11 };
   const sorted = list.slice().sort((a, b) => (order[a.type] || 5) - (order[b.type] || 5) - ((a.kind === 'teppich') - (b.kind === 'teppich')) * 10);
@@ -107,7 +108,7 @@ function drawScene(ctx, list, v, W, H, opt) {
     const occ = buildOccluders(list);
     ctx.save();
     ctx.globalCompositeOperation = R.dark ? 'lighter' : 'multiply';
-    for (const L of list) if (L.type === 'light' && L.on && L.showBeam !== false) drawBeam(ctx, L, occ);
+    for (const L of list) if (L.type === 'light' && L.on && L.showBeam !== false) drawBeam(ctx, L, occ, list);
     if (list.some(i => i.type === 'grip' && i.kind === 'reflektor')) {
       for (const src of reflectorSources(list, occ)) drawBounce(ctx, src, occ);
     }
@@ -145,27 +146,30 @@ function wallInnerLen(w, list) {
 }
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 
-function drawBeam(ctx, L, occ) {
+function drawBeam(ctx, L, occ, list) {
   const b = beamPolygon(L, occ);
   if (b.hit.length < 2) return;
-  const c = lightRgb(L);
+  const own = lampColor(L, list);
+  const c = own || lightRgb(L);
   const strength = clamp(0.25 + L.intensity / 160, 0.25, 0.85);
-  const a0 = R.dark ? strength * 0.55 : strength * 0.75;
+  const a0 = R.dark ? strength * 0.55 : strength * (own ? 0.6 : 0.75);
   const r0 = b.g.vOff, r1 = b.g.vOff + b.reach;
   const grad = ctx.createRadialGradient(b.ox, b.oy, Math.max(0, r0 - 1), b.ox, b.oy, r1);
-  const tint = R.dark ? c : mixForPaper(c); // auf Papier kräftiger
+  const tint = own ? c : R.dark ? c : mixForPaper(c);
   grad.addColorStop(0, rgba(tint, a0));
   grad.addColorStop(0.12, rgba(tint, a0 * 0.75));
   grad.addColorStop(0.35, rgba(tint, a0 * 0.35));
   grad.addColorStop(0.7, rgba(tint, a0 * 0.12));
   grad.addColorStop(1, rgba(tint, 0));
-  ctx.beginPath();
-  ctx.moveTo(b.start[0][0], b.start[0][1]);
-  for (const p of b.start) ctx.lineTo(p[0], p[1]);
-  for (let i = b.hit.length - 1; i >= 0; i--) ctx.lineTo(b.hit[i][0], b.hit[i][1]);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
+  const poly = (st, ht) => {
+    ctx.beginPath();
+    ctx.moveTo(st[0][0], st[0][1]);
+    for (const p of st) ctx.lineTo(p[0], p[1]);
+    for (let i = ht.length - 1; i >= 0; i--) ctx.lineTo(ht[i][0], ht[i][1]);
+    ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  };
+  poly(b.start, b.hit);
+  if (b.start2 && b.start2.some((p, i) => Math.hypot(p[0] - b.hit2[i][0], p[1] - b.hit2[i][1]) > 1)) poly(b.start2, b.hit2);
 }
 // Auf hellem Papier sieht reines Weiß/Warmweiß unsichtbar aus → Lichtfarbe in kräftigen Ton übersetzen
 function mixForPaper(c) {
@@ -239,9 +243,16 @@ function drawItem(ctx, it, z, opt) {
   ctx.save();
   switch (it.type) {
     case 'wall': {
-      ctx.lineCap = 'square';
-      ctx.strokeStyle = C.wall; ctx.lineWidth = it.t;
+      // Saubere Ecken: an verbundenen Enden rund (passt bei jedem Winkel), freie Enden gerade abgeschnitten
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = it.kulisse ? C.kulisse || '#6b5a45' : C.wall; ctx.lineWidth = Math.max(it.t, 1.5 / z);
       ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      for (const [x, y] of [[it.x1, it.y1], [it.x2, it.y2]]) {
+        const joined = (R.walls || []).some(o => o.id !== it.id && (Math.hypot(o.x1 - x, o.y1 - y) < 1 || Math.hypot(o.x2 - x, o.y2 - y) < 1));
+        if (joined) { ctx.beginPath(); ctx.arc(x, y, Math.max(it.t, 1.5 / z) / 2, 0, Math.PI * 2); ctx.fill(); }
+      }
+      if (it.h && z * it.t > 0) { /* Höhe steht im Etikett */ }
       break;
     }
     case 'window': {
@@ -510,10 +521,15 @@ function drawLabels(ctx, list, v, W, H, opt) {
     const [sx, sy] = w2s(it.x, it.y, v, W, H);
     let y = sy + Math.min(r, 40 * ls) + 6 * ls;
     if (it.type === 'window' || it.type === 'door') y = sy + 14 * ls;
-    if (it.label && it.type !== 'window' && it.type !== 'door') { pill(it.label, sx, y, 11, C.ink); y += 15 * ls; }
+    if (it.label && it.type !== 'window' && it.type !== 'door') {
+      pill(it.label, sx, y, 11, C.ink);
+      const lc = it.type === 'light' ? lampColor(it, list) : null;
+      if (lc) { ctx.font = ff(11); const tw = ctx.measureText(it.label).width; ctx.fillStyle = rgba(lc, 1); ctx.beginPath(); ctx.arc(sx - tw / 2 - 9 * ls, y + 6 * ls, 4.5 * ls, 0, Math.PI * 2); ctx.fill(); }
+      y += 15 * ls;
+    }
     if (opt.specs) {
       let spec = '';
-      if (it.type === 'light') spec = [MODIFIERS[it.mod] && it.mod !== 'ohne' ? MODIFIERS[it.mod].name : null, it.rgb ? 'RGB' : it.cct + ' K', it.on ? it.intensity + ' %' : 'aus'].filter(Boolean).join(' · ');
+      if (it.type === 'light') spec = [MODIFIERS[it.mod] && it.mod !== 'ohne' ? MODIFIERS[it.mod].name : null, it.rgb ? 'RGB' : it.cct + ' K', it.on ? it.intensity + ' %' : 'aus', it.z != null ? fmtLen(it.z) + ' hoch' : ''].filter(Boolean).join(' · ');
       if (it.type === 'camera') spec = `${it.focal} mm · ${Math.round(camFov(it))}° · ${it.orient === 'hoch' ? '9:16' : '16:9'}`;
       if (it.type === 'grip') spec = it.kind === 'reflektor' ? (GRIP_SURFACES[it.surface] || {}).name + ' · ' + fmtLen(it.w) : fmtLen(it.w);
       if (it.type === 'meter' && occ) {
