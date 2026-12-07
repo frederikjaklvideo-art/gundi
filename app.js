@@ -262,7 +262,6 @@ function render() {
     v.innerHTML = `<div class="wrap ${['mehr', 'hilfe', 'invite'].includes(r.name) ? 'narrow' : ''}">${html}</div>`;
   }
   hydrate(v);
-  if (r.name === 'project' && project(r.id)) sbHydrate(v, project(r.id));
   if (prev.name !== r.name || prev.id !== r.id || prev.tab !== r.tab) { window.scrollTo(0, 0); maybeSectionTour(r); }
   if (r.name !== 'project') delete document.body.dataset.phase;
   document.body.classList.toggle('sp-tab', r.name === 'project' && r.tab === 'setplan');
@@ -514,105 +513,70 @@ function tabShots(p) {
   let html = `<div class="sec-head"><h2>${cntTxt} <span class="faint" style="font-family:var(--body);font-weight:500">${h(FORMATS[p.format] || '')}${sum ? ' · ' + sum : ''}</span></h2><button class="btn primary" data-act="new-shot" data-pid="${p.id}">${w.add}</button></div>
     <div class="row" style="margin:-4px 0 14px;gap:8px">
     <div class="seg">${[['alle', 'Alle'], ['offen', 'Offen'], ['gedreht', w.done[0].toUpperCase() + w.done.slice(1)]].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="shot-filter" data-v="${k}">${l}</button>`).join('')}</div>
-    <span class="spacer"></span>
-    <div class="seg">${[['liste', '☰ Liste'], ['board', '▦ Storyboard']].map(([k, l]) => `<button class="${UI.shotView === k ? 'on' : ''}" data-act="shot-view" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+    </div>`;
   if (!all.length) return html + `<div class="empty"><h3>Noch keine ${w.shots}</h3><p>${art === 'foto' ? 'Jedes Motiv: Pose, Outfit, wie viele Bilder. Am Set hakst du es ab.' : art === 'beides' ? 'Videos und Fotos in einer Liste. Am Set hakst du alles ab.' : 'Jeder Shot: Einstellung, Bewegung, Dauer. Am Set hakst du ihn ab.'}</p><button class="btn primary" data-act="new-shot" data-pid="${p.id}">Los geht’s</button></div>`;
   if (!shots.length) return html + `<div class="empty"><h3>Nichts in dieser Ansicht</h3></div>`;
   const isDone = s => goodTake(p.id, s.id) || s.status === 'gedreht';
   const meta = s => shotKind(s, p) === 'foto' ? [s.size, s.outfit, (+s.count || 1) + ' Bild' + ((+s.count || 1) === 1 ? '' : 'er')].filter(Boolean).join(' · ') : [s.size, s.focal ? s.focal + ' mm' : '', s.move, s.setup ? (/^aufbau/i.test(s.setup) ? s.setup : 'Aufbau ' + s.setup) : ''].filter(Boolean).join(' · ');
   const tag = s => art === 'beides' ? (shotKind(s, p) === 'foto' ? '📷' : '🎬') : shotKind(s, p) === 'foto' ? 'MOTIV' : 'SHOT';
-  if (UI.shotView === 'board') {
-    return html + `<div class="row" style="margin:-4px 0 14px"><span class="faint">Weißer Pfeil im Bild = Motiv bewegt sich · Schwarzer Pfeil außen = Kamera bewegt sich</span><span class="spacer"></span><button class="btn small" data-act="sb-pdf" data-pid="${p.id}">Als PDF</button></div>
-      <div class="sb-grid">${shots.map(s => `<div class="sb-frame" data-act="edit-shot" data-id="${s.id}"><div class="sk" data-sketch="${s.id}"></div>
-      <div class="txt"><b><span class="n">${s.n}</span>${h(s.title || 'Shot')}</b><span class="muted">${h(shotKind(s, p) === 'foto' ? meta(s) : [s.size, s.dur ? 'ca. ' + fmtSec(s.dur) : ''].filter(Boolean).join(' · '))}</span>${s.desc ? `<span class="faint">${h(s.desc)}</span>` : ''}</div></div>`).join('')}</div>`;
-  }
   return html + `<div class="shot-list">${shots.map(s => `<div class="shot ${isDone(s) ? 'done' : ''}" data-act="edit-shot" data-id="${s.id}">
       <div class="slate"><small>${tag(s)}</small>${s.n}</div>
-      <div class="thumb sk ${sbOf(s, p).orient === '9:16' ? 'v' : ''}" data-sketch="${s.id}" data-bare="1"></div>
+      ${s.blob ? `<div class="thumb" data-blob="${s.blob}"></div>` : '<div></div>'}
       <div style="min-width:0"><div class="title">${h(s.title || 'Shot ohne Titel')}</div><div class="sub">${h(meta(s))}${s.dur && shotKind(s, p) !== 'foto' ? ' · ' + fmtSec(s.dur) : ''}</div></div>
       <div class="side"><button class="pill ${isDone(s) ? 'ok' : 'warn'}" data-act="toggle-shot" data-id="${s.id}">${isDone(s) ? (shotKind(s, p) === 'foto' ? 'fotografiert' : 'gedreht') : 'offen'}</button>
       <div class="order-btns"><button data-act="shot-up" data-id="${s.id}" aria-label="Nach oben">▲</button><button data-act="shot-down" data-id="${s.id}" aria-label="Nach unten">▼</button></div></div></div>`).join('')}</div>`;
 }
 function setupNames(pid) { const sp = setplanOf(pid); return sp && Array.isArray(sp.setups) ? sp.setups.map(s => s.name) : []; }
+const SHOT_SIZES = ['Weit', 'Totale', 'Halbtotale', 'Amerikanisch', 'Halbnah', 'Nah', 'Groß', 'Detail'];
+const SHOT_RIGS = ['Stativ', 'Hand', 'Gimbal', 'Slider', 'Drohne'];
+// Shot planen ohne Skizze: ein Satz, was passiert + echtes Referenzbild (Screenshot, Pinterest, eigenes Foto)
 function shotSheet(pid, id) {
   const s = id ? Store.get('shots', id) : null;
   const p = project(pid);
   const d = JSON.parse(JSON.stringify(s || { title: '', desc: '', size: 'Halbnah', focal: 35, move: '', dur: 3, sound: 'Musik', setup: '', status: 'offen', blob: null, kind: artOf(p) === 'foto' ? 'foto' : 'video', count: 3, outfit: '' }));
   d.kind = shotKind(d, p);
-  d.id = d.id || 'neu' + Date.now();
-  d.sb = sbOf(d, p);
+  d.rig = d.rig || SHOT_RIGS.find(r => (d.move || '').includes(r)) || '';
   UI.pick = d.blob || null;
   const setups = setupNames(pid);
-  const chips = (key, opts) => `<div class="chips pick" data-sbk="${key}">${opts.map(([v, l]) => `<button type="button" class="chip ${String(key === 'size' ? d.size : d.sb[key]) === String(v) ? 'on' : ''}" data-v="${h(v)}">${l}</button>`).join('')}</div>`;
+  const chips = (key, opts) => `<div class="chips pick" data-k="${key}">${opts.map(v => `<button type="button" class="chip ${d[key] === v ? 'on' : ''}" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>`;
+  const refHtml = () => UI.pick ? `<div class="shot-ref"><img data-blob="${UI.pick}" alt="Referenzbild"><button type="button" class="icon-btn" id="ref-x" aria-label="Bild entfernen">✕</button></div>` : `<button type="button" class="shot-ref empty" id="ref-add"><b>+ Referenzbild</b><span>Screenshot, Pinterest oder eigenes Foto</span></button>`;
   const sh = openSheet(s ? `${d.kind === 'foto' ? 'Motiv' : 'Shot'} ${s.n}` : (artOf(p) === 'foto' ? 'Neues Motiv' : artOf(p) === 'beides' ? 'Neu: Video oder Foto?' : 'Neuer Shot'), `
     ${artOf(p) === 'beides' ? `<div class="seg kind-seg" style="align-self:flex-start"><button type="button" class="${d.kind === 'video' ? 'on' : ''}" data-kind="video">🎬 Video</button><button type="button" class="${d.kind === 'foto' ? 'on' : ''}" data-kind="foto">📷 Foto</button></div>` : ''}
     ${fld('<span class="k-vid">Was passiert im Shot?</span><span class="k-foto">Was ist auf dem Bild?</span>', `<input class="inp" name="title" value="${h(d.title)}" placeholder="z.B. Pia zieht den Hoodie über">`)}
-    <div class="sb-editor">
-      <div class="sb-stage" id="sb-stage"><div class="sb-prev" id="sb-prev"></div></div>
-      <div class="sb-draw row" style="gap:6px;flex-wrap:wrap">
-        <button type="button" class="btn small" id="sb-pen">✎ Selbst zeichnen</button>
-        <span class="sb-pentools" hidden><button type="button" class="dot-btn on" data-pc="#1d1c1a" aria-label="Schwarz"></button><button type="button" class="dot-btn" data-pc="#e8572a" aria-label="Orange"></button><button type="button" class="btn small ghost" id="sb-undo">↶</button><button type="button" class="btn small ghost" id="sb-clear">Striche löschen</button></span>
-        <span class="spacer"></span>
-        <button type="button" class="btn small ghost" id="shot-img">${d.blob ? 'Foto ändern' : '+ Foto'}</button>${d.blob ? '<button type="button" class="btn small ghost" id="shot-img-x">Foto weg</button>' : ''}
-      </div>
-    </div>
-    <div class="sb-q"><span>Einstellungsgröße</span>${chips('size', SB_SIZES.map(x => [x, x]))}</div>
-    <div class="sb-q"><span>Wer ist im Bild?</span>${chips('persons', [['0', 'niemand'], ['1', '1 Person'], ['2', '2'], ['3', '3']])}</div>
-    <div class="sb-q sb-pers"><span>Haltung</span>${chips('pose', SB_POSES)}</div>
-    <div class="sb-q sb-pers"><span>Wo im Bild?</span>${chips('pos', SB_POS)}</div>
-    <div class="sb-q k-vid"><span>Bewegt sich etwas im Bild? <em>weißer Pfeil</em></span>${chips('motion', SB_MOTION)}</div>
-    <div class="sb-q k-vid"><span>Bewegt sich die Kamera? <em>schwarzer Pfeil außen</em></span>${chips('cam', SB_CAM)}</div>
-    <div class="sb-q k-vid"><span>Kamera</span>${chips('rig', SB_RIGS.map(x => [x, x]))}</div>
+    <div id="ref-box">${refHtml()}</div>
+    <div class="sb-q"><span>Einstellungsgröße</span>${chips('size', SHOT_SIZES)}</div>
+    <div class="sb-q k-vid"><span>Kamera</span>${chips('rig', SHOT_RIGS)}</div>
     <div class="k-foto">${fld('Outfit / Produkt', `<input class="inp" name="outfit" value="${h(d.outfit || '')}" placeholder="z.B. Hoodie schwarz, Größe M">`)}</div>
     <div class="sb-q k-foto"><span>Wie viele Bilder?</span><div class="chips pick" data-cnt="1">${[1, 3, 5, 10].map(n => `<button type="button" class="chip ${(+d.count || 1) === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div></div>
-    <div class="form-grid"><div class="k-vid">${fld('Dauer (Sekunden)', `<input class="inp" type="number" name="dur" value="${h(d.dur)}" min="0" step="0.5">`)}</div>${fld('Format der Skizze', `<div class="chips pick" data-sbk="orient"><button type="button" class="chip ${d.sb.orient === '16:9' ? 'on' : ''}" data-v="16:9">▭ quer</button><button type="button" class="chip ${d.sb.orient === '9:16' ? 'on' : ''}" data-v="9:16">▯ hochkant</button></div>`)}</div>
-    <details class="more"><summary>Mehr: Perspektive, Brennweite<span class="k-vid">, Ton</span>, Notizen</summary><div class="stack">
-    <div class="sb-q"><span>Perspektive</span>${chips('angle', SB_ANGLE)}</div>
-    <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="sb-product" ${d.sb.product ? 'checked' : ''}>EXAKT-Druck auf dem Hoodie zeigen</label>
-    <label class="row" style="gap:10px"><input type="checkbox" class="chk" id="sb-own" ${d.sb.own ? 'checked' : ''}>Nur meine Zeichnung (keine Figur)</label>
-    ${fld('Notizen', `<textarea class="inp" name="desc" placeholder="Text im Bild, Schnitt-Idee, Requisiten …">${h(d.desc)}</textarea>`)}
-    <div class="form-grid">${fld('Brennweite (mm)', `<input class="inp" type="number" name="focal" value="${h(d.focal)}" min="8" max="600" step="1">`)}<div class="k-vid">${fld('Ton', sel('sound', d.sound, SOUNDS))}</div></div>
-    ${fld('Aufbau im Setplan', setups.length ? sel('setup', d.setup, [['', '–'], ...setups]) : `<input class="inp" name="setup" value="${h(d.setup)}" placeholder="z.B. Aufbau A">`)}
+    ${fld('Notiz', `<textarea class="inp" name="desc" rows="2" placeholder="Text im Bild, Schnitt-Idee, Requisiten …">${h(d.desc)}</textarea>`)}
+    <details class="more"><summary>Mehr: <span class="k-vid">Dauer, Ton, </span>Brennweite, Aufbau</summary><div class="stack">
+    <div class="form-grid"><div class="k-vid">${fld('Dauer (Sekunden)', `<input class="inp" type="number" name="dur" value="${h(d.dur)}" min="0" step="0.5">`)}</div><div class="k-vid">${fld('Ton', sel('sound', d.sound, SOUNDS))}</div></div>
+    <div class="form-grid">${fld('Brennweite (mm)', `<input class="inp" type="number" name="focal" value="${h(d.focal)}" min="8" max="600" step="1">`)}${fld('Aufbau im Setplan', setups.length ? sel('setup', d.setup, [['', '–'], ...setups]) : `<input class="inp" name="setup" value="${h(d.setup)}" placeholder="z.B. Aufbau A">`)}</div>
     </div></details>`,
     `${s ? `<button class="btn danger left" id="sh-del">Löschen</button><button class="btn" id="sh-dup">Duplizieren</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="sh-ok">Speichern</button>`);
-  const prev = sh.querySelector('#sb-prev');
-  let photoUrl = null;
-  const draw = () => {
-    const shot = Object.assign({}, d, { title: sh.querySelector('[name=title]').value, blobUrl: UI.pick && photoUrl ? photoUrl : null });
-    if (d.kind === 'foto') shot.sb = Object.assign({}, d.sb, { motion: '', cam: '' });
-    prev.innerHTML = sketchSVG(shot, p, { uid: 'ed' });
-    sh.querySelectorAll('.sb-pers').forEach(x => x.style.display = String(d.sb.persons) === '0' ? 'none' : '');
-    sh.classList.toggle('is-foto', d.kind === 'foto');
-  };
-  sh.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { d.kind = b.dataset.kind; sh.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
-  sh.querySelectorAll('[data-cnt] [data-n]').forEach(b => b.onclick = () => { d.count = +b.dataset.n; b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
-  const loadPhoto = async () => { photoUrl = UI.pick ? await Store.blobUrl(UI.pick) : null; draw(); };
-  loadPhoto();
-  sh.addEventListener('click', e => {
-    const b = e.target.closest('[data-sbk] [data-v]'); if (!b) return;
-    const key = b.parentElement.dataset.sbk, v = b.dataset.v;
-    if (key === 'size') d.size = v; else d.sb[key] = (key === 'persons') ? +v : v;
-    b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
-    draw();
+  const kindView = () => sh.classList.toggle('is-foto', d.kind === 'foto');
+  kindView();
+  const refBox = sh.querySelector('#ref-box');
+  const refDraw = () => { refBox.innerHTML = refHtml(); hydrate(refBox); };
+  refDraw();
+  refBox.addEventListener('click', e => {
+    if (e.target.closest('#ref-x')) { UI.pick = null; refDraw(); return; }
+    if (e.target.closest('#ref-add, .shot-ref img')) pickImages(false, ids => { UI.pick = ids[0]; refDraw(); });
   });
-  sh.querySelector('#sb-product').onchange = e => { d.sb.product = e.target.checked; draw(); };
-  sh.querySelector('#sb-own').onchange = e => { d.sb.own = e.target.checked; draw(); };
-  const stage = sh.querySelector('#sb-stage');
-  const pad = sbPad(stage, () => d, draw);
-  sh.querySelector('#sb-pen').onclick = () => { const on = !stage.classList.contains('drawing'); stage.classList.toggle('drawing', on); sh.querySelector('#sb-pen').classList.toggle('primary', on); sh.querySelector('#sb-pen').textContent = on ? '✓ Fertig gezeichnet' : '✎ Selbst zeichnen'; sh.querySelector('.sb-pentools').hidden = !on; };
-  sh.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { pad.setColor(b.dataset.pc); sh.querySelectorAll('[data-pc]').forEach(x => x.classList.toggle('on', x === b)); });
-  sh.querySelector('#sb-undo').onclick = () => { d.sb.strokes.pop(); draw(); };
-  sh.querySelector('#sb-clear').onclick = () => { d.sb.strokes = []; draw(); };
-  sh.querySelector('[name=title]').addEventListener('input', draw);
-  sh.querySelector('#shot-img').onclick = () => pickImages(false, ids => { UI.pick = ids[0]; loadPhoto(); });
-  const x = sh.querySelector('#shot-img-x'); if (x) x.onclick = () => { UI.pick = null; photoUrl = null; x.remove(); draw(); };
+  sh.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { d.kind = b.dataset.kind; sh.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); kindView(); });
+  sh.querySelectorAll('[data-cnt] [data-n]').forEach(b => b.onclick = () => { d.count = +b.dataset.n; b.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
+  sh.addEventListener('click', e => {
+    const b = e.target.closest('[data-k] [data-v]'); if (!b) return;
+    const key = b.parentElement.dataset.k, v = b.dataset.v;
+    d[key] = d[key] === v && key === 'rig' ? '' : v;
+    b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === d[key]));
+  });
   sh.querySelector('#sh-ok').onclick = () => {
     const f = formData(sh);
     const doc = s || { pid, n: shotsOf(pid).length + 1, status: 'offen' };
     const oldBlob = doc.blob;
-    const camL = (SB_CAM.find(m => m[0] === d.sb.cam) || ['', ''])[1];
-    Object.assign(doc, f, { size: d.size, sb: d.sb, blob: UI.pick || null, kind: d.kind, count: d.count, move: [d.sb.rig, camL && camL !== 'keine' ? camL : ''].filter(Boolean).join(' · ') });
-    if (d.kind === 'foto') { doc.sb = Object.assign({}, d.sb, { motion: '', cam: '' }); doc.move = ''; doc.dur = 0; }
+    Object.assign(doc, f, { size: d.size, rig: d.rig, blob: UI.pick || null, kind: d.kind, count: d.count, move: d.rig });
+    if (d.kind === 'foto') { doc.move = ''; doc.rig = ''; doc.dur = 0; }
     Store.put('shots', doc);
     if (oldBlob && oldBlob !== doc.blob) Store.delBlob(oldBlob);
     const nm = d.kind === 'foto' ? 'Motiv' : 'Shot';
@@ -989,7 +953,7 @@ function tabSet(p) {
     <div class="shot-strip">${shots.map(s => `<button class="${s.id === cur.id ? 'on' : ''} ${goodTake(p.id, s.id) ? 'ok' : ''}" data-act="set-shot" data-pid="${p.id}" data-id="${s.id}">${s.n}${goodTake(p.id, s.id) ? ' ✓' : ''}</button>`).join('')}</div>
     <div class="cur-shot">
       <div class="head"><div class="slate"><small>${isF ? 'MOTIV' : 'SHOT'}</small>${cur.n}</div><div style="flex:1;min-width:0"><h2>${h(cur.title || 'Shot')}</h2><div class="muted">${h(meta)}</div></div>${goodTake(p.id, cur.id) ? '<span class="pill ok">im Kasten</span>' : ''}</div>
-      <div class="sk dm-sk" data-sketch="${cur.id}"></div>
+      ${cur.blob ? `<img class="dm-ref" data-blob="${cur.blob}" alt="Referenzbild">` : ''}
       ${cur.desc ? `<p class="muted">${h(cur.desc)}</p>` : ''}
       ${isF ? '' : `<div class="take-now"><small>JETZT</small><b>Take ${takes.length + 1}</b>${takes.length ? `<span class="faint">${takes.filter(x => x.ok).map(x => 'Take ' + x.n + ' ✓').join(' · ') || takes.length + '× nochmal'}</span>` : ''}</div>`}
       <input class="inp" id="take-note" placeholder="${isF ? 'Notiz (optional)' : `Notiz zu Take ${takes.length + 1} (optional)`}">
@@ -1243,7 +1207,6 @@ async function onClick(e) {
   switch (a) {
     case 'new-project': newProjectSheet(); break;
     case 'sp-full': { const on = !document.body.classList.contains('sp-full'); document.body.classList.toggle('sp-full', on); b.textContent = on ? '✕ Schließen' : '⤢ Vollbild'; setTimeout(() => { const f = document.querySelector('#sp-frame'); if (f) f.contentWindow.dispatchEvent(new Event('resize')); }, 60); break; }
-    case 'sb-pdf': storyboardPdf(project(pid)); break;
     case 'proj-finish': { e.preventDefault(); const m = (b.getAttribute('href') || '').match(/#p\/([^/]+)/); if (m) projFinish(project(m[1])); break; }
     case 'open-idea': {
       if (!location.hash.endsWith('/ueberblick')) { go(b.getAttribute('href')); await new Promise(r => setTimeout(r, 200)); }
@@ -1283,7 +1246,7 @@ async function onClick(e) {
       go('#projekte'); toast('Projekt gelöscht'); break;
     }
     case 'dup-project': {
-      const p = project(id); const np = Store.put('projects', { ...p, id: null, createdAt: null, name: p.name + ' (Kopie)', status: 'planung' }, { silent: true });
+      const p = project(id); const np = Store.put('projects', { ...p, id: null, createdAt: null, name: p.name + ' (Kopie)', status: 'planung', demo: false }, { silent: true });
       shotsOf(id).forEach(s => Store.put('shots', { ...s, id: null, createdAt: null, pid: np.id, status: 'offen' }, { silent: true }));
       daysOf(id).forEach(d => Store.put('days', { ...deepClone(d), id: null, createdAt: null, pid: np.id }, { silent: true }));
       packOf(id).forEach(i => Store.put('pack', { ...i, id: null, createdAt: null, pid: np.id, done: false }, { silent: true }));
@@ -1294,7 +1257,6 @@ async function onClick(e) {
       Store.emit('*'); go(`#p/${np.id}/ueberblick`); toast('Projekt dupliziert'); break;
     }
     case 'shot-filter': UI.shotFilter = b.dataset.v; render(); break;
-    case 'shot-view': UI.shotView = b.dataset.v; render(); break;
     case 'new-shot': shotSheet(pid); break;
     case 'edit-shot': if (!e.target.closest('[data-act="toggle-shot"], .order-btns')) shotSheet(Store.get('shots', id).pid, id); break;
     case 'toggle-shot': { e.stopPropagation(); const s = Store.get('shots', id); const done = goodTake(s.pid, s.id) || s.status === 'gedreht'; if (done && goodTake(s.pid, s.id)) { toast('Hat einen guten Take – im Bereich „Am Set“ ändern'); break; } s.status = done ? 'offen' : 'gedreht'; Store.put('shots', s); break; }
@@ -1418,7 +1380,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.8';
+const APP_VERSION = '6.9';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

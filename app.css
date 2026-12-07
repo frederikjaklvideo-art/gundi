@@ -283,6 +283,12 @@ textarea.inp { resize: vertical; min-height: 88px; line-height: 1.45; }
 .timer { display: flex; align-items: center; gap: 10px; }
 .timer b { font-family: var(--mono); font-size: 22px; font-weight: 500; min-width: 74px; }
 .timer.run b { color: var(--bad); }
+.shot-ref { position: relative; display: block; width: 100%; border-radius: 14px; overflow: hidden; }
+.shot-ref img { display: block; width: 100%; max-height: 260px; object-fit: cover; cursor: pointer; }
+.shot-ref .icon-btn { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.55); color: #fff; border-radius: 50%; }
+.shot-ref.empty { border: 1.5px dashed var(--line-2, #555); background: transparent; color: var(--ink-2); padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; align-items: center; cursor: pointer; font: inherit; }
+.shot-ref.empty span { font-size: 13px; color: var(--ink-3, #888); }
+.dm-ref { display: block; width: 100%; max-height: 42vh; object-fit: cover; border-radius: 14px; }
 .take-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .take-now small { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--ink-3, #888); }
 .take-now b { font-family: var(--mono); font-size: 26px; font-weight: 600; }

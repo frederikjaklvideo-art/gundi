@@ -15,7 +15,7 @@ const isGast = () => getMode() === 'gast';
 const TIPS = {
   ueberblick: 'Dein Fahrplan. Die umrandete Phase ist jetzt dran.',
   board: 'Der Look: Bilder, Links, Farben.',
-  shots: 'Jeder Shot mit Skizze – antippen, was passiert.',
+  shots: 'Jeder Shot: ein Satz und ein Referenzbild.',
   setplan: 'Kulisse, Licht und Kamera von oben.',
   location: 'Wo gedreht wird.',
   drehtag: 'Zeiten, Ort, Ablauf, Wetter.',

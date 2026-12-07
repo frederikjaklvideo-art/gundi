@@ -131,8 +131,7 @@ showTour = function (role, then) { setTimeout(() => runCoach(role, then), 250); 
 // ---------- Kurz-Tipps: beim ersten Öffnen eines Bereichs die 2–4 wichtigsten Knöpfe zeigen ----------
 const SECTION_TOURS = {
   shots: [
-    { sel: '[data-act="new-shot"]', t: 'Neuer Shot', d: 'Antippen, was passiert – die Skizze zeichnet sich selbst.' },
-    { sel: '.seg:has([data-act="shot-view"])', t: 'Liste oder Storyboard', d: 'Storyboard zeigt alle Skizzen wie beim Film – auch als PDF zum Ausdrucken.' },
+    { sel: '[data-act="new-shot"]', t: 'Neuer Shot', d: 'Ein Satz, was passiert – dazu ein Referenzbild.' },
     { sel: '.seg:has([data-act="shot-filter"])', t: 'Filter', d: 'Am Set nur die offenen Shots anzeigen.' },
   ],
   drehtag: [

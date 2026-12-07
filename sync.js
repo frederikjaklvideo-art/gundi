@@ -123,7 +123,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act="sb-signup"], [data-act="sb-out"], [data-act="sb-pull"], [data-act="sb-reset"]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  if (b.dataset.act === 'sb-out') { sbSignOut(); localStorageSet('gundi.syncRole', ''); localStorageSet('gundi.syncCursor', ''); render(); return; }
+  if (b.dataset.act === 'sb-out') { sbSignOut(); localStorageSet('gundi.syncRole', ''); localStorageSet('gundi.syncCursor', ''); _outbox = {}; saveOutbox(); _syncErr = ''; render(); return; }
   if (b.dataset.act === 'sb-reset') { localStorageSet('gundi.sbPending', ''); render(); return; }
   if (b.dataset.act === 'sb-pull') { const n = await sbPullSteckbriefe(false); await syncStart(); syncFlush(); if (!n) toast(syncReady() ? 'Alles auf dem neuesten Stand' : 'Keine neuen Steckbriefe'); render(); return; }
   const f = b.closest('form'), d = formData(f), err = f.querySelector('.err');
@@ -147,7 +147,7 @@ document.addEventListener('click', async e => {
 const SYNC_SKIP = new Set(['codes']);
 const syncRole = () => localStorageGet('gundi.syncRole') || '';
 const syncReady = () => !!((sbSession() || {}).access_token) && (syncRole() === 'chef' || syncRole() === 'team');
-const isDemoProj = p => !!p && (p.demo || /^Beispiel/.test(p.name || ''));
+const isDemoProj = p => !!p && (p.demo === true || (p.demo === undefined && /^Beispiel/.test(p.name || '')));
 function syncSkip(col, d) {
   if (SYNC_SKIP.has(col) || !d) return true;
   if (col === 'projects') return isDemoProj(d);
@@ -182,9 +182,11 @@ async function syncBlobs(rows) {
     if (_blobsUp.has(id)) continue;
     const b = await Store.getBlob(id); if (!b) continue;
     if (b.size > 4e6) { _blobsUp.add(id); continue; }
-    const u = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
-    await sbRest('docs', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body: [{ col: 'blob', id, data: { u }, updated_at: new Date().toISOString() }] });
-    _blobsUp.add(id); localStorageSet('gundi.blobsUp', JSON.stringify([..._blobsUp]));
+    try {
+      const u = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+      await sbRest('docs', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body: [{ col: 'blob', id, data: { u }, updated_at: new Date().toISOString() }] });
+      _blobsUp.add(id); localStorageSet('gundi.blobsUp', JSON.stringify([..._blobsUp]));
+    } catch (e) { if (/angemeldet|JWT|401/i.test(e.message)) throw e; console.warn('Bild hochladen', id, e); }
   }
 }
 let _flushing = false;
@@ -201,8 +203,8 @@ async function syncFlush() {
       part.forEach(([k, r]) => { if (_outbox[k] === r) delete _outbox[k]; });
       saveOutbox();
     }
-    localStorageSet('gundi.syncAt', String(Date.now()));
-  } catch (e) { console.warn('Sync hochladen', e); }
+    localStorageSet('gundi.syncAt', String(Date.now())); syncSetErr('');
+  } catch (e) { syncSetErr(e); console.warn('Sync hochladen', e); }
   finally { _flushing = false; if (Object.keys(_outbox).length) { clearTimeout(_flushT); _flushT = setTimeout(syncFlush, 15000); } }
 }
 
@@ -244,9 +246,9 @@ async function syncPull() {
       saveOutbox(); syncFlush();
       if (rows.length || Object.keys(_outbox).length) toast('Mit dem Team abgeglichen ✓');
     }
-    localStorageSet('gundi.syncAt', String(Date.now()));
+    localStorageSet('gundi.syncAt', String(Date.now())); syncSetErr('');
     if (changed) { _pendingEmit = true; syncEmitWhenIdle(); }
-  } catch (e) { _syncApplying = false; console.warn('Sync abholen', e); }
+  } catch (e) { _syncApplying = false; syncSetErr(e); console.warn('Sync abholen', e); }
   finally { _pulling = false; }
 }
 // Neu zeichnen erst, wenn gerade niemand tippt (sonst springt der Cursor weg)
@@ -256,6 +258,18 @@ function syncEmitWhenIdle() {
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || document.querySelector('.sheet')) { setTimeout(syncEmitWhenIdle, 2000); return; }
   _pendingEmit = false; Store.emit('*');
 }
+
+// Was zuletzt schiefging – für die Anzeige unter Mehr
+let _syncErr = '';
+function syncSetErr(e) {
+  const m = e ? String(e.message || e) : '';
+  const kind = !m ? '' : /angemeldet|JWT|401|expired/i.test(m) ? 'login' : 'netz';
+  if (kind === _syncErr) return;
+  _syncErr = kind;
+  if (kind === 'login') toast('Team-Konto abgemeldet – bitte unter Mehr neu anmelden');
+  if (location.hash === '#mehr' && !document.querySelector('.sheet')) render();
+}
+window.addEventListener('online', () => { if (syncReady()) { syncFlush(); syncPull(); } });
 
 // Bilder vom anderen Gerät erst holen, wenn sie gebraucht werden
 (function hookBlobs() {
@@ -303,6 +317,8 @@ function syncStatusLine() {
   if (!syncReady()) return `<form class="stack" data-form="sync-redeem" style="margin-top:4px"><p class="muted" style="margin:0">Noch nicht fürs Team freigeschaltet. Freddy gibt dir einen Code.</p>
     <div class="row"><input class="inp" name="code" placeholder="Freischalt-Code" autocapitalize="characters" style="flex:1;min-width:140px"><button class="btn primary">Freischalten</button></div><p class="faint err" style="margin:0;color:var(--bad)"></p></form>`;
   const at = +localStorageGet('gundi.syncAt') || 0, open = Object.keys(_outbox).length;
+  if (_syncErr === 'login') return `<p style="margin:4px 0 0;color:var(--bad)">Anmeldung abgelaufen – bitte abmelden und neu anmelden. ${open ? open + ' Änderungen warten.' : ''}</p>`;
+  if (_syncErr === 'netz' && open) return `<p class="faint" style="margin:4px 0 0">Kein Netz – ${open} Änderungen werden hochgeladen, sobald wieder Empfang da ist.</p>`;
   return `<p class="faint" style="margin:4px 0 0">${ic('check')} Projekte & Locations werden mit dem Team geteilt${at ? ' · zuletzt ' + new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : ''}${open ? ` · ${open} warten aufs Hochladen` : ''}</p>`;
 }
 document.addEventListener('submit', async e => {
