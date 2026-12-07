@@ -376,7 +376,7 @@ function projCard(p) {
   return `<a class="proj-card" href="#p/${p.id}/${UI.lastTab[p.id] || 'ueberblick'}">
     <div class="row" style="gap:6px"><span class="faint">${artLabel(p)} · ${h(FORMATS[p.format] || '')}</span><span class="spacer"></span><span class="pill ${STATUS_PILL[projStatus(p)] || ''}">${h(STATUS[projStatus(p)])}</span></div>
     <div class="name">${h(p.name)}</div>
-    <div class="meta">${d ? `<span>${fmtDate(d)}</span>${n != null && n >= 0 && n <= 14 ? `<span class="pill warm">${untilText(n)}</span>` : ''}` : '<span>Kein Termin</span>'}<span class="spacer"></span><span class="mono">${done}/${shots.length} ${W(p).shots}</span></div>
+    <div class="meta">${d ? `<span>${fmtDate(d)}</span>${n != null && n >= 0 && n <= 14 ? `<span class="pill warm">${untilText(n)}</span>` : ''}` : '<span>Kein Termin</span>'}<span class="spacer"></span><span class="mono">${done}/${shots.length} ${W(p).shots}</span></div>${byLine(p)}
     ${shots.length ? `<div class="bar"><span style="width:${done / shots.length * 100}%"></span></div>` : ''}</a>`;
 }
 function viewProjects() {
@@ -439,7 +439,7 @@ function newProjectSheet() {
 function viewProject(p, tab) {
   const ph = projNav(p).find(g => g.tabs.some(t => t[0] === tab)) || projNav(p)[0];
   const c = projCounts(p);
-  const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><button class="art-chip" data-act="art-change" data-pid="${p.id}">${artLabel(p)} ▾</button> ${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Termin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
+  const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><button class="art-chip" data-act="art-change" data-pid="${p.id}">${artLabel(p)} ▾</button> <button class="head-edit" data-fx="proj-basics" data-pid="${p.id}">${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Termin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}${(p.loc || {}).name ? ' · ' + h(p.loc.name) : ''} ✎</button></div><h1>${h(p.name)}</h1></div>
     <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<button class="icon-btn" data-act="proj-menu" data-id="${p.id}" aria-label="Projekt umbenennen, duplizieren oder löschen">${ic('more')}</button></div></div>
     <nav class="phase-switch">${projNav(p).map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="ph-${g.k} ${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
@@ -541,7 +541,7 @@ function tabShots(p) {
   return html + `<div class="shot-list">${shots.map(s => `<div class="shot ${isDone(s) ? 'done' : ''}" data-act="edit-shot" data-id="${s.id}">
       <div class="slate"><small>${tag(s)}</small>${s.n}</div>
       ${s.blob ? `<div class="thumb" data-blob="${s.blob}"></div>` : '<div></div>'}
-      <div style="min-width:0"><div class="title">${h(s.title || 'Shot ohne Titel')}</div><div class="sub">${h(meta(s))}${s.dur && shotKind(s, p) !== 'foto' ? ' · ' + fmtSec(s.dur) : ''}</div></div>
+      <div style="min-width:0"><div class="title">${h(s.title || 'Shot ohne Titel')}${byTag(s)}</div><div class="sub">${h(meta(s))}${s.dur && shotKind(s, p) !== 'foto' ? ' · ' + fmtSec(s.dur) : ''}</div></div>
       <div class="side"><button class="pill ${isDone(s) ? 'ok' : 'warn'}" data-act="toggle-shot" data-id="${s.id}">${isDone(s) ? (shotKind(s, p) === 'foto' ? 'fotografiert' : 'gedreht') : 'offen'}</button>
       <div class="order-btns"><button data-act="shot-up" data-id="${s.id}" aria-label="Nach oben">▲</button><button data-act="shot-down" data-id="${s.id}" aria-label="Nach unten">▼</button></div></div></div>`).join('')}</div>`;
 }
@@ -858,7 +858,7 @@ function tabPeople(p) {
   let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neue Person</button></div></div>${castPicker(p)}`;
   if (!ppl.length) return html + (contactsAll().length ? '' : `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Sobald sich Models registrieren, stehen sie hier zum Antippen. Oder leg jemanden neu an.</p><button class="btn primary" data-act="person-new" data-pid="${p.id}">Neue Person</button></div>`);
   return html + foodCard(ppl) + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
-    <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
+    <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b>${byTag(x)}<div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
     <div class="row" style="gap:6px">${x.role === 'Model / Darsteller' ? steckbriefPill(x) : ''}${x.role === 'Model / Darsteller' && hasSteckbrief(x) ? '' : `<button class="btn small ${x.role === 'Model / Darsteller' && !x.invited ? 'primary' : ''}" data-fx="invite" data-id="${x.id}">${x.invited ? 'Nochmal einladen' : 'Einladen'}</button>`}${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
 }
 const hasSteckbrief = x => !!(x.cid && (Store.get('contacts', x.cid) || {}).steckbrief);
@@ -1243,6 +1243,7 @@ async function onClick(e) {
       const p = project(id); if (!p) break;
       const s = openSheet(p.name, `<div class="stack" style="gap:10px">
         <button class="btn" id="pm-ren" style="justify-content:flex-start">✎ Umbenennen</button>
+        <button class="btn" data-fx="proj-basics" data-pid="${p.id}" style="justify-content:flex-start">📅 Termin, Format & Location ändern</button>
         <button class="btn" data-act="art-change" data-pid="${p.id}" style="justify-content:flex-start">🎬 Video / Fotos / Beides ändern</button>
         <button class="btn" id="pm-dup" style="justify-content:flex-start">⧉ Duplizieren</button>
         <button class="btn" id="pm-fin" style="justify-content:flex-start">${p.status === 'fertig' ? '↺ Wieder öffnen' : '✓ Projekt abschließen'}</button>
@@ -1384,7 +1385,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '7.6.1';
+const APP_VERSION = '7.7';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

@@ -89,11 +89,11 @@ tabShots = function (p) {
   const row = s => `<div class="shot ${isDone(s) ? 'done' : ''}" data-act="edit-shot" data-id="${s.id}">
       <div class="slate"><small>SHOT${shotKind(s, p) === 'foto' ? ' 📷' : ''}</small>${shotLabel(p.id, s)}</div>
       ${s.blob ? `<div class="thumb" data-blob="${s.blob}"></div>` : '<div></div>'}
-      <div style="min-width:0"><div class="title">${h(s.title || 'Shot ohne Titel')}</div><div class="sub">${h(meta(s))}</div></div>
+      <div style="min-width:0"><div class="title">${h(s.title || 'Shot ohne Titel')}${byTag(s)}</div><div class="sub">${h(meta(s))}</div></div>
       <div class="side"><button class="pill ${isDone(s) ? 'ok' : 'warn'}" data-act="toggle-shot" data-id="${s.id}">${isDone(s) ? 'gedreht' : 'offen'}</button>
       <div class="order-btns"><button data-act="shot-up" data-id="${s.id}" aria-label="Nach oben">▲</button><button data-act="shot-down" data-id="${s.id}" aria-label="Nach unten">▼</button></div></div></div>`;
   const groups = shotGroups(p.id).map(g => g.v ? `<section class="vid-group">
-      <button class="vid-head" data-fx="vid-edit" data-pid="${p.id}" data-id="${g.v.id}"><span class="vid-n">${g.i}</span><span class="vid-t"><b>🎬 ${h(g.v.title)}</b>
+      <button class="vid-head" data-fx="vid-edit" data-pid="${p.id}" data-id="${g.v.id}"><span class="vid-n">${g.i}</span><span class="vid-t"><b>🎬 ${h(g.v.title)}${byTag(g.v)}</b>
         <span class="faint">${[FMT_SHORT[g.v.format] || '', vidPeople(g.v).map(x => firstName(x.name)).join(', '), g.shots.length + ' Shot' + (g.shots.length === 1 ? '' : 's')].filter(Boolean).join(' · ')}</span>
         ${g.v.idea ? `<span class="muted vid-idea">${h(g.v.idea)}</span>` : ''}</span><span class="faint">✎</span></button>
       ${g.shots.length ? `<div class="shot-list">${g.shots.map(row).join('')}</div>` : ''}
@@ -147,4 +147,40 @@ document.addEventListener('click', async e => {
     addContactToProject(pid, cid);
     toast(c && c.key ? `${firstName(c.name)} ist dabei – sieht es gleich in der App` : `${firstName(c.name)} ist dabei`);
   }
+}, true);
+
+/* ==== Termin, Format & Location ändern (08.12.2026) ====
+   Ein Blatt für die Eckdaten – erreichbar über Tipp auf Datum/Format im Projektkopf oder Menü (…).
+   Termin wird in Projekt UND Drehtag (Dispo) gleich gesetzt, sonst zeigt die Karte das alte Datum. */
+function projBasicsSheet(pid) {
+  const p = project(pid); if (!p) return;
+  let fmt = p.format || '9:16', lid = p.locId || '';
+  const locs = locationsAll();
+  const s = openSheet('Termin, Format & Location', `
+    ${fld('Drehtermin', `<input class="inp" type="date" name="date" value="${h(projDate(p))}">`)}
+    <div class="sb-q"><span>Format</span><div class="chips" data-pk="fmt">${Object.entries(FORMATS).map(([k, l]) => `<button type="button" class="chip ${fmt === k ? 'on' : ''}" data-v="${k}">${h(l)}</button>`).join('')}</div></div>
+    <div class="sb-q"><span>Location</span><div class="chips" data-pk="loc"><button type="button" class="chip ${!lid ? 'on' : ''}" data-v="">Noch offen</button>${locs.map(l => `<button type="button" class="chip ${lid === l.id ? 'on' : ''}" data-v="${l.id}">${l.fav ? '★ ' : ''}${h(l.name)}</button>`).join('')}</div>
+      <a class="faint" href="#lib/orte" data-close style="font-size:13px">Neue Location in der Bibliothek anlegen ›</a></div>`,
+    `<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="pb-ok">Speichern</button>`);
+  s.addEventListener('click', e => {
+    const b = e.target.closest('[data-pk] [data-v]'); if (!b) return;
+    if (b.parentElement.dataset.pk === 'fmt') fmt = b.dataset.v; else lid = b.dataset.v;
+    b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+  });
+  s.querySelector('#pb-ok').onclick = () => {
+    const date = s.querySelector('[name=date]').value;
+    p.date = date; p.format = fmt;
+    if (!lid) { p.locId = ''; p.loc = {}; }
+    Store.put('projects', p, { silent: true });
+    const days = daysOf(pid);
+    if (date && !days.length) Store.put('days', { pid, date, call: '', wrap: '', place: '', address: '', schedule: [], contacts: [], notes: '' }, { silent: true });
+    else if (days[0] && days[0].date !== date) { days[0].date = date; Store.put('days', days[0], { silent: true }); }
+    if (lid && lid !== (project(pid).locId || '')) applyLocation(pid, lid);
+    Store.emit('projects'); Store.emit('days'); closeSheet(); toast('Gespeichert');
+  };
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fx="proj-basics"]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  projBasicsSheet(b.dataset.pid);
 }, true);
