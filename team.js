@@ -404,7 +404,20 @@ async function handlePaket(code) {
       const doc = Store.put('contacts', Object.assign(ex || {}, c), { silent: true }); names.push(c.name);
       if (c.steckbrief) Store.all('people').filter(x => x.cid === doc.id).forEach(x => { Object.assign(x, { name: doc.name, phone: doc.phone, email: doc.email || x.email, emergency: doc.emergency || x.emergency }); Store.put('people', x, { silent: true }); });
     }
+    // Projekte (von Brabe vorbereitet): gleicher Name schon da → nicht doppelt anlegen
+    let firstPid = null;
+    for (const pr of d.projects || []) {
+      if (projects().some(x => x.name === pr.name)) { names.push(pr.name + ' (schon da)'); continue; }
+      const art = pr.art || 'video';
+      const p = Store.put('projects', { name: pr.name, type: 'exakt', art, date: pr.date || '', format: pr.format || '9:16', status: 'planung', idea: pr.idea || '', notes: '', loc: {} }, { silent: true });
+      if (pr.date) Store.put('days', { pid: p.id, date: pr.date, call: '', wrap: '', place: '', address: '', schedule: [], contacts: [], notes: '' }, { silent: true });
+      if (typeof CHECK_TEMPLATES !== 'undefined') { let i = 0; for (const [ph, list] of Object.entries(checkItemsFor(art, CHECK_TEMPLATES.grund.items))) for (const text of list) Store.put('checks', { pid: p.id, phase: ph, text, done: false, n: i++ }, { silent: true }); }
+      const loc = pr.location && locationsAll().find(l => l.name === pr.location);
+      if (loc) applyLocation(p.id, loc.id);
+      firstPid = firstPid || p.id; names.push(pr.name);
+    }
     Store.emit('*');
+    if (firstPid || (d.projects || []).length) { location.replace('#projekte'); setTimeout(() => toast(`Angelegt: ${names.join(', ')}`), 300); return; }
     const st = (d.contacts || []).find(c => c.steckbrief);
     const pp = st ? Store.all('people').filter(x => { const c = x.cid && Store.get('contacts', x.cid); return c && c.key === st.key; }) : [];
     location.replace(pp.length ? `#p/${pp[0].pid}/personen` : d.locations && d.locations.length ? '#lib/orte' : '#lib/kontakte');
