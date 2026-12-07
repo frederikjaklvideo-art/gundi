@@ -42,11 +42,13 @@ function videoSheet(pid, id) {
   const p = project(pid), v = id ? Store.get('deliv', id) : null;
   const d = JSON.parse(JSON.stringify(v || { title: '', format: p.format === '16:9' ? '16:9' : '9:16', models: [], idea: '' }));
   d.models = d.models || [];
-  const ppl = peopleOf(pid);
+  // Personen im Projekt + alle Models aus der Kartei, die noch nicht dabei sind ('c:<Kontakt-ID>')
+  const inP = peopleOf(pid), inCids = new Set(inP.map(x => x.cid).filter(Boolean));
+  const ppl = [...inP.map(x => ({ id: x.id, name: x.name })), ...castContacts().filter(c => isModelC(c) && !inCids.has(c.id)).map(c => ({ id: 'c:' + c.id, name: c.name }))];
   const s = openSheet(v ? 'Video bearbeiten' : 'Neues Video', `
     ${fld('Wie heißt das Video?', `<input class="inp" name="title" value="${h(d.title)}" placeholder="z.B. Spiegel-Hook">`)}
     <div class="sb-q"><span>Format</span><div class="chips" data-vk="format">${Object.entries(FMT_SHORT).map(([f, l]) => `<button type="button" class="chip ${d.format === f ? 'on' : ''}" data-v="${f}">${l}</button>`).join('')}</div></div>
-    <div class="sb-q"><span>Wer ist zu sehen?</span>${ppl.length ? `<div class="chips" data-vk="models">${ppl.map(x => `<button type="button" class="chip ${d.models.includes(x.id) ? 'on' : ''}" data-v="${x.id}">${h(x.name)}</button>`).join('')}</div>` : '<span class="faint">Erst unter Organisieren → Personen eintragen.</span>'}</div>
+    <div class="sb-q"><span>Wer ist zu sehen?</span>${ppl.length ? `<div class="chips" data-vk="models">${ppl.map(x => `<button type="button" class="chip ${d.models.includes(x.id) ? 'on' : ''}" data-v="${x.id}">${h(x.name)}</button>`).join('')}</div>` : '<span class="faint">Noch keine Models registriert.</span>'}</div>
     ${fld('Idee / Hook <em>(optional)</em>', `<textarea class="inp" name="idea" rows="2" placeholder="Worum geht es? Was passiert in der ersten Sekunde?">${h(d.idea || '')}</textarea>`)}`,
     `${v ? '<button class="btn danger left" id="vd-del">Löschen</button>' : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="vd-ok">${v ? 'Speichern' : 'Anlegen'}</button>`);
   s.addEventListener('click', e => {
@@ -58,7 +60,10 @@ function videoSheet(pid, id) {
   s.querySelector('#vd-ok').onclick = () => {
     const f = formData(s); if (!f.title) { toast('Gib dem Video einen Namen'); return; }
     const doc = v || { pid, kind: 'video', platform: d.format === '16:9' ? 'YouTube' : 'TikTok', length: null, due: '', status: 'schnitt', versions: [], feedback: [], checks: {}, order: Date.now() };
-    Object.assign(doc, { title: f.title, idea: f.idea || '', format: d.format, models: d.models });
+    // Models aus der Kartei automatisch ins Projekt holen (→ Personen, Einladung geht raus)
+    const models = d.models.map(m => m.startsWith('c:') ? (addContactToProject(pid, m.slice(2), true) || {}).id : m).filter(Boolean);
+    if (models.length !== d.models.length || d.models.some(m => m.startsWith('c:'))) Store.emit('people');
+    Object.assign(doc, { title: f.title, idea: f.idea || '', format: d.format, models });
     Store.put('deliv', doc); closeSheet();
     if (!v) toast('Video angelegt – jetzt die Shots dazu');
   };
@@ -101,4 +106,45 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-fx="vid-new"], [data-fx="vid-edit"]'); if (!b) return;
   e.preventDefault();
   videoSheet(b.dataset.pid || (UI.route || {}).id, b.dataset.fx === 'vid-edit' ? b.dataset.id : null);
+}, true);
+
+
+/* ==== Wer ist dabei? (08.12.2026) ====
+   Alle Kontakte (registrierte Models zuerst) stehen im Projekt direkt zum Antippen bereit.
+   Antippen = beim Dreh dabei → Person im Projekt; bei Models mit Steckbrief geht die Einladung über
+   invitesPush() automatisch an ihr Gerät. Nochmal antippen = vom Dreh nehmen. */
+const isModelC = c => c.role === 'Model / Darsteller' || !!c.steckbrief;
+const castContacts = () => contactsAll().slice().sort((a, b) => (isModelC(b) - isModelC(a)) || String(a.name).localeCompare(String(b.name), 'de'));
+function addContactToProject(pid, cid, silent) {
+  const ex = peopleOf(pid).find(x => x.cid === cid); if (ex) return ex;
+  const c = Store.get('contacts', cid); if (!c) return null;
+  const role = c.role || (c.steckbrief ? 'Model / Darsteller' : 'Sonstiges');
+  return Store.put('people', { pid, cid, name: c.name, role, task: c.task || '', phone: c.phone || '', email: c.email || '', emergency: c.emergency || '', note: c.note || '', release: role === 'Model / Darsteller' ? 'offen' : 'nicht nötig' }, { silent });
+}
+function removePerson(id) {
+  const x = Store.get('people', id); if (!x) return;
+  videosOf(x.pid).filter(v => (v.models || []).includes(id)).forEach(v => { v.models = v.models.filter(m => m !== id); Store.put('deliv', v, { silent: true }); });
+  Store.del('people', id);
+}
+function castPicker(p) {
+  const all = castContacts(); if (!all.length) return '';
+  const inProj = new Map(peopleOf(p.id).filter(x => x.cid).map(x => [x.cid, x]));
+  const chip = c => `<button class="chip cast ${inProj.has(c.id) ? 'on' : ''}" data-fx="cast-toggle" data-pid="${p.id}" data-cid="${c.id}">${inProj.has(c.id) ? '✓ ' : '+ '}${h(c.name)}</button>`;
+  const models = all.filter(isModelC), rest = all.filter(c => !isModelC(c));
+  return `<div class="card flat cast-card"><div class="eyebrow">Wer ist beim Dreh dabei? <span class="faint" style="text-transform:none;letter-spacing:0">Antippen</span></div>
+    ${models.length ? `<div class="chips">${models.map(chip).join('')}</div>` : ''}
+    ${rest.length ? `<div class="faint cast-sub">Team &amp; andere</div><div class="chips">${rest.map(chip).join('')}</div>` : ''}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fx="cast-toggle"]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const pid = b.dataset.pid, cid = b.dataset.cid, c = Store.get('contacts', cid);
+  const x = peopleOf(pid).find(y => y.cid === cid);
+  if (x) {
+    if (!(await confirmSheet(`${firstName(x.name)} vom Dreh nehmen?`, 'Entfernen'))) return;
+    removePerson(x.id); toast(`${firstName(x.name)} ist nicht mehr dabei`);
+  } else {
+    addContactToProject(pid, cid);
+    toast(c && c.key ? `${firstName(c.name)} ist dabei – sieht es gleich in der App` : `${firstName(c.name)} ist dabei`);
+  }
 }, true);

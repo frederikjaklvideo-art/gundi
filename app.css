@@ -920,3 +920,6 @@ details.more-fold[open] > summary::after { transform: rotate(90deg); }
 .vid-hint { margin-bottom: 14px; gap: 12px; }
 .strip-vid { flex: none; align-self: center; font-size: 12px; font-weight: 700; color: var(--ink-2); padding: 0 4px 0 8px; white-space: nowrap; }
 .dm-vid { font-size: 13px; font-weight: 600; color: var(--tungsten-2, var(--ink-2)); margin-bottom: 2px; }
+.cast-card { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.cast-card .chip.cast { min-height: 40px; padding: 0 14px; font-size: 14.5px; }
+.cast-sub { font-size: 12.5px; margin-top: 2px; }

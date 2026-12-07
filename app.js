@@ -855,8 +855,8 @@ const ROLES = ['Model / Darsteller', 'Crew', 'Location', 'Sonstiges'];
 const RELEASE = [['offen', 'Einverständnis offen'], ['unterschrieben', 'Einverständnis unterschrieben'], ['nicht nötig', 'Nicht nötig']];
 function tabPeople(p) {
   const ppl = peopleOf(p.id);
-  let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neu</button><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten</button></div></div>`;
-  if (!ppl.length) return html + `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Wähle Leute aus deinen Kontakten oder leg sie neu an – sie landen dann automatisch in den Kontakten.</p><div class="row"><button class="btn primary" data-fx="contacts-pick" data-pid="${p.id}">Aus Kontakten wählen</button><button class="btn" data-act="person-new" data-pid="${p.id}">Neue Person</button></div></div>`;
+  let html = `<div class="sec-head"><h2>Personen</h2><div class="row" style="gap:8px"><button class="btn" data-act="person-new" data-pid="${p.id}">+ Neue Person</button></div></div>${castPicker(p)}`;
+  if (!ppl.length) return html + (contactsAll().length ? '' : `<div class="empty"><h3>Noch niemand eingetragen</h3><p>Sobald sich Models registrieren, stehen sie hier zum Antippen. Oder leg jemanden neu an.</p><button class="btn primary" data-act="person-new" data-pid="${p.id}">Neue Person</button></div>`);
   return html + foodCard(ppl) + ROLES.filter(r => ppl.some(x => (x.role || 'Sonstiges') === r)).map(r => `<div class="gear-group"><div class="eyebrow">${h(r)}</div>${ppl.filter(x => (x.role || 'Sonstiges') === r).map(x => `
     <div class="gear-row person-row" data-act="person-edit" data-id="${x.id}" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><b>${h(x.name)}</b><div class="faint">${[x.task, x.phone, x.email].filter(Boolean).map(h).join(' · ')}</div>${x.emergency ? `<div class="faint">Notfallkontakt: ${h(x.emergency)}</div>` : ''}</div>
     <div class="row" style="gap:6px">${x.role === 'Model / Darsteller' ? steckbriefPill(x) : ''}${x.role === 'Model / Darsteller' && hasSteckbrief(x) ? '' : `<button class="btn small ${x.role === 'Model / Darsteller' && !x.invited ? 'primary' : ''}" data-fx="invite" data-id="${x.id}">${x.invited ? 'Nochmal einladen' : 'Einladen'}</button>`}${x.role === 'Model / Darsteller' && x.release !== 'nicht nötig' ? (x.releaseDoc ? `<button class="btn small" data-fx="release-view" data-id="${x.id}">Einverständnis ansehen</button>` : `<button class="btn small warm" data-fx="release" data-id="${x.id}">Unterschreiben lassen</button>`) : ''}${x.role === 'Model / Darsteller' ? `<span class="pill ${x.release === 'unterschrieben' ? 'ok' : x.release === 'nicht nötig' ? '' : 'bad'}">${x.release === 'unterschrieben' ? 'Einverständnis ✓' : x.release === 'nicht nötig' ? 'nicht nötig' : 'Einverständnis fehlt'}</span>` : ''}</div></div>`).join('')}</div>`).join('');
@@ -926,7 +926,7 @@ function personSheet(pid, id) {
     if (isNewModel) setTimeout(() => inviteSheet(x.id), 250);
   };
   const del = s.querySelector('#ps-del');
-  if (del) del.onclick = async () => { closeSheet(); if (await confirmSheet(`${x.name} aus dem Projekt löschen?`)) Store.del('people', x.id); };
+  if (del) del.onclick = async () => { closeSheet(); if (await confirmSheet(`${x.name} aus dem Projekt löschen?`)) removePerson(x.id); };
 }
 
 // ---------- Packliste ----------
@@ -1383,7 +1383,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '7.5';
+const APP_VERSION = '7.6';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
