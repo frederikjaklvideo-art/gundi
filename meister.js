@@ -74,8 +74,8 @@ function meisterSteps() {
     { ch: 'Neues Projekt', keepSheet: true, sel: '.sheet [name=tpl]', t: 'Grundcheck', d: 'Fertige Checkliste gleich dazu. Angehakt lassen.' },
 
     // ---------- Im Projekt ----------
-    { ch: 'Im Projekt', sel: ['.proj-head', '#view h1'], t: 'Projektkopf', d: 'Name, Termin, Format. Rechts der Status: Idee → Planung → Dreh → Schnitt → Fertig.', route: P('ueberblick') },
-    { ch: 'Im Projekt', sel: '[data-act="proj-menu"]', t: '⋯ Menü', d: 'Umbenennen, duplizieren oder löschen.', route: P('ueberblick') },
+    { ch: 'Im Projekt', sel: ['.proj-head', '#view h1'], t: 'Projektkopf', d: 'Name, Termin, Format. Der Stand (Planung, Dreh, Schnitt) rechnet sich selbst aus.', route: P('ueberblick') },
+    { ch: 'Im Projekt', sel: '[data-act="proj-menu"]', t: '⋯ Menü', d: 'Umbenennen, duplizieren, abschließen oder löschen.', route: P('ueberblick') },
     { ch: 'Im Projekt', sel: '.art-chip', t: 'Art ändern', d: 'Antippen: Video, Fotos oder Beides. Es geht nichts verloren.', route: P('ueberblick') },
     { ch: 'Im Projekt', sel: ['.phase-switch', '#side .side-group'], t: '4 Phasen', d: 'Planen → Organisieren → Drehen → Danach. Jede hat ihre Farbe.', route: P('ueberblick') },
     { ch: 'Im Projekt', sel: ['.sub-chips', '#side .side-group'], t: 'Unterpunkte', d: 'Jede Phase hat Unterpunkte. Die Zahl zeigt, wie viel drin ist.', route: P('ueberblick') },

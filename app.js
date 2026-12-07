@@ -15,6 +15,16 @@ const MOVES = ['Statisch', 'Schwenk', 'Neigen', 'Fahrt', 'Gimbal', 'Handheld', '
 const SOUNDS = ['Originalton', 'Musik', 'Sprecher', 'Ohne Ton'];
 const STATUS = { idee: 'Idee', planung: 'Planung', dreh: 'Dreh', schnitt: 'Schnitt', fertig: 'Fertig' };
 const STATUS_PILL = { idee: '', planung: 'petrol', dreh: 'warm', schnitt: 'warn', fertig: 'ok' };
+// Status rechnet sich selbst aus – nur „Fertig“ setzt man von Hand (⋯ → Projekt abschließen)
+function projStatus(p) {
+  if (!p) return 'planung';
+  if (p.status === 'fertig') return 'fertig';
+  const shots = shotsOf(p.id), days = daysOf(p.id), t = todayIso();
+  if (shots.length && shots.every(s => goodTake(p.id, s.id) || s.status === 'gedreht')) return 'schnitt';
+  if (takesOf(p.id).length || days.some(d => d.date && d.date <= t)) return 'dreh';
+  if (shots.length || days.length || boardOf(p.id).length) return 'planung';
+  return 'idee';
+}
 const TYPES = { exakt: 'Exakt Clothing', kunde: 'Kundenauftrag', brand: 'Personal Brand', privat: 'Privat' };
 const TYPE_COLOR = { exakt: 'var(--tungsten)', kunde: 'var(--petrol)', brand: '#8a7bd8', privat: 'var(--ink-3)' };
 const FORMATS = { '9:16': 'Hochformat 9:16', '16:9': 'Querformat 16:9', beides: 'Beides' };
@@ -368,7 +378,7 @@ function projCard(p) {
   const done = shots.filter(s => goodTake(p.id, s.id)).length;
   const n = d ? daysUntil(d) : null;
   return `<a class="proj-card" href="#p/${p.id}/${UI.lastTab[p.id] || 'ueberblick'}">
-    <div class="row" style="gap:6px"><span class="faint">${artLabel(p)} · ${h(FORMATS[p.format] || '')}</span><span class="spacer"></span><span class="pill ${STATUS_PILL[p.status] || ''}">${h(STATUS[p.status] || 'Idee')}</span></div>
+    <div class="row" style="gap:6px"><span class="faint">${artLabel(p)} · ${h(FORMATS[p.format] || '')}</span><span class="spacer"></span><span class="pill ${STATUS_PILL[projStatus(p)] || ''}">${h(STATUS[projStatus(p)])}</span></div>
     <div class="name">${h(p.name)}</div>
     <div class="meta">${d ? `<span>${fmtDate(d)}</span>${n != null && n >= 0 && n <= 14 ? `<span class="pill warm">${untilText(n)}</span>` : ''}` : '<span>Kein Termin</span>'}<span class="spacer"></span><span class="mono">${done}/${shots.length} ${W(p).shots}</span></div>
     ${shots.length ? `<div class="bar"><span style="width:${done / shots.length * 100}%"></span></div>` : ''}</a>`;
@@ -376,13 +386,17 @@ function projCard(p) {
 function viewProjects() {
   const f = UI.projFilter;
   let ps = projects();
-  if (f === 'aktiv') ps = ps.filter(p => p.status !== 'fertig');
-  else if (f !== 'alle') ps = ps.filter(p => p.status === f);
+  ps = f === 'fertig' ? ps.filter(p => p.status === 'fertig') : ps.filter(p => p.status !== 'fertig');
   ps.sort((a, b) => (projDate(a) || '9999').localeCompare(projDate(b) || '9999'));
-  const chips = [['aktiv', 'Aktiv'], ...Object.entries(STATUS), ['alle', 'Alle']];
+  const chips = [['aktiv', 'Aktiv'], ['fertig', 'Fertig']];
   return `<div class="page-head"><h1>Projekte</h1><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>
     <div class="chips" style="margin-bottom:18px">${chips.map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-act="proj-filter" data-v="${k}">${l}</button>`).join('')}</div>
     ${ps.length ? `<div class="proj-grid">${ps.map(projCard).join('')}</div>` : `<div class="empty"><h3>Keine Projekte in dieser Ansicht</h3><button class="btn primary" data-act="new-project">Projekt anlegen</button></div>`}`;
+}
+function projFinish(p) {
+  if (!p) return;
+  if (p.status === 'fertig') { p.status = 'planung'; Store.put('projects', p); toast('Wieder offen'); return; }
+  p.status = 'fertig'; Store.put('projects', p); toast('Abgeschlossen ✓ – unter Projekte → Fertig'); go('#projekte');
 }
 function newProjectSheet() {
   let art = '';
@@ -411,7 +425,7 @@ function viewProject(p, tab) {
   const ph = projNav(p).find(g => g.tabs.some(t => t[0] === tab)) || projNav(p)[0];
   const c = projCounts(p);
   const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><button class="art-chip" data-act="art-change" data-pid="${p.id}">${artLabel(p)}</button> ${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Termin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
-    <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="icon-btn" data-act="proj-menu" data-id="${p.id}" aria-label="Projekt umbenennen, duplizieren oder löschen">${ic('more')}</button></div></div>
+    <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<button class="icon-btn" data-act="proj-menu" data-id="${p.id}" aria-label="Projekt umbenennen, duplizieren oder löschen">${ic('more')}</button></div></div>
     <nav class="phase-switch">${projNav(p).map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="ph-${g.k} ${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
   UI.lastTab['ph_' + p.id + ph.k] = tab;
@@ -447,7 +461,9 @@ function nextSteps(p) {
   const openChecks = allChecks.filter(c => c.phase === 'vor' && !c.done).length;
   if (!allChecks.length) L('Checkliste anlegen', `#p/${p.id}/checks`, 'Vorlage „Grundcheck“ mit einem Klick');
   else if (openChecks) L(`${openChecks} Punkte vor dem Dreh offen`, `#p/${p.id}/checks`, 'Checkliste');
-  if (shots.length && p.status === 'schnitt' && !delivsOf(p.id).length) L(artOf(p) === 'foto' ? 'Bildpakete für die Abgabe anlegen' : 'Abgaben anlegen', `#p/${p.id}/post`, artOf(p) === 'foto' ? 'Auswahl, Bearbeitung, Feedback' : 'Schnitt-Status und Feedback');
+  if (shots.length && projStatus(p) === 'schnitt' && !delivsOf(p.id).length) L(artOf(p) === 'foto' ? 'Bildpakete für die Abgabe anlegen' : 'Abgaben anlegen', `#p/${p.id}/post`, artOf(p) === 'foto' ? 'Auswahl, Bearbeitung, Feedback' : 'Schnitt-Status und Feedback');
+  const dl = delivsOf(p.id);
+  if (p.status !== 'fertig' && dl.length && dl.every(x => x.status === 'geliefert')) L('Projekt abschließen', `#p/${p.id}/ueberblick`, 'Alles geliefert – kommt dann unter „Fertig“', 'proj-finish');
   return s;
 }
 function phaseState(p) {
@@ -1231,6 +1247,7 @@ async function onClick(e) {
     case 'new-project': newProjectSheet(); break;
     case 'sp-full': { const on = !document.body.classList.contains('sp-full'); document.body.classList.toggle('sp-full', on); b.textContent = on ? '✕ Schließen' : '⤢ Vollbild'; setTimeout(() => { const f = document.querySelector('#sp-frame'); if (f) f.contentWindow.dispatchEvent(new Event('resize')); }, 60); break; }
     case 'sb-pdf': storyboardPdf(project(pid)); break;
+    case 'proj-finish': { e.preventDefault(); const m = (b.getAttribute('href') || '').match(/#p\/([^/]+)/); if (m) projFinish(project(m[1])); break; }
     case 'open-idea': {
       if (!location.hash.endsWith('/ueberblick')) { go(b.getAttribute('href')); await new Promise(r => setTimeout(r, 200)); }
       const d = document.querySelector('details.more'); if (d) d.open = true;
@@ -1247,6 +1264,7 @@ async function onClick(e) {
       const s = openSheet(p.name, `<div class="stack" style="gap:10px">
         <button class="btn" id="pm-ren" style="justify-content:flex-start">✎ Umbenennen</button>
         <button class="btn" id="pm-dup" style="justify-content:flex-start">⧉ Duplizieren</button>
+        <button class="btn" id="pm-fin" style="justify-content:flex-start">${p.status === 'fertig' ? '↺ Wieder öffnen' : '✓ Projekt abschließen'}</button>
         <button class="btn danger" id="pm-del" style="justify-content:flex-start">🗑 Projekt löschen</button></div>`, `<button class="btn" data-close>Schließen</button>`);
       s.querySelector('#pm-ren').onclick = () => {
         closeSheet();
@@ -1255,6 +1273,7 @@ async function onClick(e) {
         const save = () => { const v = inp.value.trim(); if (!v) { toast('Gib dem Projekt einen Namen'); return; } p.name = v; Store.put('projects', p); closeSheet(); toast('Umbenannt'); };
         r.querySelector('#pm-ok').onclick = save; inp.onkeydown = e2 => { if (e2.key === 'Enter') save(); };
       };
+      s.querySelector('#pm-fin').onclick = () => { closeSheet(); projFinish(p); };
       s.querySelector('#pm-dup').onclick = () => { closeSheet(); const fake = document.createElement('button'); fake.dataset.act = 'dup-project'; fake.dataset.id = id; document.body.appendChild(fake); fake.click(); fake.remove(); };
       s.querySelector('#pm-del').onclick = () => { closeSheet(); const fake = document.createElement('button'); fake.dataset.act = 'del-project'; fake.dataset.id = id; document.body.appendChild(fake); fake.click(); fake.remove(); };
       break;
@@ -1402,7 +1421,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.5';
+const APP_VERSION = '6.6';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
