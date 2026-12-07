@@ -170,3 +170,62 @@ function startMeister() {
   closeSheet(); document.querySelectorAll('.coach, .chef-hello').forEach(x => x.remove());
   setTimeout(() => runCoach('team', null, meisterSteps(), 'gundi.meisterDone', { full: true, force: true }), 300);
 }
+
+// ---------- Mitarbeiter-Tutorial (Moritz): ganze App, leicht erklärt, ohne Chef-Sachen ----------
+function teamSteps() {
+  const all = meisterSteps();
+  const key = s => s.ch + '|' + s.t;
+  // Was nur Freddy betrifft, fällt raus
+  const drop = new Set(['Start|Das große Tutorial', 'Start|So läuft es', 'Aufbau|Du bist Chef', 'Aufbau|Drei Rollen', 'Aufbau|Moritz',
+    'Einrichten|Team-Konto', 'Einrichten|Deine Nummer', 'Einrichten|Absender', 'Einrichten|Als Model ansehen', 'Einrichten|Sicherung', 'Einrichten|Zugänge & Codes',
+    'Einrichten|Moritz einladen', 'Einrichten|Gemeinsam arbeiten', 'Einrichten|Model-Codes', 'Danach|Zeit', 'Ende|Fertig!',
+    'Einrichten|Tutorials', 'Einrichten|Kurz-Tipps', 'Aufbau|Hell / Dunkel', 'Im Projekt|Erklärzeile', 'Planen|Setplan: Licht', 'Planen|Setplan: Menü ⋯', 'Startseite|Kacheln', 'Bibliothek|Stammort']);
+  // Texte, die für Moritz anders heißen
+  const say = {
+    'Start|Keine Sorge': 'Alles passiert im Beispielprojekt. Du kannst nichts kaputt machen.',
+    'Aufbau|Models': 'Models bekommen nur einen Link. Sie sehen ihren Termin, den Ort und den Ablauf. Sonst nichts.',
+    'Aufbau|Start': 'Die Startseite: nächster Dreh, was ansteht, Kalender.',
+    'Aufbau|Mehr': 'Team-Konto, Hilfe und deine Angaben.',
+    'Aufbau|Das i': 'Unsicher? Auf jeder Seite gibt es ein kleines i. Antippen erklärt den Bereich in einem Satz.',
+    'Bibliothek|Equipment': 'Lampen, Kamera, Stative. Die Lampen tauchen danach im Setplan auf.',
+    'Organisieren|Was das Model sieht': 'Termin, Treffpunkt, Ort mit Route und das nächste Krankenhaus.',
+    'Organisieren|Einverständnis': 'Am Set unterschreibt das Model auf dem Handy. Wird als Bild gespeichert.',
+    'Danach|Feedback': 'Änderungswunsch? Mit Zeitcode eintragen, z. B. „bei 0:12 schneller“. Erledigt = abhaken.',
+    'Danach|Zahlen eintragen': 'Zwei Tage nach dem Posten: Aufrufe, Likes, Shares eintragen. Die App erinnert daran.',
+  };
+  const head = [
+    { ch: 'Start', t: `Hi${myName() ? ' ' + myName() : ''}! 👋`, d: 'Ich zeig dir jetzt die ganze App. Schritt für Schritt, ca. 20 Minuten. Nimm dir kurz Zeit.', route: '#start' },
+    { ch: 'Start', t: 'So geht das Tutorial', d: 'Lies den Text und tipp auf „Weiter“. Mit „Zurück“ gehst du einen Schritt zurück.', route: '#start' },
+    { ch: 'Start', t: 'Wofür die App da ist', d: 'Hier planen wir jeden Exakt-Dreh. Von der Idee über den Drehtag bis zum fertigen Video.', route: '#start' },
+    { ch: 'Start', t: 'Was du machst', d: 'Du planst, organisierst und hakst am Set ab. Zugänge und Codes macht Freddy.', route: '#start' },
+  ];
+  const sync = [
+    { ch: 'Gemeinsam', sel: ['.sb-mini', '[data-form="sb-login"]', '#view'], t: 'Team-Konto – ganz wichtig', d: 'Hier meldest du dich einmal mit E-Mail und Passwort an. Neu? „Neu registrieren“.', route: '#mehr' },
+    { ch: 'Gemeinsam', sel: ['.sb-mini', '[data-form="sb-login"]', '#view'], t: 'Freischalten', d: 'Danach schickt dir Freddy einen Freischalt-Code. Den tippst du hier ein.', route: '#mehr' },
+    { ch: 'Gemeinsam', t: 'Ab dann automatisch', d: 'Was du änderst, sieht Freddy nach ein paar Sekunden. Und du siehst alles von ihm.', route: '#mehr' },
+    { ch: 'Gemeinsam', t: 'Ohne Netz?', d: 'Kein Problem. Die App merkt sich alles und schickt es, sobald du wieder Empfang hast.', route: '#mehr' },
+  ];
+  const tail = [
+    { ch: 'Ende', t: 'Fragen?', d: 'Mehr → Hilfe. Oder das kleine i auf jeder Seite. Oder Freddy fragen.', route: '#start' },
+    { ch: 'Ende', t: 'Fertig! 🎬', d: 'Nochmal ansehen: Menü ☰ → Tutorial.', route: '#start', last: true },
+  ];
+  const body = all.filter(s => !drop.has(key(s)) && s.ch !== 'Hinter den Kulissen' && s.ch !== 'Start' && s.ch !== 'Ende')
+    .map(s => say[key(s)] ? Object.assign({}, s, { d: say[key(s)] }) : s);
+  const keep = all.filter(s => key(s) === 'Start|Keine Sorge').map(s => Object.assign({}, s, { d: say[key(s)] }));
+  return [...head, ...keep, ...body, ...sync, ...tail].map(s => Object.assign({ next: true }, s));
+}
+function startTeamTutorial() {
+  if (getRole() !== 'team') return;
+  closeSheet(); document.querySelectorAll('.coach').forEach(x => x.remove());
+  setTimeout(() => runCoach('team', () => {
+    // Danach keine Kurz-Tipps mehr pro Bereich – er hat alles schon gesehen
+    localStorageSet('gundi.tour.team', '1');
+    try { Object.keys(SECTION_TOURS).forEach(k => localStorageSet('gundi.st.' + k, '1')); } catch (e) { }
+    go('#start'); render();
+  }, teamSteps(), 'gundi.teamTutorial', { full: true, force: true, label: 'Tutorial' }), 300);
+}
+// Für Mitarbeiter ersetzt das große Tutorial das kurze
+(function () {
+  const base = showTour;
+  showTour = function (role, then) { if (role === 'team' && getRole() === 'team') { startTeamTutorial(); return; } return base(role, then); };
+})();

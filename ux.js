@@ -60,7 +60,7 @@ function openMenu() {
       ${tile('#start', 'home', 'Start', 'Kalender, Demnächst')}${tile('#projekte', 'grid', 'Projekte')}${tile('#dreh', 'rec', 'Dreh-Modus', 'heute / nächster')}${tile('#lib/ideen', 'idea', 'Ideen')}
       ${tile('#lib/kontakte', 'users', 'Kontakte')}${tile('#lib/orte', 'pin', 'Locations')}${tile('#lib/refs', 'image', 'Referenzen')}${tile('#lib/musik', 'music', 'Musik')}${tile('#lib/gear', 'camera', 'Equipment')}${tile('#auswertung', 'chart', 'Auswertung', 'Was funktioniert')}</div>
     <div class="menu-sec">Werkzeuge & Hilfe</div><div class="menu-grid">
-      ${tile('#hilfe', 'help', 'Hilfe')}${btn('tour', 'play', 'Tutorial', 'data-v="team"')}${tile('#mehr', 'gear', 'Einstellungen', 'Sicherung, Darstellung')}${canManage() ? tile('#zugang', 'key', 'Zugänge', 'Codes vergeben') + btn('preview-model', 'eye', 'Als Model ansehen') : ''}</div>`);
+      ${tile('#hilfe', 'help', 'Hilfe')}${btn('tour', 'play', 'Tutorial', 'data-v="team"')}${tile('#mehr', 'gear', 'Einstellungen', 'Sicherung, Darstellung')}${isChef() ? tile('#zugang', 'key', 'Zugänge', 'Codes vergeben') + btn('preview-model', 'eye', 'Als Model ansehen') : ''}</div>`);
   return s;
 }
 

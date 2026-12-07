@@ -102,7 +102,7 @@ function runCoach(role, then, given, doneKey, opts = {}) {
     if (!el && s.route && retry === 0) { location.hash = s.route; setTimeout(() => show(1), 450); return; }
     if (!el && retry < 3) { setTimeout(() => show(retry + 1), 300); return; }
     if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
-    body.innerHTML = `<div class="coach-step">${mini ? 'Kurz gezeigt · ' : opts.full ? `Profi-Tutorial · ${h(s.ch || '')} · ` : ''}${i + 1} / ${steps.length}</div><b>${h(s.t)}</b><p>${h(s.d).replace(/\n/g, '<br>')}</p>
+    body.innerHTML = `<div class="coach-step">${mini ? 'Kurz gezeigt · ' : opts.full ? `${opts.label || 'Profi-Tutorial'} · ${h(s.ch || '')} · ` : ''}${i + 1} / ${steps.length}</div><b>${h(s.t)}</b><p>${h(s.d).replace(/\n/g, '<br>')}</p>
       ${opts.full ? `<div class="coach-prog"><i style="width:${Math.round((i + 1) / steps.length * 100)}%"></i></div>` : ''}
       <div class="row" style="justify-content:space-between;margin-top:10px">${mini ? '<button class="coach-skip coach-off">Keine Tipps mehr</button>' : '<button class="coach-skip">Beenden</button>'}${opts.full && i > 0 ? '<button class="btn small ghost coach-back">Zurück</button>' : ''}${s.next || !el ? `<button class="btn primary small coach-next">${s.last ? 'Fertig' : 'Weiter'}</button>` : '<span class="coach-hint">👆 Tipp drauf</span>'}</div>`;
     place();

@@ -45,12 +45,12 @@ function viewLocked() {
       <input class="inp mono" name="code" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;font-size:18px;letter-spacing:.06em">
       <div class="faint" id="unlock-err" style="color:var(--bad);min-height:18px;text-align:center"></div>
       <button class="btn primary" style="min-height:50px">Freischalten</button></form>
-    <p class="faint" style="max-width:300px">Den Code bekommst du von Freddy oder Moritz.</p></div>`;
+    <p class="faint" style="max-width:300px">Den Code bekommst du von Freddy.</p></div>`;
 }
 
 // ---------- Zugänge verwalten (nur Chef) ----------
 function viewAccess() {
-  if (!canManage()) return `<div class="empty"><h3>Nur für Chef und Mitarbeiter</h3></div>`;
+  if (!isChef()) return `<div class="empty"><h3>Zugänge vergibt nur Freddy</h3></div>`;
   const list = Store.all('codes').sort((a, b) => b.createdAt - a.createdAt);
   return `<div class="page-head"><div><div class="eyebrow">${isChef() ? 'Chef' : 'Team'}</div><h1>Zugänge</h1></div></div>
     <form class="card stack" data-form="new-code"><div class="form-grid">
@@ -76,7 +76,7 @@ document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-form="unlock"], [data-form="new-code"], [data-form="upgrade"]'); if (!f) return;
   e.preventDefault(); e.stopPropagation();
   if (f.dataset.form === 'new-code') {
-    const d = formData(f); if (d.role === 'team' && !isChef()) { toast('Mitarbeiter-Codes vergibt nur der Chef'); return; }
+    const d = formData(f); if (!isChef()) { toast('Codes vergibt nur Freddy'); return; }
     const code = await makeCode(d.role);
     Store.put('codes', { code, role: d.role, who: d.who || '' }); toast('Code erstellt'); return;
   }
@@ -99,7 +99,7 @@ document.addEventListener('click', async e => {
   switch (b.dataset.fx) {
     case 'code-share': e.preventDefault(); shareCode(b.dataset.id); break;
     case 'code-del': e.preventDefault(); if (await confirmSheet('Code aus deiner Liste löschen? (Wer ihn schon eingegeben hat, bleibt freigeschaltet.)', 'Löschen')) Store.del('codes', b.dataset.id); break;
-    case 'preview-model': e.preventDefault(); closeSheet(); localStorageSet('gundi.preview', '1'); go('#start'); render(); toast('Vorschau: So sieht es für Models aus'); break;
+    case 'preview-model': e.preventDefault(); if (!isChef()) break; closeSheet(); localStorageSet('gundi.preview', '1'); go('#start'); render(); toast('Vorschau: So sieht es für Models aus'); break;
     case 'preview-end': e.preventDefault(); localStorageSet('gundi.preview', ''); go('#start'); render(); break;
     case 'upgrade': e.preventDefault(); { const s = openSheet('Code eingeben', `<form class="stack" data-form="upgrade"><input class="inp mono" name="code" placeholder="Code" autocapitalize="characters" style="text-align:center;font-size:18px"><div class="faint err" style="color:var(--bad);min-height:18px"></div><button class="btn primary">Freischalten</button></form>`); } break;
   }
@@ -108,7 +108,7 @@ document.addEventListener('click', async e => {
 // ---------- Persönliche Begrüßung: Chef (Freddy, nur mit 0638) und Mitarbeiter (mit Namen) ----------
 const CHEF_NAME = 'Freddy';
 const isTeamMember = () => getRole() === 'team';
-const canManage = () => isChef() || isTeamMember(); // Model-Codes vergeben, Model-Vorschau
+const canManage = () => isChef() || isTeamMember(); // im Team arbeiten (Team-Konto). Codes, Zugänge, Model-Vorschau: nur isChef()
 function myName() { return isChef() ? CHEF_NAME : (localStorageGet('gundi.myName') || '').trim(); }
 function chefHello(force) {
   if (!(isChef() || isTeamMember()) || isPreview()) return;

@@ -331,6 +331,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act="sync-code"]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
+  if (!isChef()) return;
   if (!syncReady()) { toast('Erst unter Mehr mit deinem Team-Konto anmelden'); return; }
   try {
     const code = await syncMakeTeamCode();
