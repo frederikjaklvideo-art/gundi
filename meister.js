@@ -132,8 +132,7 @@ function meisterSteps() {
 
     // ---------- Drehen ----------
     { ch: 'Drehen', sel: ['#tabbar a.dreh', '.phase-switch .dreh'], t: 'Am Drehtag', d: 'Runder Knopf unten – direkt in den Dreh-Modus.', route: P('set') },
-    { ch: 'Drehen', sel: ['.dm-top', '.proj-body'], t: 'Oben', d: 'Uhr, Zeitplan-Stand, Dispo, 112 und Sucher.', route: P('set') },
-    { ch: 'Drehen', sel: ['[data-fx="viewfinder"]', '.dm-top'], t: 'Sucher', d: 'Kamera mit Rahmen fürs Format – zum Zeigen, wie der Shot aussieht.', route: P('set') },
+    { ch: 'Drehen', sel: ['.dm-top', '.proj-body'], t: 'Oben', d: 'Uhr, Zeitplan-Stand, Dispo und 112.', route: P('set') },
     { ch: 'Drehen', sel: ['.shot-strip', '.proj-body'], t: 'Shot-Leiste', d: 'Alle Shots als Nummern. ✓ = im Kasten. Antippen zum Springen.', route: P('set') },
     { ch: 'Drehen', sel: ['.cur-shot', '.proj-body'], t: 'Aktueller Shot', d: 'Skizze und alle Infos groß.', route: P('set') },
     { ch: 'Drehen', sel: ['.timer', '.cur-shot'], t: 'Stoppuhr', d: '„Take läuft“ – misst die Länge. Bei Fotos gibt es keine Stoppuhr.', route: P('set') },

@@ -962,7 +962,7 @@ function tabSet(p) {
   const day = daysOf(p.id).find(d => d.date === t) || daysOf(p.id).find(d => d.date >= t) || daysOf(p.id)[0];
   const hosp = (day && day.hospital) || {};
   const top = `<div class="dm-top"><div class="dm-clock"><small>Jetzt</small><b id="dm-clock">${clockNow()}</b></div>${paceCard(p)}
-    <div class="dm-quick"><a class="btn" href="#p/${p.id}/drehtag">Dispo</a><a class="btn danger" href="tel:112">112</a><button class="btn" data-fx="viewfinder" data-pid="${p.id}">Sucher</button></div></div>`;
+    <div class="dm-quick"><a class="btn" href="#p/${p.id}/drehtag">Dispo</a><a class="btn danger" href="tel:112">112</a></div></div>`;
   const w = W(p);
   if (!shots.length) return top + `<div class="empty"><h3>Erst ${w.shots} anlegen</h3><p>Hier hakst du am Set alles ab – mit Notiz.</p><a class="btn primary" href="#p/${p.id}/shots">Zur ${w.list}</a></div>`;
   let cur = Store.get('shots', UI.currentShot[p.id]);
@@ -1388,7 +1388,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.2';
+const APP_VERSION = '6.3';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

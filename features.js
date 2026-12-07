@@ -224,7 +224,6 @@ document.addEventListener('click', e => {
     case 'deliv-new': e.preventDefault(); delivSheet(pid, null); break;
     case 'deliv-open': e.preventDefault(); delivSheet(null, id); break;
     case 'timer': e.preventDefault(); UI.timer = UI.timer && UI.timer.sid === id ? null : { sid: id, start: Date.now() }; render(); break;
-    case 'viewfinder': e.preventDefault(); if (typeof openViewfinder === 'function') openViewfinder(pid || null); break;
     case 'release-view': e.preventDefault(); showRelease(id); break;
   }
 }, true);

@@ -388,24 +388,6 @@ button.gear-row { font: inherit; color: inherit; width: 100%; text-align: left; 
 /* Unterschrift */
 .sig { width: 100%; max-width: 600px; aspect-ratio: 3 / 1; border: 1px solid var(--line-2); border-radius: var(--r-s); background: #fff; touch-action: none; }
 
-/* Sucher */
-.vf { position: fixed; inset: 0; z-index: 150; background: #000; color: #fff; display: flex; flex-direction: column; }
-.vf-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.vf-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center; }
-.vf-frame { position: absolute; border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); pointer-events: none; }
-.vf-frame::before, .vf-frame::after { content: ""; position: absolute; inset: 33.33% 0; border-top: 1px solid rgba(255, 255, 255, .25); border-bottom: 1px solid rgba(255, 255, 255, .25); }
-.vf-frame::after { inset: 0 33.33%; border: 0; border-left: 1px solid rgba(255, 255, 255, .25); border-right: 1px solid rgba(255, 255, 255, .25); }
-.vf-info { position: absolute; left: 50%; transform: translateX(-50%); top: calc(12px + var(--sat)); background: rgba(0, 0, 0, .6); border-radius: 999px; padding: 6px 14px; font-family: var(--mono); font-size: 13px; white-space: nowrap; }
-.vf-bar { padding: 12px max(14px, var(--sar)) calc(14px + var(--sab)) max(14px, var(--sal)); display: flex; flex-direction: column; gap: 10px; background: #000; }
-.vf-bar .lenses { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.vf-bar .lenses button { flex: none; border: 1px solid #444; background: #111; color: #ddd; border-radius: 999px; padding: 7px 13px; font-family: var(--mono); font-size: 13px; cursor: pointer; }
-.vf-bar .lenses button.on { background: var(--tungsten-2); color: #1b1206; border-color: var(--tungsten-2); }
-.vf-bar input[type=range] { width: 100%; accent-color: var(--tungsten-2); }
-.vf-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-.vf-row .btn { background: #1a1a1a; color: #fff; border-color: #444; }
-.vf-shoot { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: #fff; box-shadow: inset 0 0 0 3px #000; cursor: pointer; flex: none; }
-.vf-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #ccc; }
-
 /* Fenster (Sheets) */
 .sheet-bg { position: fixed; inset: 0; z-index: 100; background: rgba(8, 8, 8, .42); display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadein .15s; }
 @keyframes fadein { from { opacity: 0; } }
