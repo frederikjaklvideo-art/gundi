@@ -43,7 +43,7 @@ function profileContact() {
   const p = getProfile(); if (!p) return null;
   const linkKey = localStorageGet('gundi.inviteKey');
   if (linkKey && p.key !== linkKey) { p.key = linkKey; localStorageSet('gundi.profile', JSON.stringify(p)); }
-  if (!p.key) { p.key = 'm-' + Math.random().toString(36).slice(2, 10); localStorageSet('gundi.profile', JSON.stringify(p)); }
+  if (!p.key) { p.key = 'm-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); localStorageSet('gundi.profile', JSON.stringify(p)); }
   return { key: p.key, name: p.name, first: p.first || '', last: p.last || '', role: 'Model / Darsteller', task: 'Model', phone: p.phone, email: p.email || '', emergency: p.emergency || '', adult: p.adult || '', diet: p.diet || '', allergies: p.allergies || '' };
 }
 let _psBusy = false;
@@ -63,7 +63,7 @@ async function profileMessage() {
   const p = getProfile(); if (!p) return null;
   const linkKey = localStorageGet('gundi.inviteKey');
   if (linkKey && p.key !== linkKey) { p.key = linkKey; localStorageSet('gundi.profile', JSON.stringify(p)); }
-  if (!p.key) { p.key = 'm-' + Math.random().toString(36).slice(2, 10); localStorageSet('gundi.profile', JSON.stringify(p)); }
+  if (!p.key) { p.key = 'm-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); localStorageSet('gundi.profile', JSON.stringify(p)); }
   const contact = { key: p.key, steckbrief: Date.now(), name: p.name, role: 'Model / Darsteller', task: 'Model', phone: p.phone, email: p.email || '', emergency: p.emergency || '', adult: p.adult || '', diet: p.diet || '', allergies: p.allergies || '' };
   const url = `${location.origin}${location.pathname}#paket=${await packData({ app: 'gundi', kind: 'paket', contacts: [contact] })}`;
   const info = [`${p.name} · ${p.phone}`, p.email, p.adult && 'Volljährig: ' + p.adult, p.diet && 'Essen: ' + DIET_LABEL[p.diet], p.allergies && 'Allergien: ' + p.allergies, p.emergency && 'Notfall: ' + p.emergency].filter(Boolean);

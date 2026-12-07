@@ -144,7 +144,7 @@ document.addEventListener('click', async e => {
 // Bilder liegen als eigene Zeilen (col = 'blob') und werden erst geholt, wenn sie angezeigt werden.
 // Nicht geteilt: Zugangscodes und das Beispielprojekt (Tutorial läuft darin).
 // ======================================================================
-const SYNC_SKIP = new Set(['codes']);
+const SYNC_SKIP = new Set(['codes', 'invites']); // Einladungen laufen über die eigene Tabelle "invites"
 const syncRole = () => localStorageGet('gundi.syncRole') || '';
 const syncReady = () => !!((sbSession() || {}).access_token) && (syncRole() === 'chef' || syncRole() === 'team');
 const isDemoProj = p => !!p && (p.demo === true || (p.demo === undefined && /^Beispiel/.test(p.name || '')));
@@ -340,3 +340,72 @@ document.addEventListener('click', async e => {
       `<button class="btn primary" data-close>Fertig</button>`);
   } catch (x) { toast('Code erstellen: ' + x.message); }
 }, true);
+
+// ======================================================================
+// Einladungen ohne Link (07.12.2026)
+// Chef/Team: Jede Person im Projekt, deren Kontakt einen Steckbrief-Schlüssel hat, bekommt automatisch
+// eine Einladung in der Tabelle "invites" (contact_id = Schlüssel). Ändert sich etwas, wird sie aktualisiert,
+// fliegt die Person raus, wird sie gelöscht.
+// Model (ohne Konto): fragt mit dem Schlüssel aus seinem Steckbrief nur die eigenen Einladungen ab.
+// ======================================================================
+const invKeyOf = x => { const c = x && x.cid ? Store.get('contacts', x.cid) : null; return c && c.key && c.key.length >= 10 ? c.key : ''; };
+let _invPushing = false, _invPushT = null;
+async function invitesPush() {
+  if (_invPushing || !syncReady() || isPreview()) return;
+  _invPushing = true;
+  try {
+    let sent; try { sent = JSON.parse(localStorageGet('gundi.invSent') || '{}'); } catch (e) { sent = {}; }
+    const want = {};
+    for (const x of Store.all('people')) {
+      const p = project(x.pid); if (!p || isDemoProj(p)) continue;
+      const key = invKeyOf(x); if (!key) continue;
+      const data = buildInvite(x.pid, x.id, true); delete data.sent;
+      want['sb-' + x.id] = { id: 'sb-' + x.id, contact_id: key, data };
+    }
+    // neu oder geändert → hochladen
+    const up = Object.values(want).filter(r => sent[r.id] !== JSON.stringify(r.data) + r.contact_id);
+    if (up.length) {
+      await sbRest('invites', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body: up.map(r => Object.assign({}, r, { updated_at: new Date().toISOString() })) });
+      up.forEach(r => { sent[r.id] = JSON.stringify(r.data) + r.contact_id; });
+    }
+    // Person entfernt oder Projekt gelöscht → Einladung weg (nur, wenn gerade frisch abgeglichen wurde)
+    if (Date.now() - (+localStorageGet('gundi.syncAt') || 0) < 60000) {
+      const rows = await sbRest('invites?select=id', { auth: true }) || [];
+      const gone = rows.map(r => r.id).filter(id => id.startsWith('sb-') && !want[id]);
+      if (gone.length) await sbRest('invites?id=in.(' + gone.map(encodeURIComponent).join(',') + ')', { method: 'DELETE', auth: true, prefer: 'return=minimal' });
+      gone.forEach(id => delete sent[id]);
+    }
+    localStorageSet('gundi.invSent', JSON.stringify(sent));
+  } catch (e) { console.warn('Einladungen hochladen', e); }
+  finally { _invPushing = false; }
+}
+Store.on(col => { if (['people', 'projects', 'days', 'tasks', 'contacts', 'locations', '*'].includes(col)) { clearTimeout(_invPushT); _invPushT = setTimeout(invitesPush, 2500); } });
+setInterval(() => { if (!document.hidden) invitesPush(); }, 30000);
+
+// Model-Seite: eigene Einladungen abholen
+let _invPulling = false;
+async function invitesPull() {
+  if (_invPulling || !isGast()) return;
+  const key = (getProfile() || {}).key; if (!key || key.length < 10) return;
+  _invPulling = true;
+  try {
+    const rows = await sbRest('rpc/model_invites', { method: 'POST', body: { p_key: key } }) || [];
+    const ids = new Set(rows.map(r => r.id));
+    let changed = false;
+    for (const r of rows) {
+      const old = Store.get('invites', r.id);
+      if (old && JSON.stringify(old.data) === JSON.stringify(r.data)) continue;
+      // dieselbe Einladung, die früher per Link kam, ersetzen
+      Store.all('invites').filter(i => i.id !== r.id && i.src !== 'sb' && i.data && i.data.pid === r.data.pid).forEach(i => Store.del('invites', i.id, { silent: true }));
+      Store.put('invites', { id: r.id, data: r.data, src: 'sb', receivedAt: old ? old.receivedAt : Date.now() }, { silent: true });
+      changed = true;
+      if (!old) toast(`Neu: ${r.data.project}`);
+    }
+    Store.all('invites').filter(i => i.src === 'sb' && !ids.has(i.id)).forEach(i => { Store.del('invites', i.id, { silent: true }); changed = true; });
+    if (changed) render();
+  } catch (e) { console.warn('Einladungen abholen', e); }
+  finally { _invPulling = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) invitesPull(); });
+setInterval(() => { if (!document.hidden) invitesPull(); }, 20000);
+setTimeout(invitesPull, 2000);

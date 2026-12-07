@@ -238,7 +238,7 @@ function buildInvite(pid, personId, withPhones) {
 async function ensureInviteKey(x) {
   let c = x.cid ? Store.get('contacts', x.cid) : null;
   if (!c) { c = Store.put('contacts', { name: x.name, role: x.role, task: x.task || '', phone: x.phone || '', email: x.email || '', emergency: x.emergency || '' }, { silent: true }); x.cid = c.id; }
-  if (!c.key) { c.key = 'm-' + Math.random().toString(36).slice(2, 10); Store.put('contacts', c, { silent: true }); }
+  if (!c.key) { c.key = 'm-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); Store.put('contacts', c, { silent: true }); }
   if (!x.code) { x.code = await makeCode('model'); Store.put('codes', { code: x.code, role: 'model', who: x.name }, { silent: true }); }
   Store.put('people', x, { silent: true });
   return c.key;

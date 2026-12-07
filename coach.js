@@ -45,7 +45,7 @@ const COACH = {
       steps.push({ sel: ['.dispo-grid section', '.dispo'], t: 'Wo', d: 'Adresse, Route, Parken und wen du anrufst.', next: true });
       steps.push({ sel: ['.sos'], t: 'Notfall', d: 'Notrufnummern und das nächste Krankenhaus.', next: true });
     } else {
-      steps.push({ sel: '[data-fx="paste-invite"]', t: 'Einladung', d: 'Hast du einen Link bekommen? Hier einfügen.', next: true, route: '#start' });
+      steps.push({ sel: '[data-fx="paste-invite"]', t: 'Deine Drehs', d: 'Sobald du eingetragen bist, erscheint dein Dreh hier von selbst.', next: true, route: '#start' });
     }
     steps.push({ sel: ['#tabbar a[href="#hilfe"]', '#side a.nav-link[href="#hilfe"]'], t: 'Hilfe', d: 'Fragen? Hier gibt es Antworten. Viel Spaß beim Dreh!', next: true, last: true });
     return steps;

@@ -156,7 +156,7 @@ function viewGastHome() {
       return `<a class="gast-card" href="#einladung/${i.id}"><div class="gc-top"><span class="pill ${n != null && n >= 0 && n <= 3 ? 'warm' : ''}">${n == null ? 'Termin folgt' : n < 0 ? 'Vorbei' : untilText(n)}</span>${(i.data.links || []).length ? '<span class="pill ok">Bilder da</span>' : ''}</div>
         <b>${h(i.data.project)}</b><span>${d0.date ? fmtDate(d0.date) : ''}${d0.call ? ' · ' + h(d0.call) + ' Uhr' : ''}</span><span class="faint">${h(d0.place || d0.address || '')}</span></a>`;
     }).join('')}</div>`
-      : `<div class="empty"><h3>Noch keine Einladung</h3><p>Du bekommst einen Link per WhatsApp. Tipp drauf – oder füge ihn hier ein.</p><button class="btn primary" data-fx="paste-invite">Link einfügen</button></div>`}
+      : `<div class="empty"><h3>Noch keine Einladung</h3><p>Sobald du für einen Dreh eingetragen bist, erscheint er hier von selbst.</p><button class="btn ghost small" data-fx="paste-invite">Ich habe einen Link</button></div>`}
     <div class="row" style="margin-top:22px;justify-content:center">${list.length ? '<button class="btn ghost small" data-fx="paste-invite">Link einfügen</button>' : ''}<a class="btn ghost small" href="#hilfe">Hilfe</a></div>`;
 }
 function renderGastNav() {

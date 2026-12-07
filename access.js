@@ -99,7 +99,7 @@ document.addEventListener('click', async e => {
   switch (b.dataset.fx) {
     case 'code-share': e.preventDefault(); shareCode(b.dataset.id); break;
     case 'code-del': e.preventDefault(); if (await confirmSheet('Code aus deiner Liste löschen? (Wer ihn schon eingegeben hat, bleibt freigeschaltet.)', 'Löschen')) Store.del('codes', b.dataset.id); break;
-    case 'preview-model': e.preventDefault(); if (!isChef()) break; closeSheet(); localStorageSet('gundi.preview', '1'); go('#start'); render(); toast('Vorschau: So sieht es für Models aus'); break;
+    case 'preview-model': e.preventDefault(); if (!isChef()) break; closeSheet(); localStorageSet('gundi.preview', '1'); go('#start'); render(); toast('Vorschau: So sieht es für Models aus'); setTimeout(invitesPull, 50); break;
     case 'preview-end': e.preventDefault(); localStorageSet('gundi.preview', ''); go('#start'); render(); break;
     case 'upgrade': e.preventDefault(); { const s = openSheet('Code eingeben', `<form class="stack" data-form="upgrade"><input class="inp mono" name="code" placeholder="Code" autocapitalize="characters" style="text-align:center;font-size:18px"><div class="faint err" style="color:var(--bad);min-height:18px"></div><button class="btn primary">Freischalten</button></form>`); } break;
   }
