@@ -1,0 +1,222 @@
+/* ======================================================================
+   EXAKT Planer – Look „Set“ (Test, v7)
+   Schwarz wie das Logo, ein heißes Kunstlicht-Orange, schmale fette Schrift
+   wie auf Klappe und Call-Sheet. Wenig Kästen, harte Kanten, federnde Bewegung.
+   Alles hängt an html.look-neu – ohne die Klasse sieht die App aus wie vorher.
+   ====================================================================== */
+html.look-neu:root {
+  --bg: #0a0a0a; --surface: #141414; --surface-2: #1b1b1b; --surface-3: #232323;
+  --line: #262626; --line-2: #3a3a3a;
+  --ink: #f3f1ea; --ink-2: #a9a69d; --ink-3: #6f6c65;
+  --petrol: #f3f1ea; --petrol-ink: #0a0a0a; --petrol-soft: rgba(243, 241, 234, .08);
+  --tungsten: #ff7a1a; --tungsten-2: #ff9a4d; --tungsten-soft: rgba(255, 122, 26, .14);
+  --hot-ink: #160900;
+  --ok: #3ddc84; --ok-soft: rgba(61, 220, 132, .13); --warn: #ffc23d; --warn-soft: rgba(255, 194, 61, .13);
+  --bad: #ff5a4a; --bad-soft: rgba(255, 90, 74, .13);
+  --night: #f3f1ea; --night-ink: #0a0a0a;
+  --ph-plan: var(--ink); --ph-orga: var(--ink); --ph-post: var(--ink); --ph-dreh: var(--tungsten);
+  --on-c: var(--bg);
+  --shadow-1: none; --shadow: 0 24px 60px rgba(0, 0, 0, .6);
+  --r: 6px; --r-s: 4px;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "Archivo", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --out: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: dark;
+}
+html.look-neu:root[data-theme="light"] {
+  --bg: #eeece5; --surface: #faf9f5; --surface-2: #f4f2ec; --surface-3: #e6e3db;
+  --line: #dcd9d0; --line-2: #c4c0b5;
+  --ink: #0a0a0a; --ink-2: #55524b; --ink-3: #8a867d;
+  --petrol: #0a0a0a; --petrol-ink: #faf9f5; --petrol-soft: rgba(10, 10, 10, .06);
+  --tungsten: #f26a00; --tungsten-2: #ff8a2a; --tungsten-soft: rgba(242, 106, 0, .12);
+  --ok: #148a4a; --ok-soft: rgba(20, 138, 74, .1); --bad: #d63a2a; --bad-soft: rgba(214, 58, 42, .1);
+  --night: #0a0a0a; --night-ink: #faf9f5;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .18);
+  color-scheme: light;
+}
+html.look-neu .ph-dreh, html.look-neu body[data-phase="dreh"] { --on-c: var(--hot-ink); }
+
+/* ---------- Schrift ---------- */
+html.look-neu, html.look-neu body { font-family: var(--body); font-size: 15px; background-image: none; }
+html.look-neu h1, html.look-neu h2, html.look-neu .logo, html.look-neu .hero .t, html.look-neu .empty h3 {
+  font-family: var(--display); font-stretch: 72%; font-weight: 850; text-transform: uppercase; letter-spacing: -.005em; line-height: .95;
+}
+html.look-neu h1 { font-size: 40px; font-weight: 900; }
+html.look-neu h2 { font-size: 21px; }
+html.look-neu h3 { font-family: var(--display); font-stretch: 88%; font-weight: 750; font-size: 16px; }
+html.look-neu .eyebrow { font-family: var(--mono); font-weight: 500; font-size: 11px; letter-spacing: .14em; color: var(--tungsten); }
+html.look-neu .logo { font-size: 19px; letter-spacing: .01em; }
+html.look-neu .logo img { border-radius: 4px; }
+
+/* ---------- Flächen: weniger Kästen, keine Schatten ---------- */
+html.look-neu .card, html.look-neu .tile, html.look-neu .proj-card, html.look-neu .road-card { box-shadow: none; border-color: transparent; border-radius: var(--r); }
+html.look-neu .card { background: var(--surface); }
+html.look-neu .sec-head h2 { font-size: 18px; }
+html.look-neu .empty { border-radius: var(--r); border: 1px dashed var(--line-2); background: transparent; }
+html.look-neu #top { background: var(--bg) !important; border-bottom-color: transparent; }
+html.look-neu #side { background: var(--bg); border-right-color: var(--line); }
+
+/* ---------- Knöpfe, Chips, Felder ---------- */
+html.look-neu .btn { border-radius: var(--r-s); font-weight: 700; border-color: var(--line-2); background: transparent; transition: transform .35s var(--spring), background .15s, border-color .15s; }
+html.look-neu .btn:active, html.look-neu .chip:active, html.look-neu .icon-btn:active { transform: scale(.94); transition-duration: .08s; }
+html.look-neu .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: none; }
+html.look-neu .btn.warm { background: var(--tungsten); border-color: var(--tungsten); color: var(--hot-ink); }
+html.look-neu .chip { border-radius: var(--r-s); background: transparent; border-color: var(--line-2); }
+html.look-neu .chip.on, html.look-neu .sub-chips .chip.on { background: var(--c, var(--ink)); border-color: var(--c, var(--ink)); color: var(--on-c); }
+html.look-neu .pill { border-radius: 3px; font-family: var(--mono); font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; }
+html.look-neu .inp { border-radius: var(--r-s); background: var(--surface-2); border-color: var(--line); }
+html.look-neu .inp:focus { border-color: var(--tungsten); box-shadow: 0 0 0 3px var(--tungsten-soft); }
+html.look-neu .sec-intro { border-radius: var(--r); background: var(--surface); border-color: transparent; }
+html.look-neu .sec-intro i { border-radius: var(--r-s); color: var(--on-c); }
+html.look-neu .phase-switch { border-radius: var(--r); background: var(--surface); }
+html.look-neu .phase-switch a { border-radius: var(--r-s); font-family: var(--display); font-stretch: 80%; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+html.look-neu .phase-switch a.on { color: var(--on-c); box-shadow: none; }
+html.look-neu .phase-switch a.dreh.on i { color: var(--on-c); }
+html.look-neu .road-card { border-top-width: 3px; }
+html.look-neu .road-card.now .rc-icon, html.look-neu .road-card.done .rc-icon { color: var(--on-c); }
+html.look-neu .tile-ic { display: none; }
+html.look-neu .tiles.three .tile .k { padding-right: 0; }
+html.look-neu .shot .slate, html.look-neu .slate { border-radius: var(--r-s); }
+
+/* ---------- Leiste unten ---------- */
+@media (max-width: 760px) {
+  html.look-neu #tabbar { background: var(--bg) !important; border-top-color: var(--line); }
+  html.look-neu #tabbar a { font-family: var(--display); font-stretch: 85%; font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: .04em; }
+  html.look-neu #tabbar a.dreh i { border-radius: 50%; background: var(--tungsten); color: var(--hot-ink); box-shadow: 0 0 0 5px var(--bg); }
+  html.look-neu #tabbar a.on:not(.dreh) i::after { display: none; }
+  html.look-neu #tabbar a:not(.on):not(.dreh) { color: var(--ink-3); }
+  html.look-neu h1 { font-size: 36px; }
+  html.look-neu .proj-head h1 { font-size: 28px; }
+}
+
+/* ---------- Fenster ---------- */
+html.look-neu .sheet { border-radius: 10px; animation: lkSheet .5s var(--out); }
+html.look-neu .sheet header { border-bottom-color: var(--line); }
+html.look-neu .sheet footer { border-top-color: var(--line); }
+html.look-neu .sheet-bg { background: rgba(0, 0, 0, .62); }
+@media (max-width: 760px) { html.look-neu .sheet { border-radius: 14px 14px 0 0; } }
+@keyframes lkSheet { from { transform: translateY(40px) scale(.98); opacity: 0; } }
+html.look-neu #toast { border-radius: var(--r-s); font-family: var(--mono); font-size: 13px; background: var(--ink); color: var(--bg); }
+
+/* ---------- Bewegung: ein Übergang pro Seite statt Treppchen ---------- */
+html.look-neu .wrap > *, html.look-neu .proj-body > *, html.look-neu .road > *, html.look-neu .tiles > *, html.look-neu .proj-grid > * { animation: none; }
+html.look-neu #view.lk-in { animation: lkView .42s var(--out); }
+@keyframes lkView { from { opacity: 0; transform: translateY(14px); } }
+
+/* ======================================================================
+   START
+   ====================================================================== */
+html.look-neu .page-head { align-items: flex-end; margin-bottom: 18px; }
+html.look-neu .hero {
+  background: var(--tungsten); color: var(--hot-ink); border-radius: var(--r); padding: 22px; gap: 6px 22px;
+  transition: transform .35s var(--spring);
+}
+html.look-neu .hero:active { transform: scale(.98); transition-duration: .1s; }
+html.look-neu .hero .count { font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: 104px; line-height: .8; color: var(--hot-ink); text-transform: uppercase; letter-spacing: -.02em; }
+html.look-neu .hero .count small { font-family: var(--mono); font-stretch: 100%; font-weight: 500; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(22, 9, 0, .62); margin-top: 10px; }
+html.look-neu .hero .t { font-size: 28px; color: var(--hot-ink); }
+html.look-neu .hero .s { color: rgba(22, 9, 0, .7); font-size: 14px; margin-top: 6px; }
+html.look-neu .hero .go { background: var(--hot-ink); color: var(--tungsten); border-radius: var(--r-s); font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 11px 16px; }
+html.look-neu .hero-prep { color: rgba(22, 9, 0, .75); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-top: 10px; }
+html.look-neu .hp-bar { height: 6px; border-radius: 0; background: rgba(22, 9, 0, .16); }
+html.look-neu .hp-bar i { background: var(--hot-ink); border-radius: 0; transition: width .8s var(--out); }
+@media (max-width: 760px) {
+  html.look-neu .hero { padding: 18px; }
+  html.look-neu .hero .count { font-size: 88px; }
+  html.look-neu .hero .t { font-size: 24px; }
+}
+/* Drei Zahlen nebeneinander, nur durch Linien getrennt */
+html.look-neu .tiles.three { gap: 0; background: var(--surface); border-radius: var(--r); }
+html.look-neu .tiles.three .tile { background: transparent; border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 14px 14px 12px; }
+html.look-neu .tiles.three .tile:first-child { border-left: 0; }
+html.look-neu .tiles.three .tile .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+html.look-neu .tiles.three .tile .v { font-family: var(--display); font-stretch: 68%; font-weight: 850; font-size: 42px; line-height: 1; margin-top: 6px; }
+html.look-neu .tiles.three .tile .v .faint { font-family: var(--display); font-size: 22px; color: var(--ink-3); }
+html.look-neu .tile.ok .v { color: var(--ok); }
+/* Demnächst / Aufgaben */
+html.look-neu .agenda a { padding: 12px 2px; border-bottom-color: var(--line); grid-template-columns: 50px minmax(0, 1fr) auto; }
+html.look-neu .agenda a:hover { background: transparent; }
+html.look-neu .agenda a:active { transform: scale(.985); }
+html.look-neu .agenda .d b { font-family: var(--display); font-stretch: 65%; font-weight: 900; font-size: 32px; line-height: .9; }
+html.look-neu .agenda .d small { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
+html.look-neu .agenda .w b { font-weight: 700; }
+/* Kalender */
+html.look-neu .cal th { font-family: var(--mono); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: 10px; }
+html.look-neu .cal .day { border-radius: 3px; }
+html.look-neu .cal .day.today { background: var(--tungsten); color: var(--hot-ink); }
+html.look-neu .cal .marks i { border-radius: 0; width: 4px; height: 4px; }
+
+/* ======================================================================
+   DREH-MODUS
+   ====================================================================== */
+html.look-neu .dm-clock { background: transparent; border: 1px solid var(--line-2); color: var(--ink); border-radius: var(--r); }
+html.look-neu .dm-clock b { font-family: var(--display); font-stretch: 65%; font-weight: 900; font-size: 36px; color: var(--tungsten); }
+html.look-neu .dm-clock small { font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; font-size: 10px; }
+html.look-neu .shot-strip button { border-radius: 3px; font-family: var(--mono); background: transparent; border-color: var(--line-2); transition: transform .3s var(--spring); }
+html.look-neu .shot-strip button.on { background: var(--tungsten); border-color: var(--tungsten); color: var(--hot-ink); }
+html.look-neu .shot-strip button.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+html.look-neu .shot-strip button.ok.on { background: var(--ok); color: #04140a; }
+
+html.look-neu .cur-shot {
+  position: relative; border: 0; border-radius: 10px; background: var(--surface); padding: 18px; gap: 14px;
+  touch-action: pan-y; -webkit-user-select: none; user-select: none; will-change: transform;
+}
+html.look-neu .cur-shot .head { align-items: flex-end; gap: 16px; }
+html.look-neu .cur-shot .slate { width: auto; min-width: 0; background: transparent; color: var(--tungsten); padding: 0; text-align: left; font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: 78px; line-height: .78; letter-spacing: -.02em; }
+html.look-neu .cur-shot .slate small { font-family: var(--mono); font-stretch: 100%; font-weight: 500; font-size: 10px; letter-spacing: .14em; color: var(--ink-3); opacity: 1; margin-bottom: 6px; }
+html.look-neu .cur-shot h2 { font-size: 28px; }
+html.look-neu .dm-ref { border-radius: 6px; pointer-events: none; }
+html.look-neu .take-now { border-top: 1px solid var(--line); padding-top: 12px; }
+html.look-neu .take-now small { color: var(--ink-3); }
+html.look-neu .take-now b { font-family: var(--display); font-stretch: 65%; font-weight: 900; font-size: 46px; line-height: .9; text-transform: uppercase; }
+html.look-neu .take-dock { background: transparent; }
+@media (max-width: 760px) { html.look-neu .take-dock { background: var(--surface); } }
+html.look-neu .take-btns button { border-radius: var(--r); font-family: var(--display); font-stretch: 80%; font-weight: 850; text-transform: uppercase; letter-spacing: .02em; font-size: 20px; transition: transform .35s var(--spring); }
+html.look-neu .take-btns button:active { transform: scale(.95); transition-duration: .08s; }
+html.look-neu .take-good { background: var(--ok); color: #04140a; }
+html.look-neu .take-bad { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+html.look-neu .next-shots button { border-radius: var(--r-s); background: transparent; border-color: var(--line); }
+html.look-neu .timeline div.now { border-radius: 3px; }
+
+/* Wischen: Stempel „TAKE GUT“ / „NOCHMAL“ auf der Karte */
+.lk-stamp { position: absolute; top: 18px; z-index: 5; pointer-events: none; opacity: 0; font-family: var(--display); font-stretch: 70%; font-weight: 900; font-size: 34px; text-transform: uppercase; letter-spacing: .01em; padding: 4px 12px; border: 3px solid; border-radius: 6px; background: var(--surface); }
+.lk-stamp.good { left: 16px; color: var(--ok); transform: rotate(-10deg); }
+.lk-stamp.bad { right: 16px; color: var(--tungsten); transform: rotate(10deg); }
+html.look-neu .cur-shot.lk-drag { transition: none !important; cursor: grabbing; }
+html.look-neu .cur-shot.lk-back { transition: transform .55s var(--spring); }
+html.look-neu .cur-shot.lk-fly { transition: transform .3s cubic-bezier(.4, 0, .9, .5), opacity .3s; }
+html.look-neu .cur-shot.lk-enter-r { animation: lkCardR .5s var(--out); }
+html.look-neu .cur-shot.lk-enter-l { animation: lkCardL .5s var(--out); }
+@keyframes lkCardR { from { transform: translateX(60px) scale(.94); opacity: 0; } }
+@keyframes lkCardL { from { transform: translateX(-60px) scale(.94); opacity: 0; } }
+.lk-hint { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 0 2px; }
+.lk-hint b { font-weight: 500; }
+.lk-hint .l { color: var(--tungsten); } .lk-hint .r { color: var(--ok); }
+
+/* Klappe: kurzes Feedback nach jedem Take */
+.lk-clap { position: fixed; left: 50%; top: 42%; z-index: 300; transform: translate(-50%, -50%); pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 28px 20px; border-radius: 10px; background: var(--ink); color: var(--bg); animation: lkClapBox .9s var(--out) forwards; }
+.lk-clap .lk-sl { position: relative; width: 92px; height: 52px; }
+.lk-clap .lk-sl i { position: absolute; left: 0; right: 0; height: 16px; border-radius: 2px; background: repeating-linear-gradient(-45deg, var(--bg) 0 10px, var(--ink) 10px 20px); box-shadow: inset 0 0 0 2px var(--bg); }
+.lk-clap .lk-sl .bot { bottom: 0; height: 32px; background: var(--bg); }
+.lk-clap .lk-sl .top { top: 2px; transform-origin: 2px 14px; animation: lkClap .32s cubic-bezier(.5, 0, .8, .4) forwards; }
+.lk-clap b { font-family: var(--display); font-stretch: 65%; font-weight: 900; font-size: 44px; line-height: .9; text-transform: uppercase; }
+.lk-clap small { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.lk-clap.good { background: var(--ok); color: #04140a; }
+.lk-clap.good .lk-sl i { --bg: #04140a; --ink: var(--ok); }
+.lk-clap.bad { background: var(--tungsten); color: var(--hot-ink); }
+.lk-clap.bad .lk-sl i { --bg: var(--hot-ink); --ink: var(--tungsten); }
+@keyframes lkClap { from { transform: rotate(-28deg); } to { transform: rotate(0); } }
+@keyframes lkClapBox { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.8); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } 30% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -54%) scale(.98); } }
+
+/* Schalter „Neuer Look“ unter Mehr */
+.lk-toggle { display: flex; align-items: center; gap: 12px; }
+.lk-toggle > div { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.look-neu #view.lk-in, html.look-neu .sheet, html.look-neu .cur-shot.lk-enter-r, html.look-neu .cur-shot.lk-enter-l { animation: none; }
+  .lk-clap, .lk-clap .lk-sl .top { animation-duration: .01s; }
+}
+/* Knöpfe in Wischrichtung: links Nochmal, rechts Take gut */
+html.look-neu .take-btns .take-bad { order: -1; }
+html.look-neu #view { overflow-x: clip; }
