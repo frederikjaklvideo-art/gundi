@@ -33,7 +33,7 @@ const SECTIONS = ['Look', 'Location', 'Outfit / Produkt', 'Sonstiges'];
 const LIGHT_KINDS = { spot: 'Spot (COB)', softbox: 'Softbox', panel: 'Panel', tube: 'Lichtstab', ring: 'Ringlicht', lantern: 'Laterne', bulb: 'Glühbirne' };
 const TABS = [['ueberblick', 'Überblick'], ['shots', 'Shotliste'], ['setplan', 'Setplan'], ['drehtag', 'Drehtag'], ['personen', 'Personen'], ['pack', 'Packliste'], ['checks', 'Checks'], ['set', 'Am Set'], ['board', 'Moodboard'], ['location', 'Location']];
 
-const UI = { dayEdit: null, route: { name: 'start' }, shotFilter: 'alle', shotView: 'liste', boardSection: 'Alle', currentShot: {}, projFilter: 'aktiv', refQuery: '', refTag: '', pick: null };
+const UI = { dayEdit: null, route: { name: 'start' }, shotFilter: 'alle', boardSection: 'Alle', currentShot: {}, projFilter: 'aktiv', refQuery: '', refTag: '', pick: null };
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -388,6 +388,25 @@ function viewProjects() {
   return `<div class="page-head"><h1>Projekte</h1><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>
     <div class="chips" style="margin-bottom:18px">${chips.map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-act="proj-filter" data-v="${k}">${l}</button>`).join('')}</div>
     ${ps.length ? `<div class="proj-grid">${ps.map(projCard).join('')}</div>` : `<div class="empty"><h3>Keine Projekte in dieser Ansicht</h3><button class="btn primary" data-act="new-project">Projekt anlegen</button></div>`}`;
+}
+async function projDelete(id) {
+  const p = project(id);
+      if (!(await confirmSheet(`„${p.name}“ mit allen Shots, Drehtagen, Packliste, Takes und Moodboard löschen? Das lässt sich nicht rückgängig machen.`))) return;
+      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks', 'posts', 'time']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
+      Store.del('setplans', id, { silent: true }); Store.del('projects', id, { silent: true });
+  go('#projekte'); toast('Projekt gelöscht');
+}
+function projDuplicate(id) {
+  const p = project(id); const np = Store.put('projects', { ...p, id: null, createdAt: null, name: p.name + ' (Kopie)', status: 'planung', demo: false }, { silent: true });
+      shotsOf(id).forEach(s => Store.put('shots', { ...s, id: null, createdAt: null, pid: np.id, status: 'offen' }, { silent: true }));
+      daysOf(id).forEach(d => Store.put('days', { ...deepClone(d), id: null, createdAt: null, pid: np.id }, { silent: true }));
+      packOf(id).forEach(i => Store.put('pack', { ...i, id: null, createdAt: null, pid: np.id, done: false }, { silent: true }));
+      boardOf(id).forEach(c => Store.put('board', { ...c, id: null, createdAt: null, pid: np.id }, { silent: true }));
+      peopleOf(id).forEach(x => Store.put('people', { ...x, id: null, createdAt: null, pid: np.id, release: x.release === 'nicht nötig' ? x.release : 'offen', releaseDoc: null }, { silent: true }));
+      checksOf(id).forEach(c => Store.put('checks', { ...c, id: null, createdAt: null, pid: np.id, done: false }, { silent: true }));
+      const sp = setplanOf(id); if (sp) Store.put('setplans', { id: np.id, pid: np.id, data: deepClone(sp) }, { silent: true });
+      Store.emit('*'); go(`#p/${np.id}/ueberblick`);
+  toast('Projekt dupliziert');
 }
 function projFinish(p) {
   if (!p) return;
@@ -946,7 +965,6 @@ function tabSet(p) {
   const open = shots.filter(s => !goodTake(p.id, s.id));
   const idx = shots.indexOf(cur);
   const vert = p.format === '9:16';
-  const running = UI.timer && UI.timer.sid === cur.id;
   const isF = shotKind(cur, p) === 'foto', nm = isF ? 'Motiv' : 'Shot';
   const meta = isF ? [cur.size, cur.outfit, (+cur.count || 1) + ' Bilder'].filter(Boolean).join(' · ') : [cur.size, cur.focal ? cur.focal + ' mm' : '', cur.move, cur.dur ? 'ca. ' + fmtSec(cur.dur) : '', cur.setup ? (/^aufbau/i.test(cur.setup) ? cur.setup : 'Aufbau ' + cur.setup) : ''].filter(Boolean).join(' · ');
   const left = `
@@ -1159,8 +1177,7 @@ function loadDemo() {
   const date = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const p = Store.put('projects', { name: 'Beispiel: Hoodie-Drop', demo: true, type: 'exakt', date, format: '9:16', status: 'planung', idea: 'Beispielprojekt zum Ausprobieren – kann gelöscht werden.', notes: '', loc: { address: '', power: '2 Steckdosen an der Fensterwand', light: 'Fenster nach Westen' } }, { silent: true });
   [['Hoodie fliegt ins Bild', 'Nah', 35, 'Statisch', 2], ['Anziehen vor dem Spiegel', 'Halbnah', 24, 'Gimbal', 4], ['Detail Stick auf der Brust', 'Detail', 90, 'Slider', 1.5], ['Laufen Richtung Kamera', 'Totale', 18, 'Handheld', 3]]
-    .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '',
-      sb: [{ persons: 1, pose: 'steht', pos: 'mitte', motion: 'runter', cam: '', rig: 'Stativ' }, { persons: 1, pose: 'steht', pos: 'links', motion: '', cam: 'ran', rig: 'Gimbal' }, { persons: 1, pose: 'steht', pos: 'mitte', motion: '', cam: 'zoom-rein', rig: 'Slider' }, { persons: 1, pose: 'geht', pos: 'mitte', motion: 'hin', cam: 'raus', rig: 'Hand' }][i] }, { silent: true }));
+    .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '' }, { silent: true }));
   Store.put('days', { pid: p.id, date, call: '10:00', wrap: '15:00', place: 'Studio', address: '', schedule: [{ t: '10:00', title: 'Ankommen, Aufbau A' }, { t: '10:45', title: 'Shot 1 und 2' }, { t: '12:30', title: 'Umbau auf Aufbau B, Pause' }, { t: '13:30', title: 'Shot 3 und 4' }], contacts: [], notes: 'Outfits in Tüten mitbringen, keine Logos außer Exakt.' }, { silent: true });
   Store.put('people', { pid: p.id, name: 'Model (Beispiel)', role: 'Model / Darsteller', task: 'Hauptdarsteller', phone: '', email: '', emergency: '', release: 'offen', note: '' }, { silent: true });
   Store.put('people', { pid: p.id, name: 'Kamera (Beispiel)', role: 'Crew', task: 'Kamera, Licht, Schnitt', phone: '', email: '', emergency: '', release: 'nicht nötig', note: '' }, { silent: true });
@@ -1234,28 +1251,12 @@ async function onClick(e) {
         r.querySelector('#pm-ok').onclick = save; inp.onkeydown = e2 => { if (e2.key === 'Enter') save(); };
       };
       s.querySelector('#pm-fin').onclick = () => { closeSheet(); projFinish(p); };
-      s.querySelector('#pm-dup').onclick = () => { closeSheet(); const fake = document.createElement('button'); fake.dataset.act = 'dup-project'; fake.dataset.id = id; document.body.appendChild(fake); fake.click(); fake.remove(); };
-      s.querySelector('#pm-del').onclick = () => { closeSheet(); const fake = document.createElement('button'); fake.dataset.act = 'del-project'; fake.dataset.id = id; document.body.appendChild(fake); fake.click(); fake.remove(); };
+      s.querySelector('#pm-dup').onclick = () => { closeSheet(); projDuplicate(id); };
+      s.querySelector('#pm-del').onclick = () => { closeSheet(); projDelete(id); };
       break;
     }
-    case 'del-project': {
-      const p = project(id);
-      if (!(await confirmSheet(`„${p.name}“ mit allen Shots, Drehtagen, Packliste, Takes und Moodboard löschen? Das lässt sich nicht rückgängig machen.`))) break;
-      for (const col of ['shots', 'days', 'pack', 'takes', 'board', 'people', 'checks', 'cards', 'deliv', 'tasks', 'posts', 'time']) Store.where(col, 'pid', id).forEach(d => Store.del(col, d.id, { silent: true }));
-      Store.del('setplans', id, { silent: true }); Store.del('projects', id, { silent: true });
-      go('#projekte'); toast('Projekt gelöscht'); break;
-    }
-    case 'dup-project': {
-      const p = project(id); const np = Store.put('projects', { ...p, id: null, createdAt: null, name: p.name + ' (Kopie)', status: 'planung', demo: false }, { silent: true });
-      shotsOf(id).forEach(s => Store.put('shots', { ...s, id: null, createdAt: null, pid: np.id, status: 'offen' }, { silent: true }));
-      daysOf(id).forEach(d => Store.put('days', { ...deepClone(d), id: null, createdAt: null, pid: np.id }, { silent: true }));
-      packOf(id).forEach(i => Store.put('pack', { ...i, id: null, createdAt: null, pid: np.id, done: false }, { silent: true }));
-      boardOf(id).forEach(c => Store.put('board', { ...c, id: null, createdAt: null, pid: np.id }, { silent: true }));
-      peopleOf(id).forEach(x => Store.put('people', { ...x, id: null, createdAt: null, pid: np.id, release: x.release === 'nicht nötig' ? x.release : 'offen', releaseDoc: null }, { silent: true }));
-      checksOf(id).forEach(c => Store.put('checks', { ...c, id: null, createdAt: null, pid: np.id, done: false }, { silent: true }));
-      const sp = setplanOf(id); if (sp) Store.put('setplans', { id: np.id, pid: np.id, data: deepClone(sp) }, { silent: true });
-      Store.emit('*'); go(`#p/${np.id}/ueberblick`); toast('Projekt dupliziert'); break;
-    }
+    case 'del-project': projDelete(id); break;
+    case 'dup-project': projDuplicate(id); break;
     case 'shot-filter': UI.shotFilter = b.dataset.v; render(); break;
     case 'new-shot': shotSheet(pid); break;
     case 'edit-shot': if (!e.target.closest('[data-act="toggle-shot"], .order-btns')) shotSheet(Store.get('shots', id).pid, id); break;
@@ -1319,8 +1320,7 @@ async function onClick(e) {
     case 'take': {
       const n = takesOf(pid).filter(t => t.shotId === id).length + 1;
       const note = ($('#take-note') || {}).value || '';
-      const dur = UI.timer && UI.timer.sid === id ? Math.round((Date.now() - UI.timer.start) / 1000) : null; UI.timer = null;
-      Store.put('takes', { pid, shotId: id, n, ok: b.dataset.ok === '1', note, dur });
+      Store.put('takes', { pid, shotId: id, n, ok: b.dataset.ok === '1', note });
       if (b.dataset.ok === '1') {
         const s = Store.get('shots', id); s.status = 'gedreht'; Store.put('shots', s, { silent: true });
         const next = shotsOf(pid).find(x => !goodTake(pid, x.id));
@@ -1380,7 +1380,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.9';
+const APP_VERSION = '6.9.1';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

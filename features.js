@@ -223,7 +223,6 @@ document.addEventListener('click', e => {
     case 'release': e.preventDefault(); releaseSheet(id); break;
     case 'deliv-new': e.preventDefault(); delivSheet(pid, null); break;
     case 'deliv-open': e.preventDefault(); delivSheet(null, id); break;
-    case 'timer': e.preventDefault(); UI.timer = UI.timer && UI.timer.sid === id ? null : { sid: id, start: Date.now() }; render(); break;
     case 'release-view': e.preventDefault(); showRelease(id); break;
   }
 }, true);
@@ -314,9 +313,8 @@ function delivSheet(pid, id) {
 }
 
 // ======================================================================
-// Stoppuhr & Uhr im Dreh-Modus
+// Uhr im Dreh-Modus
 // ======================================================================
 setInterval(() => {
   const c = document.getElementById('dm-clock'); if (c) c.textContent = clockNow();
-  const t = document.getElementById('dm-timer'); if (t && UI.timer) t.textContent = fmtClock((Date.now() - UI.timer.start) / 1000);
 }, 500);
