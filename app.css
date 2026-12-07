@@ -283,6 +283,9 @@ textarea.inp { resize: vertical; min-height: 88px; line-height: 1.45; }
 .timer { display: flex; align-items: center; gap: 10px; }
 .timer b { font-family: var(--mono); font-size: 22px; font-weight: 500; min-width: 74px; }
 .timer.run b { color: var(--bad); }
+.take-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.take-now small { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--ink-3, #888); }
+.take-now b { font-family: var(--mono); font-size: 26px; font-weight: 600; }
 .take-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .take-btns button { border: 0; border-radius: 14px; padding: 20px 0; font-size: 18px; font-weight: 700; cursor: pointer; transition: transform .08s; }
 .take-btns button:active { transform: scale(.97); }

@@ -24,7 +24,7 @@ function meisterSteps() {
     { ch: 'Aufbau', sel: '.logo', t: 'Du bist Chef', d: 'Mit deinem Chef-Code darfst du alles. Oben steht CHEF.', route: '#start' },
     { ch: 'Aufbau', t: 'Drei Rollen', d: 'Chef (du) · Mitarbeiter (Moritz) · Model. Jeder sieht nur, was er braucht.', route: '#start' },
     { ch: 'Aufbau', t: 'Moritz', d: 'Kann alles wie du – nur keine Mitarbeiter-Codes vergeben.', route: '#start' },
-    { ch: 'Aufbau', t: 'Models', d: 'Sehen nur ihre Einladung: Termin, Ort, Ablauf, Notfall. Sonst nichts.', route: '#start' },
+    { ch: 'Aufbau', t: 'Models', d: 'Sehen nur ihre Einladung: Termin, Ort, Ablauf, Krankenhaus. Sonst nichts.', route: '#start' },
     { ch: 'Aufbau', sel: ['#tabbar', '#side'], t: 'Die Leiste unten', d: 'Fünf Knöpfe. Damit kommst du überall hin.', route: '#start' },
     { ch: 'Aufbau', sel: ['#tabbar a[href="#start"]', '#side a.nav-link[href="#start"]'], t: 'Start', d: 'Dein Überblick: nächster Termin, Ideen, was ansteht.', route: '#start' },
     { ch: 'Aufbau', sel: ['#tabbar a[href="#projekte"]', '#side a.nav-link[href="#projekte"]'], t: 'Projekte', d: 'Jeder Dreh, jedes Shooting = ein Projekt.', route: '#start' },
@@ -113,14 +113,14 @@ function meisterSteps() {
     { ch: 'Organisieren', sel: ['[data-act="day-edit"]', '[data-act="new-day"]', '.dispo'], t: 'Dispo', d: 'Der Drehtag: Datum, Treffpunkt, Ende, Adresse, Ablauf.', route: P('drehtag') },
     { ch: 'Organisieren', sel: ['[data-act="day-edit"]', '[data-act="new-day"]'], t: 'Bearbeiten', d: 'Zeiten und Ablauf eintragen. Der Ablauf erscheint am Set als Zeitplan.', route: P('drehtag') },
     { ch: 'Organisieren', sel: ['[data-act="day-weather"]', '[data-act="day-edit"]', '.dispo'], t: 'Wetter & Sonne', d: 'Wetter und Sonnenuntergang für den Ort – mit einem Tipp.', route: P('drehtag') },
-    { ch: 'Organisieren', sel: ['[data-act="day-hospital"]', '[data-act="day-edit"]', '.dispo'], t: 'Krankenhaus', d: 'Sucht das nächste. Steht dann auch bei den Models unter Notfall.', route: P('drehtag') },
+    { ch: 'Organisieren', sel: ['[data-act="day-hospital"]', '[data-act="day-edit"]', '.dispo'], t: 'Krankenhaus', d: 'Kommt von selbst aus der Location – oder hier suchen.', route: P('drehtag') },
     { ch: 'Organisieren', sel: ['[data-act="copy-dispo"]', '.dispo'], t: 'Dispo teilen', d: 'Als Text für die WhatsApp-Gruppe.', route: P('drehtag') },
     { ch: 'Organisieren', sel: ['[data-act="person-new"]', '.proj-body'], t: 'Personen', d: 'Hier kommen Models und Crew rein.', route: P('personen') },
     { ch: 'Organisieren', sel: ['[data-act="person-new"]', '.proj-body'], t: '+ Neu', d: 'Nur Vorname und Rolle. Den Rest füllt das Model selbst aus.', route: P('personen') },
     { ch: 'Organisieren', sel: ['[data-fx="contacts-pick"]', '.proj-body'], t: 'Aus Kontakten', d: 'Kennst du die Person schon? Mit einem Tipp dazuholen – Steckbrief inklusive.', route: P('personen') },
     { ch: 'Organisieren', sel: ['[data-fx="invite"]', '.person-row', '.proj-body'], t: 'Einladen', d: 'Nach dem Speichern öffnet sich das Einladen. Link per WhatsApp schicken.', route: P('personen') },
     { ch: 'Organisieren', t: 'Was das Model macht', d: 'Link antippen → Steckbrief ausfüllen → fertig. Kein Code, kein Konto.', route: P('personen') },
-    { ch: 'Organisieren', t: 'Was das Model sieht', d: '„Einladung von Freddy“, Termin, Treffpunkt, Ort mit Route, Notfall klein.', route: P('personen') },
+    { ch: 'Organisieren', t: 'Was das Model sieht', d: '„Einladung von Freddy“, Termin, Treffpunkt, Ort mit Route, Krankenhaus klein.', route: P('personen') },
     { ch: 'Organisieren', t: 'Steckbrief kommt an', d: 'Automatisch, ohne WhatsApp. „Steckbrief fehlt“ wird zu „Steckbrief ✓“.', route: P('personen') },
     { ch: 'Organisieren', sel: ['.food-card', '.proj-body'], t: 'Essen am Set', d: 'Zählt, wer was isst. Allergien stehen rot darunter.', route: P('personen') },
     { ch: 'Organisieren', run: () => { const m = model(); if (m) personCard(m.id); }, sel: ['.sheet .pc-row', '.sheet'], t: 'Person antippen', d: 'Alles auf einen Blick. Anrufen und WhatsApp mit einem Tipp.', route: P('personen') },
@@ -132,7 +132,7 @@ function meisterSteps() {
 
     // ---------- Drehen ----------
     { ch: 'Drehen', sel: ['#tabbar a.dreh', '.phase-switch .dreh'], t: 'Am Drehtag', d: 'Runder Knopf unten – direkt in den Dreh-Modus.', route: P('set') },
-    { ch: 'Drehen', sel: ['.dm-top', '.proj-body'], t: 'Oben', d: 'Uhr, Zeitplan-Stand, Dispo und 112.', route: P('set') },
+    { ch: 'Drehen', sel: ['.dm-top', '.proj-body'], t: 'Oben', d: 'Uhr, Zeitplan-Stand und Dispo.', route: P('set') },
     { ch: 'Drehen', sel: ['.shot-strip', '.proj-body'], t: 'Shot-Leiste', d: 'Alle Shots als Nummern. ✓ = im Kasten. Antippen zum Springen.', route: P('set') },
     { ch: 'Drehen', sel: ['.cur-shot', '.proj-body'], t: 'Aktueller Shot', d: 'Skizze und alle Infos groß.', route: P('set') },
     { ch: 'Drehen', sel: ['.timer', '.cur-shot'], t: 'Stoppuhr', d: '„Take läuft“ – misst die Länge. Bei Fotos gibt es keine Stoppuhr.', route: P('set') },
@@ -140,7 +140,7 @@ function meisterSteps() {
     { ch: 'Drehen', sel: ['#take-note', '.cur-shot'], t: 'Notiz', d: '„Fokus weich“, „bester Take“ – hilft später beim Schnitt.', route: P('set') },
     { ch: 'Drehen', sel: ['.next-shots', '.split'], t: 'Noch offen', d: 'Was noch fehlt. Am Ende: „Alles im Kasten“.', route: P('set') },
     { ch: 'Drehen', sel: ['.timeline', '.split'], t: 'Zeitplan', d: 'Der Ablauf aus der Dispo. Die aktuelle Zeile ist markiert.', route: P('set') },
-    { ch: 'Drehen', sel: ['.sos', '.split'], t: 'Notfall', d: '112, 110 und das nächste Krankenhaus mit Route.', route: P('set') },
+    { ch: 'Drehen', sel: ['.sos', '.split'], t: 'Krankenhaus', d: 'Ganz unten: das nächste Krankenhaus mit Route.', route: P('set') },
 
     // ---------- Danach ----------
     { ch: 'Danach', sel: ['[data-fx="card-add"]', '.proj-body'], t: 'Sicherung', d: 'Jede Karte eintragen und abhaken: INTENSO und Drive. Erst dann formatieren.', route: P('backup') },

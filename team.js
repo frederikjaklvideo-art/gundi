@@ -105,6 +105,11 @@ function locationSheet(id, fromProject) {
   const s = openSheet(id ? l.name : 'Neue Location', `
     ${fld('Name', `<input class="inp" name="name" value="${h(l.name)}" placeholder="z.B. Studio Augsburg">`)}
     ${LOC_FIELDS.map(([k, label, ph]) => fld(label, k === 'notes' ? `<textarea class="inp" name="${k}" placeholder="${h(ph)}">${h(l[k])}</textarea>` : `<input class="inp" name="${k}" value="${h(l[k])}" placeholder="${h(ph)}">`)).join('')}
+    <div class="field"><span>Nächstes Krankenhaus (mit Notaufnahme)</span><div class="stack" style="gap:6px">
+      <input class="inp" name="_hName" value="${h((l.hospital || {}).name)}" placeholder="Name">
+      <input class="inp" name="_hAddr" value="${h((l.hospital || {}).address)}" placeholder="Adresse">
+      <input class="inp mono" name="_hPhone" value="${h((l.hospital || {}).phone)}" placeholder="Telefon Notaufnahme" inputmode="tel">
+      <input class="inp" name="_hInfo" value="${h((l.hospital || {}).info)}" placeholder="z.B. ca. 25 km, 27 Min. Fahrt"></div></div>
     <label class="row" style="gap:10px"><input type="checkbox" class="chk" name="fav" ${l.fav ? 'checked' : ''}>★ Stammort – beim Planen mit einem Tipp auswählbar (nie automatisch)</label>
     <div class="field"><span>Fotos</span><div id="lp">${photos()}</div></div>
     ${l.address ? `<a class="btn small" href="${mapsUrl(l.address)}" target="_blank" rel="noopener">In Google Maps ↗</a>` : ''}`,
@@ -116,6 +121,8 @@ function locationSheet(id, fromProject) {
   });
   s.querySelector('#lc-ok').onclick = () => {
     const d = formData(s); if (!d.name) { toast('Gib der Location einen Namen'); return; }
+    l.hospital = d._hName ? { name: d._hName, address: d._hAddr || '', phone: d._hPhone || '', info: d._hInfo || '' } : null;
+    ['_hName', '_hAddr', '_hPhone', '_hInfo'].forEach(k => delete d[k]);
     Object.assign(l, d); Store.put('locations', l, { silent: true });
     if (fromProject) { fromProject.locId = l.id; fromProject.loc = { ...(fromProject.loc || {}), name: l.name }; Store.put('projects', fromProject, { silent: true }); }
     Store.emit('locations'); closeSheet(); toast('Location gespeichert');
@@ -129,8 +136,26 @@ function applyLocation(pid, lid) {
   p.loc = { name: l.name, address: l.address || '', contact: l.contact || '', parking: l.parking || '', guest: l.guest || '', power: l.power || '', light: l.light || '', notes: l.notes || '' };
   Store.put('projects', p, { silent: true });
   daysOf(pid).forEach(d => { if (!d.address) { d.address = l.address || ''; d.place = d.place || l.name; Store.put('days', d, { silent: true }); } });
+  if ((l.hospital || {}).name) p.loc.hospital = l.hospital;
   Store.emit('projects'); toast(`Location „${l.name}“ übernommen`);
 }
+// Krankenhaus für einen Drehtag: selbst eingetragen > aus der Location des Projekts
+function hospOf(p, d) {
+  if (d && d.hospital && d.hospital.name) return d.hospital;
+  if (p && p.loc && p.loc.hospital && p.loc.hospital.name) return p.loc.hospital;
+  const l = p && p.locId ? Store.get('locations', p.locId) : null;
+  return (l && l.hospital) || {};
+}
+// Halle Wortelstetten: Krankenhaus einmalig nachtragen (recherchiert 07.12.2026, Quelle khdw.de)
+const HALLE_HOSPITAL = { name: 'Kreisklinik St. Elisabeth Dillingen – Notaufnahme', address: 'Ziegelstraße 38, 89407 Dillingen an der Donau', phone: '09071 57 280', info: 'ca. 26 km, ca. 27 Min. Fahrt. Wertingen hat keine Notaufnahme mehr. Gleich weit: Donau-Ries Klinik Donauwörth, Neudegger Allee 6.' };
+(function halleHospital(tries = 0) {
+  if (!Store.idb && Store.persistent && tries < 20) { setTimeout(() => halleHospital(tries + 1), 1000); return; }
+  setTimeout(() => {
+    locationsAll().filter(l => /wortelstetten/i.test((l.name || '') + ' ' + (l.address || '')) && !(l.hospital || {}).name).forEach(l => {
+      l.hospital = HALLE_HOSPITAL; Store.put('locations', l, { silent: true });
+    });
+  }, 3000);
+})();
 function locationPickerCard(p) {
   const all = locationsAll(), cur = p.locId ? Store.get('locations', p.locId) : null;
   return `<div class="card loc-pick" style="margin-bottom:18px"><div class="sec-head" style="margin-bottom:8px"><h2>${cur ? h(cur.name) : 'Welche Location?'}</h2>${cur ? '<span class="pill ok">gespeichert</span>' : ''}</div>
@@ -200,7 +225,7 @@ function buildInvite(pid, personId, withPhones) {
     app: 'gundi', v: 1, pid, sent: new Date().toISOString(), from: (typeof myName === 'function' && myName()) || ownerName() || '',
     project: p.name, client: p.client || '', art: artOf(p),
     person: me ? { name: me.name, role: me.role, task: me.task || '' } : null,
-    days: daysOf(pid).map(d => ({ date: d.date, call: d.call, wrap: d.wrap, place: d.place, address: d.address, notes: d.notes, schedule: (d.schedule || []).filter(r => r.t || r.title), hospital: d.hospital || null })),
+    days: daysOf(pid).map(d => ({ date: d.date, call: d.call, wrap: d.wrap, place: d.place, address: d.address, notes: d.notes, schedule: (d.schedule || []).filter(r => r.t || r.title), hospital: hospOf(project(pid), d).name ? hospOf(project(pid), d) : null })),
     team: crew.map(x => ({ name: x.name, role: x.role, task: x.task || '', phone: withPhones && x.role !== 'Model / Darsteller' ? x.phone || '' : '' })),
     tasks: tasksOf(pid).filter(t => t.who === personId).map(t => ({ text: t.text, due: t.due || '', done: !!t.done })),
     links: (p.links || []).filter(l => l.share && /^https?:\/\//.test(l.url || '')).map(l => ({ label: l.label || 'Link', url: l.url })),
@@ -283,7 +308,7 @@ function viewInvite(id) {
         <div class="dispo-times"><div><small>Treffpunkt</small><b>${h(x.call || '--:--')}</b></div><div><small>Ende ca.</small><b>${h(x.wrap || '--:--')}</b></div></div></div>
       <div class="dispo-grid">
         <section><h3>Wo</h3>${x.place ? `<b>${h(x.place)}</b>` : ''}${x.address ? `<div class="muted">${h(x.address)}</div><a class="btn small" href="${mapsUrl(x.address)}" target="_blank" rel="noopener">Route ↗</a>` : '<div class="faint">Adresse folgt</div>'}${d.loc && d.loc.parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(d.loc.parking)}</div>` : ''}${d.loc && d.loc.contact ? `<div><b>Vor Ort:</b> ${phoneLinks(d.loc.contact)}</div>` : ''}</section>
-        <details class="sos-mini"><summary>Notfall-Infos</summary><div class="faint">Notruf 112${hp.name ? ` · nächstes Krankenhaus: ${h(hp.name)}${hp.address ? ', ' + h(hp.address) : ''}` : ''}</div></details>
+        ${hp.name ? `<details class="sos-mini"><summary>Nächstes Krankenhaus</summary><div class="faint">${h(hp.name)}${hp.address ? ', ' + h(hp.address) : ''}</div></details>` : ''}
       </div>
       ${(x.schedule || []).length ? `<section><h3>Ablauf</h3><div class="timeline">${x.schedule.map(r => `<div><span class="mono">${h(r.t || '--:--')}</span><span>${h(r.title || '')}</span></div>`).join('')}</div></section>` : ''}
       ${d.loc && d.loc.guest ? `<section><h3>Gut zu wissen</h3><p style="white-space:pre-wrap">${h(d.loc.guest)}</p></section>` : ''}

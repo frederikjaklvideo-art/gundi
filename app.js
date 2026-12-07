@@ -434,7 +434,7 @@ function nextSteps(p) {
   if (!shots.length) L(W(p).list + ' anlegen', `#p/${p.id}/shots`, { foto: 'Welche Bilder brauchst du?', beides: 'Welche Videos und Bilder braucht ihr?' }[artOf(p)] || 'Welche Einstellungen braucht das Video?');
   if (!days.length) L('Drehtag anlegen', `#p/${p.id}/drehtag`, 'Datum, Treffpunkt, Ablauf');
   else if (d0 && !d0.address) L('Adresse in die Dispo', `#p/${p.id}/drehtag`, 'Für Route, Wetter und Krankenhaus');
-  else if (d0 && !(d0.hospital || {}).name) L('Nächstes Krankenhaus eintragen', `#p/${p.id}/drehtag`, 'Ein Knopf in der Dispo');
+  else if (d0 && !hospOf(p, d0).name) L('Nächstes Krankenhaus eintragen', `#p/${p.id}/drehtag`, 'Ein Knopf in der Dispo');
   if (!ppl.length) L('Personen eintragen', `#p/${p.id}/personen`, 'Models und Crew mit Telefon');
   const noSb = ppl.filter(x => x.role === 'Model / Darsteller' && !hasSteckbrief(x));
   if (noSb.length) L(`Steckbrief fehlt (${noSb.length})`, `#p/${p.id}/personen`, noSb.map(x => x.name).join(', ') + (noSb.some(x => !x.invited) ? ' – noch einladen' : ' – eingeladen'));
@@ -684,7 +684,7 @@ function dayView(p, d) {
   const n = daysUntil(d.date);
   const w = d.weather && d.weather.date === d.date ? d.weather : null;
   const people = peopleOf(p.id);
-  const hosp = d.hospital || {};
+  const hosp = hospOf(p, d);
   const sch = (d.schedule || []).filter(r => r.t || r.title);
   const missingRelease = people.filter(x => x.role === 'Model / Darsteller' && x.release !== 'unterschrieben' && x.release !== 'nicht nötig');
   return `<article class="dispo">
@@ -701,9 +701,8 @@ function dayView(p, d) {
         <div class="faint">Goldene Stunde ca. ${addMin(hhmm(w.sunset), -60)}–${hhmm(w.sunset)} · Blaue Stunde ca. bis ${addMin(hhmm(w.sunset), 30)}</div>${d.geo ? sunTable(d) : ''}`
         : `<div class="faint">${d.address ? 'Wettervorhersage gibt es frühestens 16 Tage vorher.' : 'Erst Adresse eintragen.'}</div>`}
         ${d.address && d.date ? `<button class="btn small" data-act="day-weather" data-id="${d.id}">${w ? 'Wetter aktualisieren' : 'Wetter laden'}</button>` : ''}</section>
-      <section class="sos"><h3>Notfall</h3>
-        <div class="sos-nums"><a href="tel:112"><b>112</b> Rettung · Feuerwehr</a><a href="tel:110"><b>110</b> Polizei</a></div>
-        ${hosp.name ? `<div><b>${h(hosp.name)}</b>${hosp.dist ? ` <span class="faint">· ${num(hosp.dist, 1)} km Luftlinie</span>` : ''}</div>${hosp.address ? `<div class="muted">${h(hosp.address)}</div>` : ''}${hosp.phone ? `<div>${telLink(hosp.phone)}</div>` : ''}${hosp.address || hosp.name ? `<a class="btn small" href="${mapsUrl((hosp.name || '') + ' ' + (hosp.address || ''))}" target="_blank" rel="noopener">Route zum Krankenhaus ↗</a>` : ''}`
+      <section class="sos"><h3>Nächstes Krankenhaus</h3>
+        ${hosp.name ? `<div><b>${h(hosp.name)}</b>${hosp.dist ? ` <span class="faint">· ${num(hosp.dist, 1)} km Luftlinie</span>` : ''}</div>${hosp.address ? `<div class="muted">${h(hosp.address)}</div>` : ''}${hosp.phone ? `<div>${telLink(hosp.phone)}</div>` : ''}${hosp.info ? `<div class="faint">${h(hosp.info)}</div>` : ''}${hosp.address || hosp.name ? `<a class="btn small" href="${mapsUrl((hosp.name || '') + ' ' + (hosp.address || ''))}" target="_blank" rel="noopener">Route zum Krankenhaus ↗</a>` : ''}`
           : `<div class="faint">Nächstes Krankenhaus noch nicht eingetragen.</div>`}
         ${d.address ? `<button class="btn small" data-act="day-hospital" data-id="${d.id}">${hosp.name ? 'Anderes suchen' : 'Nächstes Krankenhaus suchen'}</button>` : ''}</section>
     </div>
@@ -765,9 +764,8 @@ function dispoText(d) {
   const ppl = peopleOf(d.pid);
   const con = [...ppl.map(x => ({ name: x.name, role: x.role, phone: x.phone })), ...(d.contacts || [])].filter(c => c.name || c.phone);
   if (con.length) t += `\n\nPERSONEN\n` + con.map(c => `${c.name}${c.role ? ` (${c.role})` : ''}${c.phone ? `: ${c.phone}` : ''}`).join('\n');
-  const hp = d.hospital || {};
-  t += `\n\nNOTFALL\n112 Rettung/Feuerwehr · 110 Polizei`;
-  if (hp.name) t += `\nKrankenhaus: ${hp.name}${hp.address ? ', ' + hp.address : ''}${hp.phone ? ', ' + hp.phone : ''}`;
+  const hp = hospOf(project(d.pid), d);
+  if (hp.name) t += `\n\nNÄCHSTES KRANKENHAUS\n${hp.name}${hp.address ? ', ' + hp.address : ''}${hp.phone ? ', ' + hp.phone : ''}`;
   if (d.notes) t += `\n\nINFO\n${d.notes}`;
   return t;
 }
@@ -960,9 +958,9 @@ function tabSet(p) {
   const shots = shotsOf(p.id);
   const t = todayIso();
   const day = daysOf(p.id).find(d => d.date === t) || daysOf(p.id).find(d => d.date >= t) || daysOf(p.id)[0];
-  const hosp = (day && day.hospital) || {};
+  const hosp = day ? hospOf(p, day) : hospOf(p, {});
   const top = `<div class="dm-top"><div class="dm-clock"><small>Jetzt</small><b id="dm-clock">${clockNow()}</b></div>${paceCard(p)}
-    <div class="dm-quick"><a class="btn" href="#p/${p.id}/drehtag">Dispo</a><a class="btn danger" href="tel:112">112</a></div></div>`;
+    <div class="dm-quick"><a class="btn" href="#p/${p.id}/drehtag">Dispo</a></div></div>`;
   const w = W(p);
   if (!shots.length) return top + `<div class="empty"><h3>Erst ${w.shots} anlegen</h3><p>Hier hakst du am Set alles ab – mit Notiz.</p><a class="btn primary" href="#p/${p.id}/shots">Zur ${w.list}</a></div>`;
   let cur = Store.get('shots', UI.currentShot[p.id]);
@@ -981,9 +979,9 @@ function tabSet(p) {
       <div class="head"><div class="slate"><small>${isF ? 'MOTIV' : 'SHOT'}</small>${cur.n}</div><div style="flex:1;min-width:0"><h2>${h(cur.title || 'Shot')}</h2><div class="muted">${h(meta)}</div></div>${goodTake(p.id, cur.id) ? '<span class="pill ok">im Kasten</span>' : ''}</div>
       <div class="sk dm-sk" data-sketch="${cur.id}"></div>
       ${cur.desc ? `<p class="muted">${h(cur.desc)}</p>` : ''}
-      <div class="row" ${isF ? 'hidden' : ''}><div class="timer ${running ? 'run' : ''}"><b id="dm-timer">${running ? fmtClock((Date.now() - UI.timer.start) / 1000) : '0:00'}</b><button class="btn small" data-fx="timer" data-id="${cur.id}">${running ? '■ Stopp' : '▶ Take läuft'}</button></div><span class="spacer"></span><span class="faint">${takes.length} Take${takes.length === 1 ? '' : 's'}</span></div>
-      <input class="inp" id="take-note" placeholder="Notiz zum Take (optional)">
-      <div class="take-dock"><div class="take-btns"><button class="take-good" data-act="take" data-ok="1" data-pid="${p.id}" data-id="${cur.id}">${isF ? '✓ Im Kasten' : '👍 Take gut'}</button><button class="take-bad" data-act="take" data-ok="0" data-pid="${p.id}" data-id="${cur.id}">👎 Nochmal</button></div></div>
+      ${isF ? '' : `<div class="take-now"><small>JETZT</small><b>Take ${takes.length + 1}</b>${takes.length ? `<span class="faint">${takes.filter(x => x.ok).map(x => 'Take ' + x.n + ' ✓').join(' · ') || takes.length + '× nochmal'}</span>` : ''}</div>`}
+      <input class="inp" id="take-note" placeholder="${isF ? 'Notiz (optional)' : `Notiz zu Take ${takes.length + 1} (optional)`}">
+      <div class="take-dock"><div class="take-btns"><button class="take-good" data-act="take" data-ok="1" data-pid="${p.id}" data-id="${cur.id}">${isF ? '✓ Im Kasten' : '✓ Take gut'}</button><button class="take-bad" data-act="take" data-ok="0" data-pid="${p.id}" data-id="${cur.id}">↻ Nochmal</button></div></div>
       <div class="row between"><button class="btn small" data-act="set-shot" data-pid="${p.id}" data-id="${(shots[idx - 1] || cur).id}" ${idx === 0 ? 'disabled' : ''}>‹ Shot ${idx > 0 ? shots[idx - 1].n : ''}</button><button class="btn small" data-act="set-shot" data-pid="${p.id}" data-id="${(shots[idx + 1] || cur).id}" ${idx === shots.length - 1 ? 'disabled' : ''}>Shot ${idx < shots.length - 1 ? shots[idx + 1].n : ''} ›</button></div>
     </div>
     <div class="card stack"><h3>${isF ? 'Versuche' : 'Takes'} von ${nm} ${cur.n}</h3>
@@ -998,8 +996,8 @@ function tabSet(p) {
       ${open.length ? `<div class="next-shots">${open.filter(s => s.id !== cur.id).slice(0, 5).map(s => `<button data-act="set-shot" data-pid="${p.id}" data-id="${s.id}"><span class="n">${s.n}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(s.title || 'Shot')}</span><span class="faint">${h(s.size || '')}</span></button>`).join('') || '<p class="faint">Nur noch dieser Shot.</p>'}</div>` : `<p style="color:var(--ok);font-weight:700">Alles im Kasten. ${artOf(p) === 'foto' ? 'Shooting' : 'Dreh'}schluss!</p>`}</div>
     ${sch.length ? `<div class="card stack"><h3>Ablauf${day.date === t ? ' heute' : ' · ' + fmtDate(day.date)}</h3><div class="timeline">${sch.map((r, i) => `<div class="${i === curRowIdx ? 'now' : ''}"><span class="mono">${h(r.t || '--:--')}</span><span>${h(r.title || '')}</span></div>`).join('')}</div></div>` : ''}
     ${ppl.length ? `<div class="card stack"><h3>Personen</h3><div class="ppl">${ppl.map(x => `<div class="person"><div><b>${h(x.name)}</b><div class="faint">${h(x.task || x.role || '')}</div></div>${telLink(x.phone)}</div>`).join('')}</div></div>` : ''}
-    <div class="card stack sos"><h3>Notfall</h3><div class="sos-nums"><a href="tel:112"><b>112</b> Rettung</a><a href="tel:110"><b>110</b> Polizei</a></div>
-      ${hosp.name ? `<div><b>${h(hosp.name)}</b>${hosp.address ? `<div class="muted">${h(hosp.address)}</div>` : ''}${hosp.phone ? telLink(hosp.phone) : ''}</div><a class="btn small" href="${mapsUrl((hosp.name || '') + ' ' + (hosp.address || ''))}" target="_blank" rel="noopener">Route ↗</a>` : `<a class="btn small" href="#p/${p.id}/drehtag">Krankenhaus in der Dispo eintragen</a>`}</div>`;
+    <div class="card stack sos"><h3>Nächstes Krankenhaus</h3>
+      ${hosp.name ? `<div><b>${h(hosp.name)}</b>${hosp.address ? `<div class="muted">${h(hosp.address)}</div>` : ''}${hosp.phone ? telLink(hosp.phone) : ''}${hosp.info ? `<div class="faint">${h(hosp.info)}</div>` : ''}</div><a class="btn small" href="${mapsUrl((hosp.name || '') + ' ' + (hosp.address || ''))}" target="_blank" rel="noopener">Route ↗</a>` : `<a class="btn small" href="#p/${p.id}/drehtag">Krankenhaus in der Dispo eintragen</a>`}</div>`;
   return top + `<div class="split"><div class="stack">${left}</div><div class="stack">${right}</div></div>`;
 }
 function fmtClock(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
@@ -1388,7 +1386,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.3';
+const APP_VERSION = '6.4';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

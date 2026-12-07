@@ -75,7 +75,7 @@ const TOURS = {
   ],
   gast: [
     { i: '✦', t: 'Willkommen bei EXAKT Planer', d: 'Hier findest du alles zu deinem Dreh – immer griffbereit.' },
-    { i: '⏰ ⌖', t: 'Zeit, Ort, Ablauf', d: 'Wann, wo und was passiert. Mit Route und Notfallnummern.' },
+    { i: '⏰ ⌖', t: 'Zeit, Ort, Ablauf', d: 'Wann, wo und was passiert. Mit Route und nächstem Krankenhaus.' },
     { i: '◩', t: 'Nach dem Dreh: deine Bilder', d: 'Sobald sie fertig sind, findest du hier den Link zum Ordner.' },
   ],
 };
@@ -129,7 +129,7 @@ const FAQ = {
     ['Ein Link öffnet Safari statt im Planer?', 'Link kopieren → Planer öffnen → Menü ☰ → Einstellungen → „Link einfügen“.'],
   ],
   gast: [
-    ['Wo finde ich meinen Termin?', 'Auf der Startseite unter „Meine Termine“. Tipp drauf für Zeit, Ort, Ablauf und Notfall.'],
+    ['Wo finde ich meinen Termin?', 'Auf der Startseite unter „Meine Termine“. Tipp drauf für Zeit, Ort, Ablauf und Krankenhaus.'],
     ['Wo sind meine Bilder?', 'In deinem Dreh unter „Deine Bilder“, sobald sie fertig sind. Du bekommst dann einen neuen Link.'],
     ['Der Link öffnet Safari statt im Planer?', 'Link kopieren → Planer öffnen → „Link einfügen“.'],
     ['Wen rufe ich an, wenn ich mich verspäte?', 'In deinem Dreh unter „Vor Ort“ bzw. „Wer ist dabei“ – einfach auf die Nummer tippen.'],

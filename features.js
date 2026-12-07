@@ -247,10 +247,21 @@ const DPLATFORMS = ['TikTok', 'Instagram Reel', 'Instagram Post', 'YouTube', 'Yo
 const DELIVER_CHECK = ['Format und Auflösung stimmen', 'Ton gleichmäßig, nichts übersteuert', 'Untertitel / Texte geprüft (Rechtschreibung)', 'Musikrechte geklärt', 'Logo / Produkt gut sichtbar', 'Dateiname nach Schema (Projekt_Video_V#)', 'Von Moritz freigegeben'];
 const delivsOf = pid => Store.where('deliv', 'pid', pid).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 function stepIdx(st) { return Math.max(0, DSTEPS.findIndex(s => s[0] === st)); }
+// Welcher Take war gut? – aus dem Dreh-Modus, damit man im Schnitt direkt den richtigen nimmt
+function takesForCut(p) {
+  const all = takesOf(p.id), shots = shotsOf(p.id).filter(s => all.some(t => t.shotId === s.id));
+  if (!shots.length) return '';
+  return `<div class="card stack" style="margin-bottom:18px"><h3>Gute Takes für den Schnitt</h3>${shots.map(s => {
+    const ts = all.filter(t => t.shotId === s.id), good = ts.filter(t => t.ok);
+    return `<div class="row" style="gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:flex-start"><span class="mono faint" style="width:28px">${s.n}</span>
+      <span style="flex:1;min-width:0"><b>${h(s.title || 'Shot')}</b>${good.filter(t => t.note).map(t => `<div class="faint">Take ${t.n}: ${h(t.note)}</div>`).join('')}</span>
+      <span class="row" style="gap:4px;justify-content:flex-end">${good.length ? good.map(t => `<span class="pill ok">Take ${t.n} ✓</span>`).join('') : '<span class="pill">noch keiner gut</span>'}<span class="faint mono">von ${ts.length}</span></span></div>`;
+  }).join('')}</div>`;
+}
 function tabPost(p) {
   const list = delivsOf(p.id);
   const w = W(p), art = artOf(p);
-  let html = `<div class="sec-head"><h2>${w.post}</h2><span class="faint">${list.filter(d => d.status === 'geliefert').length} / ${list.length} geliefert</span><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">+ ${w.deliv}</button></div>`;
+  let html = `<div class="sec-head"><h2>${w.post}</h2><span class="faint">${list.filter(d => d.status === 'geliefert').length} / ${list.length} geliefert</span><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">+ ${w.deliv}</button></div>` + takesForCut(p);
   if (!list.length) return html + `<div class="empty"><h3>Was wird abgegeben?</h3><p>${art === 'foto' ? 'Leg jedes Bildpaket an (z.B. „Insta-Post Hoodie, 10 Bilder, 4:5“).' : art === 'beides' ? 'Leg jedes Video und jedes Bildpaket an.' : 'Leg jedes fertige Video an (z.B. „TikTok Hook A, 9:16, 20 s“).'} Status, Versionen und Feedback an einem Ort.</p><button class="btn primary" data-fx="deliv-new" data-pid="${p.id}">Los geht’s</button></div>`;
   return html + list.map(d => {
     const i = stepIdx(d.status), fbOpen = (d.feedback || []).filter(x => !x.done).length, v = (d.versions || []).length;
