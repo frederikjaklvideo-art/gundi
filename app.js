@@ -411,7 +411,7 @@ function viewProject(p, tab) {
   const ph = projNav(p).find(g => g.tabs.some(t => t[0] === tab)) || projNav(p)[0];
   const c = projCounts(p);
   const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><button class="art-chip" data-act="art-change" data-pid="${p.id}">${artLabel(p)}</button> ${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Termin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
-    <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<select class="inp" style="width:auto" data-bind="projects|${p.id}|status" data-rerender="1" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="icon-btn" data-act="proj-menu" data-id="${p.id}" aria-label="Projekt umbenennen, duplizieren oder löschen">${ic('more')}</button></div></div>
     <nav class="phase-switch">${projNav(p).map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="ph-${g.k} ${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
   UI.lastTab['ph_' + p.id + ph.k] = tab;
@@ -485,7 +485,6 @@ function tabOverview(p) {
         ${fld('Notizen', `<textarea class="inp" ${b('notes', 'Absprachen, offene Fragen …')}>${h(p.notes)}</textarea>`)}
       </div></div>
       ${linksCard(p)}
-      <div class="row"><button class="btn" data-act="dup-project" data-id="${p.id}">Duplizieren</button><span class="spacer"></span><button class="btn danger" data-act="del-project" data-id="${p.id}">Projekt löschen</button></div>
     </div></details>`;
 }
 // ---------- Shotliste ----------
@@ -1243,6 +1242,23 @@ async function onClick(e) {
     case 'cal': UI.calMonth = b.dataset.v === '0' ? 0 : (UI.calMonth || 0) + Number(b.dataset.v); render(); break;
     case 'lib': go('#lib/' + b.dataset.v); break;
     case 'step': go(b.dataset.v); break;
+    case 'proj-menu': {
+      const p = project(id); if (!p) break;
+      const s = openSheet(p.name, `<div class="stack" style="gap:10px">
+        <button class="btn" id="pm-ren" style="justify-content:flex-start">✎ Umbenennen</button>
+        <button class="btn" id="pm-dup" style="justify-content:flex-start">⧉ Duplizieren</button>
+        <button class="btn danger" id="pm-del" style="justify-content:flex-start">🗑 Projekt löschen</button></div>`, `<button class="btn" data-close>Schließen</button>`);
+      s.querySelector('#pm-ren').onclick = () => {
+        closeSheet();
+        const r = openSheet('Umbenennen', fld('Name', `<input class="inp" name="name" value="${h(p.name)}">`), `<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="pm-ok">Speichern</button>`);
+        const inp = r.querySelector('[name=name]'); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        const save = () => { const v = inp.value.trim(); if (!v) { toast('Gib dem Projekt einen Namen'); return; } p.name = v; Store.put('projects', p); closeSheet(); toast('Umbenannt'); };
+        r.querySelector('#pm-ok').onclick = save; inp.onkeydown = e2 => { if (e2.key === 'Enter') save(); };
+      };
+      s.querySelector('#pm-dup').onclick = () => { closeSheet(); const fake = document.createElement('button'); fake.dataset.act = 'dup-project'; fake.dataset.id = id; document.body.appendChild(fake); fake.click(); fake.remove(); };
+      s.querySelector('#pm-del').onclick = () => { closeSheet(); const fake = document.createElement('button'); fake.dataset.act = 'del-project'; fake.dataset.id = id; document.body.appendChild(fake); fake.click(); fake.remove(); };
+      break;
+    }
     case 'del-project': {
       const p = project(id);
       if (!(await confirmSheet(`„${p.name}“ mit allen Shots, Drehtagen, Packliste, Takes und Moodboard löschen? Das lässt sich nicht rückgängig machen.`))) break;
@@ -1386,7 +1402,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.4';
+const APP_VERSION = '6.5';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

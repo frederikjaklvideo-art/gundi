@@ -121,6 +121,7 @@ function maybeOnboard() {
 // ---------- Hilfe ----------
 const FAQ = {
   team: [
+    ['Wie lösche ich ein Projekt?', 'Projekt öffnen → oben rechts ⋯ → „Projekt löschen“. Dort auch Umbenennen und Duplizieren. Gelöscht ist es auch bei Moritz.'],
     ['Wie plane ich einen Dreh?', 'Projekt anlegen → unter „Planen“ Idee, Shots und Location, unter „Organisieren“ Dispo, Personen, Packliste. Der Überblick zeigt immer den nächsten Schritt.'],
     ['Wie bekommt ein Model die Infos?', 'Projekt → Organisieren → Personen → „Link senden“. Das Model tippt auf den Link und sieht nur seinen Dreh.'],
     ['Wie nutze ich den Planer am Drehtag?', 'Der runde Knopf unten (Handy) bzw. „Heute ist Dreh“ (Mac) öffnet den Dreh-Modus: Shot, Takes, Zeitplan, Notfall.'],
