@@ -1146,8 +1146,8 @@ function viewMore() {
       ? `<details class="card more-fold angaben"><summary><b>Deine Angaben</b><span class="faint">${h(owner)} · ${h(phone)}</span></summary><div style="margin-top:12px">${angaben}</div></details>`
       : `<div class="card stack angaben"><h2>Deine Angaben</h2><p class="faint" style="margin:0">Stehen in jeder Einladung an Models.</p>${angaben}</div>`}
     <div class="card stack"><h2>Hilfe</h2><div class="row"><a class="btn" href="#hilfe">Fragen & Antworten</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps an' : 'Kurz-Tipps neu zeigen'}</button></div></div>
-    ${canManage() ? `<div class="card stack"><h2>Zugänge</h2><div class="row"><a class="btn" href="#zugang">Codes für Moritz & Models</a><button class="btn" data-fx="preview-model">Als Model ansehen</button></div></div>` : ''}
-    <div class="card stack"><h2>Sichern</h2><p class="faint" style="margin:0">Projekte liegen nur auf diesem Gerät. Letzte Sicherung: <b>${last ? new Date(+last).toLocaleDateString('de-DE') : 'noch nie'}</b></p><div class="row"><button class="btn primary" data-act="backup">Jetzt sichern</button><button class="btn ghost" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
+    ${canManage() ? `<div class="card stack"><h2>Zugänge</h2><div class="row"><a class="btn" href="#zugang">Codes für Moritz & Models</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>${isChef() && syncReady() ? '<button class="btn" data-act="sync-code">Moritz freischalten</button>' : ''}</div></div>` : ''}
+    <div class="card stack"><h2>Sichern</h2><p class="faint" style="margin:0">${syncReady() ? 'Projekte liegen zusätzlich im Team-Speicher.' : 'Projekte liegen nur auf diesem Gerät.'} Letzte Sicherung: <b>${last ? new Date(+last).toLocaleDateString('de-DE') : 'noch nie'}</b></p><div class="row"><button class="btn primary" data-act="backup">Jetzt sichern</button><button class="btn ghost" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
     <details class="card more-fold"><summary><b>Weitere Einstellungen</b><span class="faint">Darstellung, Link einfügen</span></summary><div class="stack" style="margin-top:12px">
       <div><h3 style="margin:0 0 6px">Darstellung</h3><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
       <div><h3 style="margin:0 0 6px">Link einfügen</h3><p class="faint" style="margin:0 0 6px">Falls sich ein Link in Safari statt in der App geöffnet hat.</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#…" style="flex:1;min-width:200px"><button class="btn">Öffnen</button></form></div>
@@ -1183,7 +1183,7 @@ async function download(name, blob) {
 function loadDemo() {
   const d = new Date(); d.setDate(d.getDate() + 6);
   const date = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const p = Store.put('projects', { name: 'Beispiel: Hoodie-Drop', type: 'exakt', date, format: '9:16', status: 'planung', idea: 'Beispielprojekt zum Ausprobieren – kann gelöscht werden.', notes: '', loc: { address: '', power: '2 Steckdosen an der Fensterwand', light: 'Fenster nach Westen' } }, { silent: true });
+  const p = Store.put('projects', { name: 'Beispiel: Hoodie-Drop', demo: true, type: 'exakt', date, format: '9:16', status: 'planung', idea: 'Beispielprojekt zum Ausprobieren – kann gelöscht werden.', notes: '', loc: { address: '', power: '2 Steckdosen an der Fensterwand', light: 'Fenster nach Westen' } }, { silent: true });
   [['Hoodie fliegt ins Bild', 'Nah', 35, 'Statisch', 2], ['Anziehen vor dem Spiegel', 'Halbnah', 24, 'Gimbal', 4], ['Detail Stick auf der Brust', 'Detail', 90, 'Slider', 1.5], ['Laufen Richtung Kamera', 'Totale', 18, 'Handheld', 3]]
     .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '',
       sb: [{ persons: 1, pose: 'steht', pos: 'mitte', motion: 'runter', cam: '', rig: 'Stativ' }, { persons: 1, pose: 'steht', pos: 'links', motion: '', cam: 'ran', rig: 'Gimbal' }, { persons: 1, pose: 'steht', pos: 'mitte', motion: '', cam: 'zoom-rein', rig: 'Slider' }, { persons: 1, pose: 'geht', pos: 'mitte', motion: 'hin', cam: 'raus', rig: 'Hand' }][i] }, { silent: true }));
@@ -1388,7 +1388,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.1';
+const APP_VERSION = '6.2';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
