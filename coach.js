@@ -72,14 +72,30 @@ function runCoach(role, then, given, doneKey, opts = {}) {
     const th = tip.offsetHeight, below = r.bottom + 14 + th < H - 10 || r.top < th + 24;
     let left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), W - tw - 12);
     tip.style.left = left + 'px';
-    tip.style.top = (below ? r.bottom + 14 : r.top - th - 14) + 'px';
+    let top = below ? r.bottom + 14 : r.top - th - 14;
+    if (top < 10 || top + th > H - 10) top = Math.max(10, H - th - 24); // sehr große Elemente: Hinweis unten im Bild halten
+    tip.style.top = top + 'px';
     arrow.style.display = 'block';
     arrow.className = 'coach-arrow ' + (below ? 'up' : 'down');
     arrow.style.left = Math.min(Math.max(16, r.left + r.width / 2 - left - 8), tw - 32) + 'px';
   }
   function loop() { place(); raf = requestAnimationFrame(loop); }
+  let ranAt = -1;
+  const sheetOpen = () => !!document.querySelector('.sheet');
   function show(retry = 0) {
     const s = steps[i];
+    if (!s || !root.isConnected) return;
+    // Profi-Tutorial: Schritte können ein Fenster öffnen (run) und in ihm bleiben (keepSheet)
+    if (opts.full && retry === 0 && !s.keepSheet && !s.run && sheetOpen()) closeSheet();
+    if (opts.full && s.keepSheet && !sheetOpen() && retry === 0) {
+      let j = i; while (j > 0 && !steps[j].run) j--;
+      if (steps[j].run) { try { steps[j].run(); } catch (e) { console.warn(e); } ranAt = i; setTimeout(() => show(1), 450); return; }
+    }
+    if (s.run && ranAt !== i && !(opts.force && s.route && location.hash !== s.route && retry === 0)) {
+      ranAt = i; closeSheet();
+      try { s.run(); } catch (e) { console.warn(e); }
+      setTimeout(() => show(Math.max(retry, 1)), 450); return;
+    }
     el = coachFind(s.sel);
     if (opts.force && s.route && location.hash !== s.route && retry === 0) { closeSheet(); document.body.classList.remove('sp-full'); location.hash = s.route; setTimeout(() => show(1), 550); return; }
     if (mini && !el && retry >= 1) { advance(); return; }
@@ -96,7 +112,7 @@ function runCoach(role, then, given, doneKey, opts = {}) {
     if (e.target.closest('.coach-off')) { localStorageSet('gundi.tips', 'off'); toast('Tipps aus – unter Einstellungen wieder einschalten'); end(); return; }
     if (e.target.closest('.coach-skip')) { end(); return; }
     if (e.target.closest('.coach-next')) { advance(); return; }
-    if (e.target.closest('.coach-back')) { i = Math.max(0, i - 1); setTimeout(() => show(0), 200); return; }
+    if (e.target.closest('.coach-back')) { i = Math.max(0, i - 1); ranAt = -1; setTimeout(() => show(0), 200); return; }
   });
   // Tipp auf die Fläche: liegt er im hervorgehobenen Knopf, wird der echte Knopf gedrückt
   block.addEventListener('click', e => {

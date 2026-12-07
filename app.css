@@ -925,3 +925,8 @@ html.no-scroll, body.no-scroll { overflow: hidden; overscroll-behavior: none; }
 .is-foto .sb-q.k-foto { display: flex; }
 .is-foto div.k-foto:not(.sb-q) { display: block; }
 .slate small { white-space: nowrap; }
+/* Mehr-Seite: eingeklappte Karten */
+details.more-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+details.more-fold > summary::-webkit-details-marker { display: none; }
+details.more-fold > summary::after { content: "›"; margin-left: auto; font-size: 20px; color: var(--ink-2); transition: transform .2s; }
+details.more-fold[open] > summary::after { transform: rotate(90deg); }

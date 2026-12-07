@@ -1137,18 +1137,24 @@ function gearSheet(id) {
 // ======================================================================
 function viewMore() {
   const th = localStorageGet('gundi.theme') || 'system';
+  const owner = localStorageGet('gundi.owner') || '', phone = localStorageGet('gundi.ownerPhone') || '';
+  const angaben = `<div class="form-grid">${fld('Absender', `<input class="inp" data-ls="gundi.owner" value="${h(owner)}" placeholder="Exakt Clothing">`)}${fld('Telefon (für Rückfragen der Models)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(phone)}" inputmode="tel" placeholder="0179 …">`)}</div>`;
+  const last = localStorageGet('gundi.lastBackup');
   return `<div class="page-head"><h1>Mehr</h1></div><div class="stack" style="max-width:720px">
     ${canManage() ? sbAccountCard() : ''}
-    <div class="card stack"><h2>Deine Angaben für Links</h2><p class="faint">Stehen in Einladungen an Models und Helfer.</p><div class="form-grid">${fld('Absender', `<input class="inp" data-ls="gundi.owner" value="${h(localStorageGet('gundi.owner') || '')}" placeholder="Exakt Clothing">`)}${fld('Telefon (für Rückfragen der Models)', `<input class="inp mono" data-ls="gundi.ownerPhone" value="${h(localStorageGet('gundi.ownerPhone') || '')}" inputmode="tel" placeholder="0179 …">`)}</div></div>
-    <div class="card stack"><h2>Hilfe & Ansicht</h2><div class="row"><a class="btn" href="#hilfe">Hilfe</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps einschalten' : 'Kurz-Tipps neu zeigen'}</button>${canManage() ? '<a class="btn" href="#zugang">Zugänge & Codes</a><button class="btn" data-fx="preview-model">Als Model ansehen</button>' : ''}</div><p class="faint">Angemeldet als ${canManage() ? `<b>${ROLE_LABEL[getRole()]}${myName() ? ' (' + h(myName()) + ')' : ''}</b> · <a href="#" data-act="chef-hello">Begrüßung zeigen</a>${isChef() ? ' · <a href="#" data-fx="upgrade">Code eingeben</a>' : ' · <a href="#" data-act="my-name">Name ändern</a>'}` : ROLE_LABEL[getRole()] || '–'}</p></div>
-    <div class="card stack"><h2>Link einfügen</h2><p class="muted">Paket- oder Einladungs-Link hier einfügen, wenn er sich in Safari statt in der EXAKT-Planer-App geöffnet hat (iPhone trennt die beiden).</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#paket=…" style="flex:1;min-width:200px"><button class="btn primary">Öffnen</button></form></div>
-    <div class="card stack"><h2>Sucher</h2><p class="muted">Zeigt mit der Handykamera, wie ein Bildausschnitt mit A6700 und gewählter Brennweite ungefähr aussieht. Gut für den Location-Check.</p><div><button class="btn" data-fx="viewfinder">Sucher öffnen</button></div></div>
-    <div class="card stack"><h2>Darstellung</h2><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
-    <div class="card stack"><h2>Team</h2><p class="muted" style="margin:0">Gemeinsam mit dem Team arbeiten kommt als nächster Schritt: Dafür braucht der Planer einen Sync-Dienst, über den alle Geräte dieselben Projekte sehen. Bis dahin liegen deine Daten nur auf diesem Gerät.</p></div>
-    <div class="card stack"><h2>Daten sichern</h2><p class="muted" style="margin:0">Alles (auch Bilder) als eine Datei speichern oder eine Sicherung zurückholen – z.B. um Daten vom Mac aufs Handy zu bringen.</p>
-      <p class="faint" style="margin:0">Letzte Sicherung: ${localStorageGet('gundi.lastBackup') ? new Date(+localStorageGet('gundi.lastBackup')).toLocaleString('de-DE') : 'noch nie'}</p><div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><button class="btn" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
-    ${installCard() || '<div class="card flat"><h3>EXAKT Planer läuft als App</h3><p class="muted" style="margin:6px 0 0">Neue Versionen lädt die App von selbst, sobald Internet da ist.</p></div>'}
-    <div class="row"><span class="faint">EXAKT Planer · Version ${APP_VERSION}</span><button class="btn small" data-act="update-now">Nach Update suchen</button></div><p class="faint">${Store.persistent ? 'Daten auf diesem Gerät gespeichert' : 'Achtung: Speicher nicht verfügbar – Daten gehen beim Schließen verloren'}</p></div>`;
+    ${owner && phone
+      ? `<details class="card more-fold angaben"><summary><b>Deine Angaben</b><span class="faint">${h(owner)} · ${h(phone)}</span></summary><div style="margin-top:12px">${angaben}</div></details>`
+      : `<div class="card stack angaben"><h2>Deine Angaben</h2><p class="faint" style="margin:0">Stehen in jeder Einladung an Models.</p>${angaben}</div>`}
+    <div class="card stack"><h2>Hilfe</h2><div class="row"><a class="btn" href="#hilfe">Fragen & Antworten</a><button class="btn" data-fx="tour" data-v="team">▶ Tutorial</button><button class="btn" data-act="tips-toggle">${localStorageGet('gundi.tips') === 'off' ? 'Kurz-Tipps an' : 'Kurz-Tipps neu zeigen'}</button></div></div>
+    ${canManage() ? `<div class="card stack"><h2>Zugänge</h2><div class="row"><a class="btn" href="#zugang">Codes für Moritz & Models</a><button class="btn" data-fx="preview-model">Als Model ansehen</button></div></div>` : ''}
+    <div class="card stack"><h2>Sichern</h2><p class="faint" style="margin:0">Projekte liegen nur auf diesem Gerät. Letzte Sicherung: <b>${last ? new Date(+last).toLocaleDateString('de-DE') : 'noch nie'}</b></p><div class="row"><button class="btn primary" data-act="backup">Jetzt sichern</button><button class="btn ghost" data-act="restore">Sicherung öffnen …</button></div><p class="faint" id="storage-info" style="margin:0"></p></div>
+    <details class="card more-fold"><summary><b>Weitere Einstellungen</b><span class="faint">Darstellung, Link einfügen</span></summary><div class="stack" style="margin-top:12px">
+      <div><h3 style="margin:0 0 6px">Darstellung</h3><div class="seg">${[['system', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
+      <div><h3 style="margin:0 0 6px">Link einfügen</h3><p class="faint" style="margin:0 0 6px">Falls sich ein Link in Safari statt in der App geöffnet hat.</p><form class="row" data-form="paste-link"><input class="inp" name="link" placeholder="https://…gundi/#…" style="flex:1;min-width:200px"><button class="btn">Öffnen</button></form></div>
+    </div></details>
+    ${installCard()}
+    <p class="faint">Angemeldet als ${canManage() ? `<b>${ROLE_LABEL[getRole()]}${myName() ? ' (' + h(myName()) + ')' : ''}</b>${isChef() ? ' · <a href="#" data-fx="upgrade">Code eingeben</a>' : ' · <a href="#" data-act="my-name">Name ändern</a>'}` : ROLE_LABEL[getRole()] || '–'}</p>
+    <div class="row"><span class="faint">Version ${APP_VERSION}${Store.persistent ? '' : ' · <b style="color:var(--danger,#c33)">Speicher nicht verfügbar</b>'}</span><button class="btn small ghost" data-act="update-now">Nach Update suchen</button></div></div>`;
 }
 function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -1182,7 +1188,7 @@ function loadDemo() {
     .forEach(([title, size, focal, move, dur], i) => Store.put('shots', { pid: p.id, n: i + 1, title, size, focal, move, dur, sound: 'Musik', setup: i < 2 ? 'Aufbau A' : 'Aufbau B', status: 'offen', desc: '',
       sb: [{ persons: 1, pose: 'steht', pos: 'mitte', motion: 'runter', cam: '', rig: 'Stativ' }, { persons: 1, pose: 'steht', pos: 'links', motion: '', cam: 'ran', rig: 'Gimbal' }, { persons: 1, pose: 'steht', pos: 'mitte', motion: '', cam: 'zoom-rein', rig: 'Slider' }, { persons: 1, pose: 'geht', pos: 'mitte', motion: 'hin', cam: 'raus', rig: 'Hand' }][i] }, { silent: true }));
   Store.put('days', { pid: p.id, date, call: '10:00', wrap: '15:00', place: 'Studio', address: '', schedule: [{ t: '10:00', title: 'Ankommen, Aufbau A' }, { t: '10:45', title: 'Shot 1 und 2' }, { t: '12:30', title: 'Umbau auf Aufbau B, Pause' }, { t: '13:30', title: 'Shot 3 und 4' }], contacts: [], notes: 'Outfits in Tüten mitbringen, keine Logos außer Exakt.' }, { silent: true });
-  Store.put('people', { pid: p.id, name: 'Model (Beispiel)', role: 'Model / Darsteller', task: 'Hauptdarsteller', phone: '', email: '', emergency: '', release: 'nicht nötig', note: '' }, { silent: true });
+  Store.put('people', { pid: p.id, name: 'Model (Beispiel)', role: 'Model / Darsteller', task: 'Hauptdarsteller', phone: '', email: '', emergency: '', release: 'offen', note: '' }, { silent: true });
   Store.put('people', { pid: p.id, name: 'Kamera (Beispiel)', role: 'Crew', task: 'Kamera, Licht, Schnitt', phone: '', email: '', emergency: '', release: 'nicht nötig', note: '' }, { silent: true });
   [['Sony A6700', 'Kamera'], ['NP-F Akkus', 'Strom & Akkus'], ['Gimbal', 'Stativ & Grip'], ['Hoodies (3 Farben)', 'Sonstiges']].forEach(([name, cat]) => Store.put('pack', { pid: p.id, name, cat, qty: 1, done: false }, { silent: true }));
   Store.put('board', { pid: p.id, kind: 'notiz', section: 'Look', text: 'Warmes Kunstlicht gegen kühles Fensterlicht.' }, { silent: true });
@@ -1382,7 +1388,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.0';
+const APP_VERSION = '6.1';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
