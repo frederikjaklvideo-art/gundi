@@ -10,8 +10,8 @@ const shotKind = (s, p) => artOf(p) === 'beides' ? ((s && s.kind) || 'video') : 
 
 function W(p) {
   const a = artOf(p);
-  if (a === 'foto') return { shot: 'Motiv', shots: 'Motive', list: 'Bildliste', go: 'Shooten', mode: 'Shooting-Modus', date: 'Shooting-Termin', done: 'fotografiert', post: 'Auswahl & Bearbeitung', deliv: 'Bildpaket', add: '+ Motiv' };
-  if (a === 'beides') return { shot: 'Shot', shots: 'Shots & Motive', list: 'Shots & Motive', go: 'Shooten', mode: 'Set-Modus', date: 'Termin', done: 'erledigt', post: 'Schnitt, Bilder & Lieferung', deliv: 'Abgabe', add: '+ Neu' };
+  if (a === 'foto') return { shot: 'Shot', shots: 'Shots', list: 'Shotliste', go: 'Shooten', mode: 'Shooting-Modus', date: 'Shooting-Termin', done: 'fotografiert', post: 'Auswahl & Bearbeitung', deliv: 'Bildpaket', add: '+ Shot' };
+  if (a === 'beides') return { shot: 'Shot', shots: 'Shots', list: 'Shotliste', go: 'Shooten', mode: 'Set-Modus', date: 'Termin', done: 'erledigt', post: 'Schnitt, Bilder & Lieferung', deliv: 'Abgabe', add: '+ Neu' };
   return { shot: 'Shot', shots: 'Shots', list: 'Shotliste', go: 'Drehen', mode: 'Dreh-Modus', date: 'Drehtermin', done: 'gedreht', post: 'Schnitt & Lieferung', deliv: 'Video', add: '+ Shot' };
 }
 // Projekt-Navigation mit den passenden Wörtern
@@ -20,14 +20,14 @@ function projNav(p) {
   return PROJ_NAV.map(g => Object.assign({}, g, {
     label: g.k === 'dreh' ? w.go : g.label,
     icon: g.k === 'dreh' && artOf(p) === 'foto' ? 'camera' : g.icon,
-    tabs: g.tabs.map(([k, l]) => [k, k === 'shots' ? w.shots : k === 'set' ? w.mode : k === 'post' ? w.post : l]),
+    tabs: g.tabs.map(([k, l]) => [k, k === 'shots' ? (artOf(p) === 'foto' ? 'Shots' : 'Videos') : k === 'set' ? w.mode : k === 'post' ? w.post : l]),
   }));
 }
 
 // Kurz-Erklärzeilen passend zur Art
 const TIPS_ART = {
-  foto: { shots: 'Jedes Motiv mit Skizze, Outfit und Anzahl Bilder.', set: 'Alles fürs Shooting auf einem Bildschirm.', post: 'Jedes Bildpaket: Auswahl, Bearbeitung, Feedback.' },
-  beides: { shots: 'Videos 🎬 und Fotos 📷 in einer Liste.', set: 'Alles für den Tag auf einem Bildschirm.', post: 'Jedes Video und Bildpaket: Status, Feedback.' },
+  foto: { shots: 'Jeder Shot mit Outfit und Anzahl Bilder.', set: 'Alles fürs Shooting auf einem Bildschirm.', post: 'Jedes Bildpaket: Auswahl, Bearbeitung, Feedback.' },
+  beides: { shots: 'Jedes Video mit seinen Shots. Fotos tragen ein 📷.', set: 'Alles für den Tag auf einem Bildschirm.', post: 'Jedes Video und Bildpaket: Status, Feedback.' },
 };
 const tipFor = (p, tab) => ((TIPS_ART[artOf(p)] || {})[tab]) || TIPS[tab];
 
@@ -44,8 +44,8 @@ function wireArtPick(root, onPick) {
 
 // Grundcheck passend zur Art
 const FOTO_CHECK = {
-  vor: ['Bildliste fertig und mit Moritz abgestimmt', 'Outfits pro Motiv festgelegt'],
-  set: ['Motive im Shooting-Modus abhaken', 'Details fotografiert (Logo, Stick, Stoff)', 'Jedes Outfit in mehreren Posen', 'Bilder zwischendurch am Display gecheckt (Schärfe!)'],
+  vor: ['Bildliste fertig und mit Moritz abgestimmt', 'Outfits pro Shot festgelegt'],
+  set: ['Shots im Shooting-Modus abhaken', 'Details fotografiert (Logo, Stick, Stoff)', 'Jedes Outfit in mehreren Posen', 'Bilder zwischendurch am Display gecheckt (Schärfe!)'],
   nach: ['Bildauswahl mit Moritz abgestimmt'],
 };
 const VIDEO_ONLY = ['Shotliste fertig und mit Moritz abgestimmt', 'Take-Log in „Am Set“ führen', 'Details und Zwischenschnitte gedreht', 'Hook-Varianten gedreht', 'Schnitt-Termin bzw. Abgabe festgelegt'];

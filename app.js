@@ -343,7 +343,7 @@ function viewStart() {
       <div><div class="t">${h(nx.p.name)}</div><div class="s">${fmtDate(nx.date)}${nx.day && nx.day.call ? ' · Treffpunkt ' + h(nx.day.call) : ''}${nx.day && nx.day.place ? ' · ' + h(nx.day.place) : ''}</div></div>
       <div class="go">${n === 0 ? 'Dreh-Modus ›' : 'Zur Dispo ›'}</div>${(() => { const st = phaseState(nx.p); const all = [...Object.values(st.plan), ...Object.values(st.orga)]; const pct = Math.round(all.filter(Boolean).length / all.length * 100); return `<div class="hero-prep"><span>Vorbereitung ${pct} %</span><div class="hp-bar"><i style="width:${pct}%"></i></div></div>`; })()}</a>
       <div class="tiles three" style="margin-top:12px">
-        ${[['shots', artOf(nx.p) === 'foto' ? 'Motive' : 'Shots', open, shots.length, 'pencil', 'plan'], ['pack', 'Gepackt', packed, pack.length, 'box', 'orga'], ['checks', 'Checks', checked, checks.length, 'check', 'orga']].map(([t, k, n, all, icn, phk]) => `<a class="tile ph-${phk} ${all && n === all ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><span class="tile-ic">${ic(icn)}</span><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
+        ${[['shots', 'Shots', open, shots.length, 'pencil', 'plan'], ['pack', 'Gepackt', packed, pack.length, 'box', 'orga'], ['checks', 'Checks', checked, checks.length, 'check', 'orga']].map(([t, k, n, all, icn, phk]) => `<a class="tile ph-${phk} ${all && n === all ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><span class="tile-ic">${ic(icn)}</span><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
       </div>`;
   }
   const ag = agendaItems(30);
@@ -528,16 +528,16 @@ function tabShots(p) {
   const w = W(p), art = artOf(p), nVid = all.filter(s => shotKind(s, p) === 'video').length, nFoto = all.length - nVid;
   const pics = all.filter(s => shotKind(s, p) === 'foto').reduce((a, s) => a + (+s.count || 1), 0);
   const sum = [nVid ? 'ca. ' + fmtSec(dur) + ' Video' : '', nFoto ? `ca. ${pics} Bilder` : ''].filter(Boolean).join(' · ');
-  const cntTxt = art === 'foto' ? `${all.length} Motiv${all.length === 1 ? '' : 'e'}` : art === 'beides' ? `${nVid} Shot${nVid === 1 ? '' : 's'} · ${nFoto} Motiv${nFoto === 1 ? '' : 'e'}` : `${all.length} Shot${all.length === 1 ? '' : 's'}`;
+  const cntTxt = art === 'foto' ? `${all.length} Shot${all.length === 1 ? '' : 's'} 📷` : art === 'beides' ? `${nVid} Video-Shot${nVid === 1 ? '' : 's'} · ${nFoto} Foto-Shot${nFoto === 1 ? '' : 's'}` : `${all.length} Shot${all.length === 1 ? '' : 's'}`;
   let html = `<div class="sec-head"><h2>${cntTxt} <span class="faint" style="font-family:var(--body);font-weight:500">${h(FORMATS[p.format] || '')}${sum ? ' · ' + sum : ''}</span></h2><button class="btn primary" data-act="new-shot" data-pid="${p.id}">${w.add}</button></div>
     <div class="row" style="margin:-4px 0 14px;gap:8px">
     <div class="seg">${[['alle', 'Alle'], ['offen', 'Offen'], ['gedreht', w.done[0].toUpperCase() + w.done.slice(1)]].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="shot-filter" data-v="${k}">${l}</button>`).join('')}</div>
     </div>`;
-  if (!all.length) return html + `<div class="empty"><h3>Noch keine ${w.shots}</h3><p>${art === 'foto' ? 'Jedes Motiv: Pose, Outfit, wie viele Bilder. Am Set hakst du es ab.' : art === 'beides' ? 'Videos und Fotos in einer Liste. Am Set hakst du alles ab.' : 'Jeder Shot: Einstellung, Bewegung, Dauer. Am Set hakst du ihn ab.'}</p><button class="btn primary" data-act="new-shot" data-pid="${p.id}">Los geht’s</button></div>`;
+  if (!all.length) return html + `<div class="empty"><h3>Noch keine ${w.shots}</h3><p>${art === 'foto' ? 'Jeder Shot: Pose, Outfit, wie viele Bilder. Am Set hakst du es ab.' : art === 'beides' ? 'Videos und Fotos in einer Liste. Am Set hakst du alles ab.' : 'Jeder Shot: Einstellung, Bewegung, Dauer. Am Set hakst du ihn ab.'}</p><button class="btn primary" data-act="new-shot" data-pid="${p.id}">Los geht’s</button></div>`;
   if (!shots.length) return html + `<div class="empty"><h3>Nichts in dieser Ansicht</h3></div>`;
   const isDone = s => goodTake(p.id, s.id) || s.status === 'gedreht';
   const meta = s => shotKind(s, p) === 'foto' ? [s.size, s.outfit, (+s.count || 1) + ' Bild' + ((+s.count || 1) === 1 ? '' : 'er')].filter(Boolean).join(' · ') : [s.size, s.focal ? s.focal + ' mm' : '', s.move, s.setup ? (/^aufbau/i.test(s.setup) ? s.setup : 'Aufbau ' + s.setup) : ''].filter(Boolean).join(' · ');
-  const tag = s => art === 'beides' ? (shotKind(s, p) === 'foto' ? '📷' : '🎬') : shotKind(s, p) === 'foto' ? 'MOTIV' : 'SHOT';
+  const tag = s => shotKind(s, p) === 'foto' ? 'SHOT 📷' : 'SHOT';
   return html + `<div class="shot-list">${shots.map(s => `<div class="shot ${isDone(s) ? 'done' : ''}" data-act="edit-shot" data-id="${s.id}">
       <div class="slate"><small>${tag(s)}</small>${s.n}</div>
       ${s.blob ? `<div class="thumb" data-blob="${s.blob}"></div>` : '<div></div>'}
@@ -554,13 +554,16 @@ function shotSheet(pid, id) {
   const p = project(pid);
   const d = JSON.parse(JSON.stringify(s || { title: '', desc: '', size: 'Halbnah', focal: 35, move: '', dur: 3, sound: 'Musik', setup: '', status: 'offen', blob: null, kind: artOf(p) === 'foto' ? 'foto' : 'video', count: 3, outfit: '' }));
   d.kind = shotKind(d, p);
+  if (!s) d.vid = UI.newVid || '';
+  const vids = artOf(p) === 'foto' ? [] : videosOf(pid);
   d.rig = d.rig || SHOT_RIGS.find(r => (d.move || '').includes(r)) || '';
   UI.pick = d.blob || null;
   const setups = setupNames(pid);
-  const chips = (key, opts) => `<div class="chips pick" data-k="${key}">${opts.map(v => `<button type="button" class="chip ${d[key] === v ? 'on' : ''}" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>`;
+  const chips = (key, opts, lab = v => v) => `<div class="chips pick" data-k="${key}">${opts.map(v => `<button type="button" class="chip ${d[key] === v ? 'on' : ''}" data-v="${h(v)}">${h(lab(v))}</button>`).join('')}</div>`;
   const refHtml = () => UI.pick ? `<div class="shot-ref"><img data-blob="${UI.pick}" alt="Referenzbild"><button type="button" class="icon-btn" id="ref-x" aria-label="Bild entfernen">✕</button></div>` : `<button type="button" class="shot-ref empty" id="ref-add"><b>+ Referenzbild</b><span>Screenshot, Pinterest oder eigenes Foto</span></button>`;
-  const sh = openSheet(s ? `${d.kind === 'foto' ? 'Motiv' : 'Shot'} ${s.n}` : (artOf(p) === 'foto' ? 'Neues Motiv' : artOf(p) === 'beides' ? 'Neu: Video oder Foto?' : 'Neuer Shot'), `
+  const sh = openSheet(s ? `Shot ${s.n}${d.kind === 'foto' ? ' 📷' : ''}` : (artOf(p) === 'foto' ? 'Neuer Shot 📷' : artOf(p) === 'beides' ? 'Neu: Video oder Foto?' : 'Neuer Shot'), `
     ${artOf(p) === 'beides' ? `<div class="seg kind-seg" style="align-self:flex-start"><button type="button" class="${d.kind === 'video' ? 'on' : ''}" data-kind="video">🎬 Video</button><button type="button" class="${d.kind === 'foto' ? 'on' : ''}" data-kind="foto">📷 Foto</button></div>` : ''}
+    ${vids.length ? `<div class="sb-q"><span>Gehört zu Video</span>${chips('vid', [...vids.map(v => v.id), ''], v => v ? '🎬 ' + ((Store.get('deliv', v) || {}).title || 'Video') : 'Ohne Video')}</div>` : ''}
     ${fld('<span class="k-vid">Was passiert im Shot?</span><span class="k-foto">Was ist auf dem Bild?</span>', `<input class="inp" name="title" value="${h(d.title)}" placeholder="z.B. Pia zieht den Hoodie über">`)}
     <div id="ref-box">${refHtml()}</div>
     <div class="sb-q"><span>Einstellungsgröße</span>${chips('size', SHOT_SIZES)}</div>
@@ -594,11 +597,11 @@ function shotSheet(pid, id) {
     const f = formData(sh);
     const doc = s || { pid, n: shotsOf(pid).length + 1, status: 'offen' };
     const oldBlob = doc.blob;
-    Object.assign(doc, f, { size: d.size, rig: d.rig, blob: UI.pick || null, kind: d.kind, count: d.count, move: d.rig });
+    Object.assign(doc, f, { size: d.size, rig: d.rig, blob: UI.pick || null, kind: d.kind, count: d.count, move: d.rig, vid: d.vid || '' });
     if (d.kind === 'foto') { doc.move = ''; doc.rig = ''; doc.dur = 0; }
     Store.put('shots', doc);
     if (oldBlob && oldBlob !== doc.blob) Store.delBlob(oldBlob);
-    const nm = d.kind === 'foto' ? 'Motiv' : 'Shot';
+    const nm = 'Shot';
     closeSheet(); toast(s ? `${nm} gespeichert` : `${nm} ${doc.n} angelegt`);
   };
   if (s) {
@@ -611,7 +614,7 @@ function shotSheet(pid, id) {
 }
 function renumber(pid) { shotsOf(pid).forEach((s, i) => { if (s.n !== i + 1) { s.n = i + 1; Store.put('shots', s, { silent: true }); } }); Store.emit('shots'); }
 function moveShot(id, dir) {
-  const s = Store.get('shots', id); const list = shotsOf(s.pid); const i = list.findIndex(x => x.id === id), j = i + dir;
+  const s = Store.get('shots', id); const list = shotsOf(s.pid).filter(x => !videosOf(s.pid).length || (x.vid || '') === (s.vid || '')); const i = list.findIndex(x => x.id === id), j = i + dir;
   if (j < 0 || j >= list.length) return;
   [list[i].n, list[j].n] = [list[j].n, list[i].n];
   Store.put('shots', list[i], { silent: true }); Store.put('shots', list[j]);
@@ -950,7 +953,7 @@ function tabPack(p) {
 // nächste Shots, Ablauf, Personen zum Anrufen, Notfall.
 const clockNow = () => new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 function tabSet(p) {
-  const shots = shotsOf(p.id);
+  const shots = orderedShots(p.id);
   const t = todayIso();
   const day = daysOf(p.id).find(d => d.date === t) || daysOf(p.id).find(d => d.date >= t) || daysOf(p.id)[0];
   const hosp = day ? hospOf(p, day) : hospOf(p, {});
@@ -965,20 +968,20 @@ function tabSet(p) {
   const open = shots.filter(s => !goodTake(p.id, s.id));
   const idx = shots.indexOf(cur);
   const vert = p.format === '9:16';
-  const isF = shotKind(cur, p) === 'foto', nm = isF ? 'Motiv' : 'Shot';
+  const isF = shotKind(cur, p) === 'foto', nm = 'Shot';
   const meta = isF ? [cur.size, cur.outfit, (+cur.count || 1) + ' Bilder'].filter(Boolean).join(' · ') : [cur.size, cur.focal ? cur.focal + ' mm' : '', cur.move, cur.dur ? 'ca. ' + fmtSec(cur.dur) : '', cur.setup ? (/^aufbau/i.test(cur.setup) ? cur.setup : 'Aufbau ' + cur.setup) : ''].filter(Boolean).join(' · ');
   const left = `
-    <div class="shot-strip">${shots.map(s => `<button class="${s.id === cur.id ? 'on' : ''} ${goodTake(p.id, s.id) ? 'ok' : ''}" data-act="set-shot" data-pid="${p.id}" data-id="${s.id}"><b>${s.n}</b>${s.title ? `<span>${h(s.title)}</span>` : ''}${goodTake(p.id, s.id) ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="shot-strip">${shots.map((s, k) => `${stripVid(p.id, s, shots[k - 1])}<button class="${s.id === cur.id ? 'on' : ''} ${goodTake(p.id, s.id) ? 'ok' : ''}" data-act="set-shot" data-pid="${p.id}" data-id="${s.id}"><b>${shotLabel(p.id, s)}</b>${s.title ? `<span>${h(s.title)}</span>` : ''}${goodTake(p.id, s.id) ? ' ✓' : ''}</button>`).join('')}</div>
     <div class="cur-shot">
-      <div class="head"><div class="slate"><small>${isF ? 'MOTIV' : 'SHOT'}</small>${cur.n}</div><div style="flex:1;min-width:0"><h2>${h(cur.title || 'Shot')}</h2><div class="muted">${h(meta)}</div></div>${goodTake(p.id, cur.id) ? '<span class="pill ok">im Kasten</span>' : ''}</div>
+      <div class="head"><div class="slate"><small>SHOT</small>${shotLabel(p.id, cur)}</div><div style="flex:1;min-width:0">${dmVidLine(cur)}<h2>${h(cur.title || 'Shot')}</h2><div class="muted">${h(meta)}</div></div>${goodTake(p.id, cur.id) ? '<span class="pill ok">im Kasten</span>' : ''}</div>
       ${cur.blob ? `<img class="dm-ref" data-blob="${cur.blob}" alt="Referenzbild">` : ''}
       ${cur.desc ? `<p class="muted">${h(cur.desc)}</p>` : ''}
       ${isF ? '' : `<div class="take-now"><small>JETZT</small><b>Take ${takes.length + 1}</b>${takes.length ? `<span class="faint">${takes.filter(x => x.ok).map(x => 'Take ' + x.n + ' ✓').join(' · ') || takes.length + '× nochmal'}</span>` : ''}</div>`}
       <input class="inp" id="take-note" placeholder="${isF ? 'Notiz (optional)' : `Notiz zu Take ${takes.length + 1} (optional)`}">
       <div class="take-dock"><div class="take-btns"><button class="take-good" data-act="take" data-ok="1" data-pid="${p.id}" data-id="${cur.id}">${isF ? '✓ Im Kasten' : '✓ Take gut'}</button><button class="take-bad" data-act="take" data-ok="0" data-pid="${p.id}" data-id="${cur.id}">↻ Nochmal</button></div></div>
-      <div class="row between"><button class="btn small" data-act="set-shot" data-pid="${p.id}" data-id="${(shots[idx - 1] || cur).id}" ${idx === 0 ? 'disabled' : ''}>‹ Shot ${idx > 0 ? shots[idx - 1].n : ''}</button><button class="btn small" data-act="set-shot" data-pid="${p.id}" data-id="${(shots[idx + 1] || cur).id}" ${idx === shots.length - 1 ? 'disabled' : ''}>Shot ${idx < shots.length - 1 ? shots[idx + 1].n : ''} ›</button></div>
+      <div class="row between"><button class="btn small" data-act="set-shot" data-pid="${p.id}" data-id="${(shots[idx - 1] || cur).id}" ${idx === 0 ? 'disabled' : ''}>‹ Shot ${idx > 0 ? shotLabel(p.id, shots[idx - 1]) : ''}</button><button class="btn small" data-act="set-shot" data-pid="${p.id}" data-id="${(shots[idx + 1] || cur).id}" ${idx === shots.length - 1 ? 'disabled' : ''}>Shot ${idx < shots.length - 1 ? shotLabel(p.id, shots[idx + 1]) : ''} ›</button></div>
     </div>
-    <div class="card stack"><h3>${isF ? 'Versuche' : 'Takes'} von ${nm} ${cur.n}</h3>
+    <div class="card stack"><h3>${isF ? 'Versuche' : 'Takes'} von ${nm} ${shotLabel(p.id, cur)}</h3>
       ${takes.length ? takes.slice().reverse().map(x => `<div class="take ${x.ok ? 'good' : ''}"><span class="tn">T${x.n}</span><input class="inline-inp" data-bind="takes|${x.id}|note" value="${h(x.note)}" placeholder="Notiz"><span class="faint mono">${x.dur ? fmtClock(x.dur) : ''}</span><button class="btn small ghost" data-act="take-flip" data-id="${x.id}" aria-label="Bewertung ändern">${x.ok ? '👍' : '👎'}</button><button class="icon-btn" data-act="take-del" data-id="${x.id}" aria-label="Take löschen">✕</button></div>`).join('') : '<p class="faint">Noch kein Take.</p>'}
     </div>`;
   const sch = day ? (day.schedule || []).filter(r => r.t || r.title).sort((a, b) => String(a.t).localeCompare(String(b.t))) : [];
@@ -987,7 +990,7 @@ function tabSet(p) {
   const ppl = peopleOf(p.id);
   const right = `
     <div class="card stack"><div class="row"><h3 style="flex:1">Noch offen</h3><span class="mono faint">${open.length} / ${shots.length}</span></div>
-      ${open.length ? `<div class="next-shots">${open.filter(s => s.id !== cur.id).slice(0, 5).map(s => `<button data-act="set-shot" data-pid="${p.id}" data-id="${s.id}"><span class="n">${s.n}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(s.title || 'Shot')}</span><span class="faint">${h(s.size || '')}</span></button>`).join('') || '<p class="faint">Nur noch dieser Shot.</p>'}</div>` : `<p style="color:var(--ok);font-weight:700">Alles im Kasten. ${artOf(p) === 'foto' ? 'Shooting' : 'Dreh'}schluss!</p>`}</div>
+      ${open.length ? `<div class="next-shots">${open.filter(s => s.id !== cur.id).slice(0, 5).map(s => `<button data-act="set-shot" data-pid="${p.id}" data-id="${s.id}"><span class="n">${shotLabel(p.id, s)}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(s.title || 'Shot')}</span><span class="faint">${h(s.size || '')}</span></button>`).join('') || '<p class="faint">Nur noch dieser Shot.</p>'}</div>` : `<p style="color:var(--ok);font-weight:700">Alles im Kasten. ${artOf(p) === 'foto' ? 'Shooting' : 'Dreh'}schluss!</p>`}</div>
     ${sch.length ? `<div class="card stack"><h3>Ablauf${day.date === t ? ' heute' : ' · ' + fmtDate(day.date)}</h3><div class="timeline">${sch.map((r, i) => `<div class="${i === curRowIdx ? 'now' : ''}"><span class="mono">${h(r.t || '--:--')}</span><span>${h(r.title || '')}</span></div>`).join('')}</div></div>` : ''}
     ${ppl.length ? `<div class="card stack"><h3>Personen</h3><div class="ppl">${ppl.map(x => `<div class="person"><div><b>${h(x.name)}</b><div class="faint">${h(x.task || x.role || '')}</div></div>${telLink(x.phone)}</div>`).join('')}</div></div>` : ''}
     <div class="card stack sos"><h3>Nächstes Krankenhaus</h3>
@@ -1258,7 +1261,7 @@ async function onClick(e) {
     case 'del-project': projDelete(id); break;
     case 'dup-project': projDuplicate(id); break;
     case 'shot-filter': UI.shotFilter = b.dataset.v; render(); break;
-    case 'new-shot': shotSheet(pid); break;
+    case 'new-shot': { const nb = e.target.closest('[data-act="new-shot"]'); UI.newVid = (nb && nb.dataset.vid) || ''; shotSheet(pid); } break;
     case 'edit-shot': if (!e.target.closest('[data-act="toggle-shot"], .order-btns')) shotSheet(Store.get('shots', id).pid, id); break;
     case 'toggle-shot': { e.stopPropagation(); const s = Store.get('shots', id); const done = goodTake(s.pid, s.id) || s.status === 'gedreht'; if (done && goodTake(s.pid, s.id)) { toast('Hat einen guten Take – im Bereich „Am Set“ ändern'); break; } s.status = done ? 'offen' : 'gedreht'; Store.put('shots', s); break; }
     case 'shot-up': e.stopPropagation(); moveShot(id, -1); break;
@@ -1324,7 +1327,7 @@ async function onClick(e) {
       if (b.dataset.ok === '1') {
         const s = Store.get('shots', id); s.status = 'gedreht'; Store.put('shots', s, { silent: true });
         const next = shotsOf(pid).find(x => !goodTake(pid, x.id));
-        toast(`${shotKind(s, project(pid)) === 'foto' ? 'Motiv' : 'Shot'} ${s.n} im Kasten`);
+        toast(`Shot ${typeof shotLabel === 'function' ? shotLabel(pid, s) : s.n} im Kasten`);
         if (next) { UI.currentShot[pid] = next.id; render(); }
       }
       break;
@@ -1380,7 +1383,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '7.4';
+const APP_VERSION = '7.5';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

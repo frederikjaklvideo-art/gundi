@@ -67,7 +67,7 @@ function meisterSteps() {
     // ---------- Neues Projekt ----------
     { ch: 'Neues Projekt', sel: '[data-act="new-project"]', t: 'Projekt anlegen', d: 'Hier startet jeder Dreh. Ich öffne es dir.', route: '#projekte' },
     { ch: 'Neues Projekt', run: () => newProjectSheet(), sel: '.sheet .art-pick', t: 'Video, Fotos oder Beides', d: 'Das Wichtigste zuerst. Davon hängt der ganze Plan ab.', route: '#projekte' },
-    { ch: 'Neues Projekt', keepSheet: true, sel: '.sheet .art-pick', t: 'Was ändert sich?', d: 'Fotos: Motive mit Outfit statt Shots, Shooting-Modus, Bildpakete statt Schnitt.' },
+    { ch: 'Neues Projekt', keepSheet: true, sel: '.sheet .art-pick', t: 'Was ändert sich?', d: 'Fotos: Shots mit Outfit und Bildanzahl, Shooting-Modus, Bildpakete statt Schnitt.' },
     { ch: 'Neues Projekt', keepSheet: true, sel: '.sheet [name=name]', t: 'Name', d: 'Kurz und klar: „Januar-Drop“, „Hoodie-Shooting“.' },
     { ch: 'Neues Projekt', keepSheet: true, sel: '.sheet [name=date]', t: 'Termin', d: 'Der Drehtag. Daraus macht die App die Dispo.' },
     { ch: 'Neues Projekt', keepSheet: true, sel: '.sheet [name=format]', t: 'Format', d: 'Hochkant (TikTok, Reels) oder quer.' },
@@ -88,7 +88,7 @@ function meisterSteps() {
     // ---------- Planen ----------
     { ch: 'Planen', sel: ['[data-act="board-add"]', '.proj-body'], t: 'Moodboard', d: 'Den Look sammeln: Bilder, Links, Farben, Notizen.', route: P('board') },
     { ch: 'Planen', sel: ['[data-act="board-sec"]', '.proj-body'], t: 'Bereiche', d: 'Look, Location, Outfit – sortiert, damit es übersichtlich bleibt.', route: P('board') },
-    { ch: 'Planen', sel: ['[data-act="new-shot"]', '.proj-body'], t: 'Shots', d: 'Die Liste, was gedreht wird. Bei Fotos heißen sie Motive.', route: P('shots') },
+    { ch: 'Planen', sel: ['[data-act="new-shot"]', '.proj-body'], t: 'Shots', d: 'Die Liste, was gedreht wird. Bei mehreren Videos: erst „+ Video“, dann die Shots darin.', route: P('shots') },
     { ch: 'Planen', run: () => { const s = shot(); if (s) shotSheet(pid, s.id); else shotSheet(pid); }, sel: '.sheet [name=title]', t: 'Was passiert?', d: 'Ein Satz: „Pia zieht den Hoodie über“.', route: P('shots') },
     { ch: 'Planen', keepSheet: true, sel: ['.sheet #ref-box', '.sheet'], t: 'Referenzbild', d: 'Screenshot aus TikTok, Pinterest oder ein eigenes Foto – so sieht jeder, was gemeint ist.' },
     { ch: 'Planen', keepSheet: true, sel: '.sheet [data-k="size"]', t: 'Einstellungsgröße', d: 'Von Detail bis Weit.' },
