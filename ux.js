@@ -157,7 +157,7 @@ function viewGastHome() {
         <b>${h(i.data.project)}</b><span>${d0.date ? fmtDate(d0.date) : ''}${d0.call ? ' · ' + h(d0.call) + ' Uhr' : ''}</span><span class="faint">${h(d0.place || d0.address || '')}</span></a>`;
     }).join('')}</div>`
       : `<div class="empty"><h3>Noch keine Einladung</h3><p>Du bekommst einen Link per WhatsApp. Tipp drauf – oder füge ihn hier ein.</p><button class="btn primary" data-fx="paste-invite">Link einfügen</button></div>`}
-    <div class="row" style="margin-top:22px;justify-content:center"><button class="btn ghost small" data-fx="paste-invite">Link einfügen</button><a class="btn ghost small" href="#hilfe">Hilfe</a></div>`;
+    <div class="row" style="margin-top:22px;justify-content:center">${list.length ? '<button class="btn ghost small" data-fx="paste-invite">Link einfügen</button>' : ''}<a class="btn ghost small" href="#hilfe">Hilfe</a></div>`;
 }
 function renderGastNav() {
   const r = UI.route;
@@ -173,7 +173,11 @@ async function pasteInvite() {
   const m = (v || '').match(/#(teil|paket)=([\w-]+)/);
   if (m) { closeSheet(); location.hash = '#' + m[1] + '=' + m[2]; return; }
   const s = openSheet('Link einfügen', `<p class="muted">Kopierten Link hier einfügen:</p><input class="inp" id="pl-in" placeholder="https://…gundi/#teil=…">`, `<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="pl-ok">Öffnen</button>`);
-  s.querySelector('#pl-ok').onclick = () => { const mm = (s.querySelector('#pl-in').value || '').match(/#(teil|paket)=([\w-]+)/); if (!mm) { toast('Das ist kein EXAKT-Planer-Link'); return; } closeSheet(); location.hash = '#' + mm[1] + '=' + mm[2]; };
+  const inp = s.querySelector('#pl-in');
+  const open = quiet => { const mm = (inp.value || '').match(/#(teil|paket)=([\w-]+)/); if (!mm) { if (!quiet) toast('Das ist kein EXAKT-Planer-Link'); return; } closeSheet(); location.hash = '#' + mm[1] + '=' + mm[2]; };
+  s.querySelector('#pl-ok').onclick = () => open(false);
+  inp.addEventListener('input', () => open(true)); // eingefügt = sofort öffnen
+  setTimeout(() => inp.focus(), 250);
 }
 // Beim Hinzufügen zum Home-Bildschirm soll die Einladung mitkommen (falls das iPhone es zulässt)
 function inviteManifest(id) {
