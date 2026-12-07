@@ -109,7 +109,7 @@ function sbAccountCard() {
     <form class="stack" data-form="sb-login"><input type="hidden" name="email" value="${h(pending)}">${fld('Passwort', '<input class="inp" name="pw" type="password" autocomplete="current-password" minlength="8" required>')}
     <button class="btn primary">Anmelden</button><p class="faint err" style="margin:0;color:var(--bad)"></p></form>
     <button class="btn ghost small" data-act="sb-reset" style="align-self:flex-start">Andere E-Mail</button></div>`;
-  return `<div class="card stack"><h2>Team-Konto</h2><p class="muted" style="margin:0">Einmal anmelden – dann landen Steckbriefe automatisch hier.</p>
+  return `<div class="card stack"><h2>Team-Konto</h2><p class="muted" style="margin:0">Einmal anmelden – dann teilt ihr Projekte, Locations und Steckbriefe.</p>
     <form class="stack" data-form="sb-login">${fld('E-Mail', '<input class="inp" name="email" type="email" autocomplete="email" required>')}${fld('Passwort', '<input class="inp" name="pw" type="password" autocomplete="current-password" minlength="8" required>')}
     <div class="row"><button class="btn primary">Anmelden</button><button class="btn" type="button" data-act="sb-signup">Neu registrieren</button></div><p class="faint err" style="margin:0;color:var(--bad)"></p></form></div>`;
 }

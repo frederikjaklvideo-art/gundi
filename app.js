@@ -317,7 +317,7 @@ function calendar(items) {
     const nd = new Date(start); nd.setDate(start.getDate() + (w + 1) * 7);
     if (nd.getMonth() !== m && w >= 3) break;
   }
-  return `<div class="row" style="margin-bottom:8px"><h2 style="flex:1">${first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</h2><button class="icon-btn" data-act="cal" data-v="-1" aria-label="Vormonat">‹</button><button class="icon-btn" data-act="cal" data-v="0" aria-label="Heute">•</button><button class="icon-btn" data-act="cal" data-v="1" aria-label="Nächster Monat">›</button></div>
+  return `<div class="row" style="margin-bottom:8px"><h2 style="flex:1">${first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</h2><button class="icon-btn" data-act="cal" data-v="-1" aria-label="Vormonat">‹</button>${UI.calMonth ? '<button class="btn small ghost" data-act="cal" data-v="0">Heute</button>' : ''}<button class="icon-btn" data-act="cal" data-v="1" aria-label="Nächster Monat">›</button></div>
     <table class="cal"><thead><tr>${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <div class="row faint" style="margin-top:8px;gap:14px"><span><span class="dot" style="background:var(--tungsten)"></span> Dreh</span><span><span class="dot" style="background:var(--ok)"></span> Abgabe</span><span><span class="dot" style="background:#8a7bd8"></span> Post</span></div>`;
 }
@@ -325,7 +325,7 @@ function viewStart() {
   const ps = projects();
   const hr = new Date().getHours();
   const greet = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
-  let html = `<div class="page-head"><div><div class="eyebrow">${fmtDate(todayIso())}${isChef() ? ' · <span class="chef-tag">Chef</span>' : getRole() === 'team' ? ' · <span class="chef-tag">Team</span>' : ''}</div><h1>${greet}${myName() ? ', ' + h(myName()) : ''}</h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
+  let html = `<div class="page-head"><div><div class="eyebrow">${fmtDate(todayIso())}</div><h1>${greet}${myName() ? ', ' + h(myName()) : ''}</h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
   html += invitesCard();
   if (!ps.length) {
     html += `<div class="empty"><h3>Leg dein erstes Projekt an</h3><p>Ein Projekt ist ein Dreh – von der Idee über Shotliste, Setplan und Dispo bis zum fertigen Video.</p>
@@ -336,7 +336,7 @@ function viewStart() {
   let left = '';
   if (nx) {
     const n = daysUntil(nx.date);
-    const shots = shotsOf(nx.p.id), open = shots.filter(s => !goodTake(nx.p.id, s.id)).length;
+    const shots = shotsOf(nx.p.id), open = shots.filter(s => goodTake(nx.p.id, s.id)).length;
     const pack = packOf(nx.p.id), packed = pack.filter(i => i.done).length;
     const checks = checksOf(nx.p.id).filter(c => c.phase === 'vor'), checked = checks.filter(c => c.done).length;
     left += `<a class="hero" href="#p/${nx.p.id}/${n === 0 ? 'set' : 'drehtag'}">
@@ -344,7 +344,7 @@ function viewStart() {
       <div><div class="t">${h(nx.p.name)}</div><div class="s">${fmtDate(nx.date)}${nx.day && nx.day.call ? ' · Treffpunkt ' + h(nx.day.call) : ''}${nx.day && nx.day.place ? ' · ' + h(nx.day.place) : ''}</div></div>
       <div class="go">${n === 0 ? 'Dreh-Modus ›' : 'Zur Dispo ›'}</div>${(() => { const st = phaseState(nx.p); const all = [...Object.values(st.plan), ...Object.values(st.orga)]; const pct = Math.round(all.filter(Boolean).length / all.length * 100); return `<div class="hero-prep"><span>Vorbereitung ${pct} %</span><div class="hp-bar"><i style="width:${pct}%"></i></div></div>`; })()}</a>
       <div class="tiles three" style="margin-top:12px">
-        ${[['shots', 'Shots offen', open, shots.length, 'pencil', 'plan'], ['pack', 'Eingepackt', packed, pack.length, 'box', 'orga'], ['checks', 'Checks', checked, checks.length, 'check', 'orga']].map(([t, k, n, all, icn, phk]) => `<a class="tile ph-${phk} ${all && (t === 'shots' ? n === 0 : n === all) ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><span class="tile-ic">${ic(icn)}</span><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
+        ${[['shots', artOf(nx.p) === 'foto' ? 'Motive' : 'Shots', open, shots.length, 'pencil', 'plan'], ['pack', 'Gepackt', packed, pack.length, 'box', 'orga'], ['checks', 'Checks', checked, checks.length, 'check', 'orga']].map(([t, k, n, all, icn, phk]) => `<a class="tile ph-${phk} ${all && n === all ? 'ok' : ''}" href="#p/${nx.p.id}/${t}"><span class="tile-ic">${ic(icn)}</span><div class="k">${k}</div><div class="v">${all ? `${n}<span class="faint"> / ${all}</span>` : '<span class="faint" style="font-size:15px">noch leer</span>'}</div></a>`).join('')}
       </div>`;
   }
   const ag = agendaItems(30);
@@ -358,10 +358,7 @@ function viewStart() {
   const mine = myOpenTasks();
   if (mine.length) left += `<div class="card" style="margin-top:18px"><div class="sec-head"><h2>Deine Aufgaben</h2><span class="faint">${mine.length} offen</span></div><div class="agenda">${mine.slice(0, 6).map(t => `<a href="#p/${t.p.id}/aufgaben"><div class="d">${t.due ? `<b>${new Date(t.due + 'T12:00:00').getDate()}</b><small>${new Date(t.due + 'T12:00:00').toLocaleDateString('de-DE', { month: 'short' })}</small>` : '<b>○</b>'}</div><div class="w"><b>${h(t.text)}</b><span class="faint">${h(t.p.name)}</span></div>${t.due ? `<span class="pill ${daysUntil(t.due) < 0 ? 'bad' : ''}">${untilText(daysUntil(t.due))}</span>` : ''}</a>`).join('')}</div></div>`;
   left += `<form class="card row" data-fxform="idea-add" style="margin-top:18px"><input class="inp" name="text" placeholder="Idee schnell festhalten …" style="flex:1;min-width:180px"><input type="hidden" name="url" value=""><button class="btn">+ Idee</button></form>`;
-  const recent = ps.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 4);
-  const right = `<div class="card">${calendar(agendaItems(400))}</div>
-    <div class="card" style="margin-top:18px"><div class="sec-head"><h2>Zuletzt bearbeitet</h2><a class="btn small ghost" href="#projekte">Alle</a></div>
-      <div class="stack" style="gap:6px">${recent.map(p => `<a class="side-proj" style="padding:9px 6px" href="#p/${p.id}/${UI.lastTab[p.id] || 'ueberblick'}"><span class="dot" style="background:${TYPE_COLOR[p.type]}"></span><span>${h(p.name)}</span></a>`).join('')}</div></div>`;
+  const right = `<div class="card">${calendar(agendaItems(400))}</div>`;
   return html + `<div class="split"><div>${left}</div><div>${right}</div></div>` + installCard();
 }
 function installCard() {
@@ -1421,7 +1418,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '6.6';
+const APP_VERSION = '6.7';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
