@@ -439,7 +439,7 @@ function newProjectSheet() {
 function viewProject(p, tab) {
   const ph = projNav(p).find(g => g.tabs.some(t => t[0] === tab)) || projNav(p)[0];
   const c = projCounts(p);
-  const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><button class="art-chip" data-act="art-change" data-pid="${p.id}">${artLabel(p)}</button> ${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Termin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
+  const head = `<div class="proj-head"><div class="t"><div class="eyebrow"><button class="art-chip" data-act="art-change" data-pid="${p.id}">${artLabel(p)} ▾</button> ${projDate(p) ? fmtDate(projDate(p)) : 'Noch kein Termin'}${p.format ? ' · ' + h(FORMATS[p.format] || '') : ''}</div><h1>${h(p.name)}</h1></div>
     <div class="row" style="gap:6px;flex:none">${infoBtn(tab)}<button class="icon-btn" data-act="proj-menu" data-id="${p.id}" aria-label="Projekt umbenennen, duplizieren oder löschen">${ic('more')}</button></div></div>
     <nav class="phase-switch">${projNav(p).map(g => { const t = g.tabs.some(x => x[0] === (UI.lastTab['ph_' + p.id + g.k])) ? UI.lastTab['ph_' + p.id + g.k] : g.tabs[0][0]; return `<a class="ph-${g.k} ${g.k === ph.k ? 'on' : ''} ${g.k === 'dreh' ? 'dreh' : ''}" href="#p/${p.id}/${t}"><i>${ic(g.icon)}</i>${g.label}</a>`; }).join('')}</nav>
     ${ph.tabs.length > 1 ? `<nav class="sub-chips">${ph.tabs.map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#p/${p.id}/${k}">${l}${c[k] ? ` <span class="mono" style="opacity:.6">${c[k]}</span>` : ''}</a>`).join('')}</nav>` : ''}`;
@@ -1243,6 +1243,7 @@ async function onClick(e) {
       const p = project(id); if (!p) break;
       const s = openSheet(p.name, `<div class="stack" style="gap:10px">
         <button class="btn" id="pm-ren" style="justify-content:flex-start">✎ Umbenennen</button>
+        <button class="btn" data-act="art-change" data-pid="${p.id}" style="justify-content:flex-start">🎬 Video / Fotos / Beides ändern</button>
         <button class="btn" id="pm-dup" style="justify-content:flex-start">⧉ Duplizieren</button>
         <button class="btn" id="pm-fin" style="justify-content:flex-start">${p.status === 'fertig' ? '↺ Wieder öffnen' : '✓ Projekt abschließen'}</button>
         <button class="btn danger" id="pm-del" style="justify-content:flex-start">🗑 Projekt löschen</button></div>`, `<button class="btn" data-close>Schließen</button>`);
@@ -1383,7 +1384,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '7.6';
+const APP_VERSION = '7.6.1';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
