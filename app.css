@@ -899,3 +899,11 @@ details.more-fold > summary { cursor: pointer; list-style: none; display: flex; 
 details.more-fold > summary::-webkit-details-marker { display: none; }
 details.more-fold > summary::after { content: "›"; margin-left: auto; font-size: 20px; color: var(--ink-2); transition: transform .2s; }
 details.more-fold[open] > summary::after { transform: rotate(90deg); }
+
+/* Dispo: Zeiten antippen = bearbeiten */
+.dispo-times .dt-edit { border: 0; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; background: var(--ink); color: var(--bg); border-radius: var(--r); padding: 9px 16px; min-width: 110px; }
+@media (max-width: 760px) { .dispo-times .dt-edit { flex: 1; min-width: 0; } }
+.dispo-times .dt-edit:active { opacity: .6; }
+/* Dreh-Modus: Shot-Leiste mit Titel */
+.shot-strip button { display: inline-flex; align-items: center; gap: 6px; max-width: 170px; }
+.shot-strip button span { font-family: var(--body); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

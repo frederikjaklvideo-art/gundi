@@ -685,11 +685,12 @@ function dayView(p, d) {
   return `<article class="dispo">
     <div class="dispo-top">
       <div class="dispo-date"><div class="eyebrow">Tagesdispo · ${h(p.name)}</div><h2>${d.date ? fmtDate(d.date) : 'Datum fehlt'}</h2>${d.date ? `<span class="pill ${n >= 0 && n <= 3 ? 'warm' : ''}">${untilText(n)}</span>` : ''}</div>
-      <div class="dispo-times"><div><small>Treffpunkt</small><b>${h(d.call || '--:--')}</b></div><div><small>Drehschluss</small><b>${h(d.wrap || '--:--')}</b></div></div>
+      <div class="dispo-times"><button class="dt-edit" data-act="day-edit" data-id="${d.id}"><small>Treffpunkt</small><b>${h(d.call || '--:--')}</b></button><button class="dt-edit" data-act="day-edit" data-id="${d.id}"><small>Drehschluss</small><b>${h(d.wrap || '--:--')}</b></button></div>
     </div>
+    <div class="row"><button class="btn primary" data-act="day-edit" data-id="${d.id}">✎ Bearbeiten</button><button class="btn" data-act="copy-dispo" data-id="${d.id}">Als Text für WhatsApp kopieren</button></div>
     ${missingRelease.length ? `<div class="alert">⚠︎ Einverständnis fehlt noch: ${missingRelease.map(x => h(x.name)).join(', ')}</div>` : ''}
     <div class="dispo-grid">
-      <section><h3>Ort</h3>${d.place ? `<b>${h(d.place)}</b>` : ''}${d.address ? `<div class="muted">${h(d.address)}</div><a class="btn small" href="${mapsUrl(d.address)}" target="_blank" rel="noopener">Route in Google Maps ↗</a>` : '<div class="faint">Noch keine Adresse – unter „Bearbeiten“ eintragen.</div>'}${(p.loc || {}).parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(p.loc.parking)}</div>` : ''}${(p.loc || {}).contact ? `<div><b>Vor Ort:</b> ${phoneLinks(p.loc.contact)}</div>` : ''}${(p.loc || {}).guest ? `<div class="faint" style="margin-top:4px">${h(p.loc.guest)}</div>` : ''}</section>
+      <section><h3>Ort</h3>${d.place ? `<b>${h(d.place)}</b>` : ''}${d.address ? `<div class="muted">${h(d.address)}</div><a class="btn small" href="${mapsUrl(d.address)}" target="_blank" rel="noopener">Route in Google Maps ↗</a>` : '<button class="btn small" data-act="day-edit" data-id="${d.id}">+ Adresse eintragen</button>'}${(p.loc || {}).parking ? `<div style="margin-top:6px"><b>Zugang & Parken:</b> ${h(p.loc.parking)}</div>` : ''}${(p.loc || {}).contact ? `<div><b>Vor Ort:</b> ${phoneLinks(p.loc.contact)}</div>` : ''}${(p.loc || {}).guest ? `<div class="faint" style="margin-top:4px">${h(p.loc.guest)}</div>` : ''}</section>
       <section><h3>Wetter & Licht</h3>${w ? `<div class="wx"><b>${WMO(w.code)}</b><span class="mono">${num(w.tmin)}–${num(w.tmax)} °C</span></div>
         <div class="muted">Regen ${w.rain ?? '–'} % · Wind bis ${num(w.wind)} km/h</div>
         <div class="sun"><span>☀︎ Aufgang <b class="mono">${hhmm(w.sunrise)}</b></span><span>Untergang <b class="mono">${hhmm(w.sunset)}</b></span></div>
@@ -708,7 +709,6 @@ function dayView(p, d) {
       <a class="btn small" href="#p/${p.id}/personen">Personen verwalten</a></section>
     ${(d.contacts || []).some(c => c.name || c.phone) ? `<section><h3>Weitere Kontakte</h3>${d.contacts.filter(c => c.name || c.phone).map(c => `<div class="person"><div><b>${h(c.name)}</b><div class="faint">${h(c.role || '')}</div></div>${telLink(c.phone)}</div>`).join('')}</section>` : ''}
     ${d.notes ? `<section><h3>Info für alle</h3><p style="margin:0;white-space:pre-wrap">${h(d.notes)}</p></section>` : ''}
-    <div class="row"><button class="btn primary" data-act="day-edit" data-id="${d.id}">Bearbeiten</button><button class="btn" data-act="copy-dispo" data-id="${d.id}">Als Text für WhatsApp kopieren</button></div>
   </article>`;
 }
 
@@ -968,7 +968,7 @@ function tabSet(p) {
   const isF = shotKind(cur, p) === 'foto', nm = isF ? 'Motiv' : 'Shot';
   const meta = isF ? [cur.size, cur.outfit, (+cur.count || 1) + ' Bilder'].filter(Boolean).join(' · ') : [cur.size, cur.focal ? cur.focal + ' mm' : '', cur.move, cur.dur ? 'ca. ' + fmtSec(cur.dur) : '', cur.setup ? (/^aufbau/i.test(cur.setup) ? cur.setup : 'Aufbau ' + cur.setup) : ''].filter(Boolean).join(' · ');
   const left = `
-    <div class="shot-strip">${shots.map(s => `<button class="${s.id === cur.id ? 'on' : ''} ${goodTake(p.id, s.id) ? 'ok' : ''}" data-act="set-shot" data-pid="${p.id}" data-id="${s.id}">${s.n}${goodTake(p.id, s.id) ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="shot-strip">${shots.map(s => `<button class="${s.id === cur.id ? 'on' : ''} ${goodTake(p.id, s.id) ? 'ok' : ''}" data-act="set-shot" data-pid="${p.id}" data-id="${s.id}"><b>${s.n}</b>${s.title ? `<span>${h(s.title)}</span>` : ''}${goodTake(p.id, s.id) ? ' ✓' : ''}</button>`).join('')}</div>
     <div class="cur-shot">
       <div class="head"><div class="slate"><small>${isF ? 'MOTIV' : 'SHOT'}</small>${cur.n}</div><div style="flex:1;min-width:0"><h2>${h(cur.title || 'Shot')}</h2><div class="muted">${h(meta)}</div></div>${goodTake(p.id, cur.id) ? '<span class="pill ok">im Kasten</span>' : ''}</div>
       ${cur.blob ? `<img class="dm-ref" data-blob="${cur.blob}" alt="Referenzbild">` : ''}
@@ -1380,7 +1380,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '7.3.1';
+const APP_VERSION = '7.4';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
