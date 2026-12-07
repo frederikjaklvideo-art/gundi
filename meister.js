@@ -45,6 +45,7 @@ function meisterSteps() {
     { ch: 'Einrichten', sel: '[data-act="backup"]', t: 'Sicherung', d: 'Projekte liegen auf diesem Handy. Ab und zu „Sichern“ – z. B. nach Drive.', route: '#mehr' },
     { ch: 'Einrichten', sel: ['[data-form="new-code"]', '#view'], t: 'Zugänge & Codes', d: 'Hier machst du Codes für Moritz und Models.', route: '#zugang' },
     { ch: 'Einrichten', sel: ['[data-form="new-code"]', '#view'], t: 'Moritz einladen', d: 'Name „Moritz“, Rolle Mitarbeiter, erstellen, teilen. Fertig.', route: '#zugang' },
+    { ch: 'Einrichten', sel: ['.sb-mini', '[data-form="sb-login"]', '#view'], t: 'Gemeinsam arbeiten', d: 'Beide ein Team-Konto anlegen. Dann Zugänge → „Moritz freischalten“, er tippt den Code ein.', route: '#mehr' },
     { ch: 'Einrichten', t: 'Model-Codes', d: 'Brauchst du selten: Beim Einladen macht die App für jedes Model automatisch einen.', route: '#zugang' },
 
     // ---------- Bibliothek ----------
@@ -136,8 +137,8 @@ function meisterSteps() {
     { ch: 'Drehen', sel: ['.dm-top', '.proj-body'], t: 'Oben', d: 'Uhr, Zeitplan-Stand und Dispo.', route: P('set') },
     { ch: 'Drehen', sel: ['.shot-strip', '.proj-body'], t: 'Shot-Leiste', d: 'Alle Shots als Nummern. ✓ = im Kasten. Antippen zum Springen.', route: P('set') },
     { ch: 'Drehen', sel: ['.cur-shot', '.proj-body'], t: 'Aktueller Shot', d: 'Skizze und alle Infos groß.', route: P('set') },
-    { ch: 'Drehen', sel: ['.timer', '.cur-shot'], t: 'Stoppuhr', d: '„Take läuft“ – misst die Länge. Bei Fotos gibt es keine Stoppuhr.', route: P('set') },
-    { ch: 'Drehen', sel: ['.take-btns', '.cur-shot'], t: 'Take gut / Nochmal', d: 'Gut hakt den Shot ab und springt zum nächsten. Bei Fotos: „✓ Im Kasten“.', route: P('set') },
+    { ch: 'Drehen', sel: ['.take-now', '.cur-shot'], t: 'Take-Zähler', d: 'Zeigt, welcher Take gerade dran ist. Zählt von selbst hoch.', route: P('set') },
+    { ch: 'Drehen', sel: ['.take-btns', '.cur-shot'], t: 'Take gut / Nochmal', d: '↻ Nochmal = neuer Take. ✓ Take gut = nächster Shot. Im Schnitt siehst du, welcher gut war.', route: P('set') },
     { ch: 'Drehen', sel: ['#take-note', '.cur-shot'], t: 'Notiz', d: '„Fokus weich“, „bester Take“ – hilft später beim Schnitt.', route: P('set') },
     { ch: 'Drehen', sel: ['.next-shots', '.split'], t: 'Noch offen', d: 'Was noch fehlt. Am Ende: „Alles im Kasten“.', route: P('set') },
     { ch: 'Drehen', sel: ['.timeline', '.split'], t: 'Zeitplan', d: 'Der Ablauf aus der Dispo. Die aktuelle Zeile ist markiert.', route: P('set') },
@@ -146,7 +147,7 @@ function meisterSteps() {
     // ---------- Danach ----------
     { ch: 'Danach', sel: ['[data-fx="card-add"]', '.proj-body'], t: 'Sicherung', d: 'Jede Karte eintragen und abhaken: INTENSO und Drive. Erst dann formatieren.', route: P('backup') },
     { ch: 'Danach', sel: ['[data-fx="time-start"]', '[data-fx="time-pick"]', '.proj-body'], t: 'Zeit', d: 'Wie lange hat das Projekt gedauert? Für deine Preise wichtig.', route: P('backup') },
-    { ch: 'Danach', sel: ['[data-fx="deliv-new"]', '.proj-body'], t: 'Schnitt & Lieferung', d: 'Jedes Video: Status, Versionen, Feedback. Bei Fotos: Bildpakete.', route: P('post') },
+    { ch: 'Danach', sel: ['[data-fx="deliv-new"]', '.proj-body'], t: 'Schnitt & Lieferung', d: 'Oben die guten Takes. Darunter jedes Video: Stand, Versionen, Feedback.', route: P('post') },
     { ch: 'Danach', t: 'Feedback', d: 'Moritz sagt „bei 0:12 schneller“ – du trägst es mit Zeitcode ein und hakst ab.', route: P('post') },
     { ch: 'Danach', t: 'Liefer-Check', d: 'Format, Ton, Texte, Musikrechte, Freigabe – bevor es rausgeht.', route: P('post') },
     { ch: 'Danach', sel: ['[data-fx="post-new"]', '.proj-body'], t: 'Veröffentlichen', d: 'Wann geht welches Video online? Plattform, Datum, Hook, Caption.', route: P('publish') },
@@ -156,7 +157,7 @@ function meisterSteps() {
 
     // ---------- Hinter den Kulissen ----------
     { ch: 'Hinter den Kulissen', t: 'Wo liegen die Daten?', d: 'Projekte: auf deinem Handy. Steckbriefe: im Team-Speicher (Supabase).', route: '#mehr' },
-    { ch: 'Hinter den Kulissen', t: 'Moritz und du', d: 'Projekte gleichen sich noch nicht ab. Das kommt als Nächstes.', route: '#mehr' },
+    { ch: 'Hinter den Kulissen', t: 'Moritz und du', d: 'Mit Team-Konto seht ihr beide alle Projekte und Locations – und könnt in allen arbeiten.', route: '#mehr' },
     { ch: 'Hinter den Kulissen', t: 'Team-Speicher schläft', d: 'Nach ca. 1 Woche ohne Nutzung pausiert er. Dann kurz bei Supabase aufwecken.', route: '#mehr' },
     { ch: 'Hinter den Kulissen', t: 'Updates', d: 'Kommen von selbst. Neues App-Symbol: App einmal löschen und neu hinzufügen.', route: '#mehr' },
     { ch: 'Hinter den Kulissen', t: 'Codes', d: 'Chef-Code und Tutorial-Code nie weitergeben. Models brauchen keinen.', route: '#mehr' },

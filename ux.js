@@ -121,12 +121,12 @@ function maybeOnboard() {
 // ---------- Hilfe ----------
 const FAQ = {
   team: [
-    ['Wie lösche ich ein Projekt?', 'Projekt öffnen → oben rechts ⋯ → „Projekt löschen“. Dort auch Umbenennen und Duplizieren. Gelöscht ist es auch bei Moritz.'],
+    ['Wie lösche ich ein Projekt?', 'Projekt öffnen → oben rechts ⋯ → „Projekt löschen“. Dort auch Umbenennen, Duplizieren und Abschließen. Gelöscht ist es auch bei Moritz.'],
     ['Wie plane ich einen Dreh?', 'Projekt anlegen → unter „Planen“ Idee, Shots und Location, unter „Organisieren“ Dispo, Personen, Packliste. Der Überblick zeigt immer den nächsten Schritt.'],
     ['Wie bekommt ein Model die Infos?', 'Projekt → Organisieren → Personen → „Link senden“. Das Model tippt auf den Link und sieht nur seinen Dreh.'],
     ['Wie nutze ich den Planer am Drehtag?', 'Der runde Knopf unten (Handy) bzw. „Heute ist Dreh“ (Mac) öffnet den Dreh-Modus: Shot, Takes, Zeitplan, Notfall.'],
     ['Wo sind Kontakte und Locations?', 'In der Bibliothek. Im Projekt wählst du sie mit „Aus Kontakten“ bzw. bei Location aus.'],
-    ['Wie kommen Daten aufs andere Gerät?', 'Bis zum Team-Sync: Mehr → Sicherung speichern, auf dem anderen Gerät „Sicherung öffnen“.'],
+    ['Wie kommen Daten aufs andere Gerät?', 'Mit Team-Konto (Mehr) von selbst – auf jedem Gerät anmelden, fertig. Ohne Konto: Mehr → Jetzt sichern, auf dem anderen Gerät „Sicherung öffnen“.'],
     ['Ein Link öffnet Safari statt im Planer?', 'Link kopieren → Planer öffnen → Menü ☰ → Einstellungen → „Link einfügen“.'],
   ],
   gast: [
