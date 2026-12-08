@@ -324,7 +324,7 @@ function viewStart() {
   const ps = projects();
   const hr = new Date().getHours();
   const greet = hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Hallo' : 'Guten Abend';
-  let html = `<div class="page-head"><div><div class="eyebrow">${fmtDate(todayIso())}</div><h1>${greet}${myName() ? ', ' + h(myName()) : ''}</h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
+  let html = `<div class="page-head hello"><div><div class="eyebrow">${fmtDate(todayIso())}</div><h1>${greet}${myName() ? ', ' + h(myName()) : ''}<span class="hello-dot">.</span></h1></div><button class="btn primary" data-act="new-project">+ Neues Projekt</button></div>`;
   html += invitesCard();
   if (!ps.length) {
     html += `<div class="empty"><h3>Leg dein erstes Projekt an</h3><p>Ein Projekt ist ein Dreh – von der Idee über Shotliste, Setplan und Dispo bis zum fertigen Video.</p>
@@ -1385,7 +1385,7 @@ function onSubmit(e) {
 // ======================================================================
 // Automatische Updates: beim Öffnen und bei jeder Rückkehr in die App nach neuer Version schauen
 // ======================================================================
-const APP_VERSION = '7.8';
+const APP_VERSION = '7.9';
 let swReg = null;
 function setupUpdates() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;

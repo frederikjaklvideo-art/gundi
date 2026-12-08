@@ -1,0 +1,186 @@
+/* ======================================================================
+   EXAKT Planer – Feinschliff (08.12.2026)
+   Nur Optik, keine Abläufe. Liegt über app.css.
+   1) Die 10 Design-Details (Radien, Rahmen, OKLCH, Verläufe, Icons, Scroll-Ränder,
+      Icon-Wechsel, Dunkelmodus, volle Höhe)
+   2) Arbeitsansicht für Freddy & Moritz im Stil der Model-Seite: Begrüßung, Knöpfe mit
+      Gefühl, Karten mit Tiefe, Erfolgs-Momente beim Abhaken.
+   ====================================================================== */
+
+/* ---------- Farben in OKLCH (Detail 3) + Rahmen halbtransparent (Detail 2) ---------- */
+:root {
+  --bg: oklch(0.964 0.005 95.1);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.976 0.004 91.4);
+  --surface-3: oklch(0.948 0.007 97.4);
+  --surface-raised: oklch(1 0 0);
+  --line: rgb(0 0 0 / .09);
+  --line-2: rgb(0 0 0 / .16);
+  --ink: oklch(0.191 0 0);
+  --ink-2: oklch(0.449 0.010 91.6);
+  --ink-3: oklch(0.53 0.010 90);           /* vorher 3,15:1 → jetzt ≥ 4,5:1 */
+  --tungsten: oklch(0.629 0.136 62);
+  --tungsten-2: oklch(0.748 0.141 67.1);
+  /* Status: alle gleich hell (L .50) → Schrift auf Tönung überall ≥ 5:1 */
+  --ok: oklch(0.50 0.12 150); --warn: oklch(0.50 0.11 73); --bad: oklch(0.50 0.15 32);
+  --ok-soft: oklch(0.50 0.12 150 / .11); --warn-soft: oklch(0.50 0.11 73 / .13); --bad-soft: oklch(0.50 0.15 32 / .10);
+  /* Phasen: alle L .53 → weiße Schrift 4,9–5,8:1 (vorher teils 3,4) */
+  --ph-plan: oklch(0.53 0.21 285); --ph-orga: oklch(0.53 0.16 255); --ph-dreh: oklch(0.53 0.18 38); --ph-post: oklch(0.53 0.14 154);
+  --on-c: #fff;
+  /* Radien als Variablen (Detail 1) */
+  --r-in: 4px;                              /* Abstand Rahmen → Inhalt bei eng verschachtelten Elementen */
+  --edge: inset 0 0 0 0 transparent;        /* helle Oberkante, nur im Dunkelmodus sichtbar */
+  --lift: 0 1px 2px rgb(20 20 20 / .04), 0 8px 24px rgb(20 20 20 / .06);
+  --lift-hover: 0 2px 4px rgb(20 20 20 / .05), 0 14px 32px rgb(20 20 20 / .10);
+  --spring: cubic-bezier(.2, 1.4, .35, 1);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: oklch(0.167 0.002 197); --surface: oklch(0.208 0.002 197); --surface-2: oklch(0.230 0.002 197); --surface-3: oklch(0.259 0.001 197);
+    --surface-raised: oklch(0.255 0.002 197);
+    --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15);
+    --ink: oklch(0.940 0.005 95.1); --ink-2: oklch(0.725 0.009 91.5); --ink-3: oklch(0.64 0.010 90);
+    --tungsten: oklch(0.773 0.138 66.3); --tungsten-2: oklch(0.843 0.123 69.8);
+    --ok: oklch(0.82 0.14 150); --warn: oklch(0.82 0.12 80); --bad: oklch(0.82 0.13 32);
+    --ok-soft: oklch(0.82 0.14 150 / .13); --warn-soft: oklch(0.82 0.12 80 / .13); --bad-soft: oklch(0.82 0.13 32 / .13);
+    --ph-plan: oklch(0.76 0.15 285); --ph-orga: oklch(0.76 0.13 255); --ph-dreh: oklch(0.76 0.16 45); --ph-post: oklch(0.76 0.15 154);
+    --on-c: oklch(0.191 0 0);
+    --edge: inset 0 1px 0 rgb(255 255 255 / .06);
+    --lift: var(--edge); --lift-hover: var(--edge), 0 0 0 1px rgb(255 255 255 / .06);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: oklch(0.167 0.002 197); --surface: oklch(0.208 0.002 197); --surface-2: oklch(0.230 0.002 197); --surface-3: oklch(0.259 0.001 197);
+  --surface-raised: oklch(0.255 0.002 197);
+  --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15);
+  --ink: oklch(0.940 0.005 95.1); --ink-2: oklch(0.725 0.009 91.5); --ink-3: oklch(0.64 0.010 90);
+  --tungsten: oklch(0.773 0.138 66.3); --tungsten-2: oklch(0.843 0.123 69.8);
+  --ok: oklch(0.82 0.14 150); --warn: oklch(0.82 0.12 80); --bad: oklch(0.82 0.13 32);
+  --ok-soft: oklch(0.82 0.14 150 / .13); --warn-soft: oklch(0.82 0.12 80 / .13); --bad-soft: oklch(0.82 0.13 32 / .13);
+  --ph-plan: oklch(0.76 0.15 285); --ph-orga: oklch(0.76 0.13 255); --ph-dreh: oklch(0.76 0.16 45); --ph-post: oklch(0.76 0.15 154);
+  --on-c: oklch(0.191 0 0);
+  --edge: inset 0 1px 0 rgb(255 255 255 / .06);
+  --lift: var(--edge); --lift-hover: var(--edge), 0 0 0 1px rgb(255 255 255 / .06);
+}
+/* Schrift auf Phasenfarbe: hell weiß, dunkel dunkel (Kontrast, Detail 3) */
+.chip.on, .sub-chips .chip.on, .phase-switch a.on, .phase-switch a.dreh.on i, .road-card.now .rc-icon, .road-card.done .rc-icon { color: var(--on-c); }
+
+/* ---------- Ecken in Ecken (Detail 1) ---------- */
+@media (max-width: 760px) {
+  .phase-switch { --r-out: 12px; border-radius: var(--r-out); padding: var(--r-in); }
+  .phase-switch a { border-radius: calc(var(--r-out) - var(--r-in)); }
+}
+.vid-group { border-radius: calc(var(--r) + 11px); }        /* Shots darin: 12px, Abstand 10 + 1 Rahmen */
+.gm-ticket.soon .gm-date { border-radius: calc(22px - 1px) 0 0 calc(22px - 1px); }
+
+/* ---------- Verläufe in OKLCH (Detail 4) ---------- */
+.hp-bar i { background: linear-gradient(in oklch 90deg, var(--ph-plan), var(--ph-orga), var(--ph-dreh)); }
+.coach-prog i { background: linear-gradient(in oklch 90deg, var(--ph-plan), var(--ph-orga), var(--ph-dreh), var(--ph-post)); }
+.gm-prof.todo { background: linear-gradient(in oklch 135deg, #161412, #34291c); }
+.gm-wbadge { background: linear-gradient(in oklch 140deg, #f2b465, var(--tungsten)); }
+
+/* ---------- Icons: Strich passend zur Schrift (Detail 5) ---------- */
+.btn .ic, .chip .ic, .menu-tile b ~ .ic, .phase-switch a.on .ic { stroke-width: 2.1; }
+
+/* ---------- Waagerechte Leisten: weicher Rand, nur wo noch Inhalt kommt (Detail 6) ---------- */
+.fade-r { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%); mask-image: linear-gradient(to right, transparent, #000 12%); }
+.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+
+/* ---------- Icon-Wechsel Mond ↔ Sonne (Detail 7) ---------- */
+#btn-theme .ic { transition: filter .2s ease, opacity .2s ease, transform .2s ease; }
+#btn-theme.swap-out .ic { filter: blur(4px); opacity: 0; transform: scale(.8); }
+#btn-theme.swap-in .ic { animation: icon-in .2s ease both; }
+@keyframes icon-in { from { filter: blur(4px); opacity: 0; transform: scale(.8); } to { filter: none; opacity: 1; transform: none; } }
+
+/* ---------- Dunkelmodus: Tiefe über Flächen + helle Kante (Detail 8) ---------- */
+.sheet, .onb-card, .coach-card, .coach .co-card, #toast, .gm-wcard { background: var(--surface-raised); }
+.card, .proj-card, .tile, .shot, .gear-row, .dispo, .vid-group, .gm-ticket, .gm-prof, .hero, .road-card { box-shadow: var(--lift); }
+.sheet { box-shadow: var(--shadow), var(--edge); }
+.gm-prof.todo { box-shadow: 0 14px 34px rgb(20 20 20 / .22), var(--edge); }
+#toast { box-shadow: 0 10px 30px rgb(0 0 0 / .18), var(--edge); }
+
+/* ======================================================================
+   Arbeitsansicht: „Lust drin zu arbeiten“
+   ====================================================================== */
+
+/* Begrüßung auf der Startseite */
+.page-head.hello { position: relative; padding-top: 6px; }
+.page-head.hello::before { content: ""; position: absolute; z-index: -1; width: 380px; height: 380px; right: -140px; top: -190px; border-radius: 50%;
+  background: radial-gradient(circle, oklch(0.75 0.14 67 / .30), oklch(0.75 0.14 67 / 0) 68%); pointer-events: none; animation: gm-float 10s ease-in-out infinite; }
+.page-head.hello h1 { font-size: clamp(34px, 7vw, 52px); letter-spacing: -.035em; line-height: 1; }
+.page-head.hello h1 .hello-dot { color: var(--tungsten-2); }
+.page-head.hello .eyebrow { letter-spacing: .14em; }
+#view { overflow-x: clip; }
+
+/* Tägliche Begrüßung (Chef/Mitarbeiter) im Stil der Model-Begrüßung */
+.chef-hello { background: color-mix(in oklch, var(--bg) 70%, transparent); }
+.chef-hello::before { content: ""; position: absolute; width: 520px; height: 520px; left: 50%; top: 18%; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, oklch(0.75 0.14 67 / .35), transparent 65%); animation: gm-float 9s ease-in-out infinite; pointer-events: none; }
+.ch-card { position: relative; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 30px; padding: 30px 24px 22px;
+  box-shadow: 0 30px 80px rgb(20 20 20 / .18), var(--edge); animation: ch-in .6s var(--spring) both; }
+.ch-card img { box-shadow: 0 12px 28px rgb(20 20 20 / .25); animation: gm-pop .7s .2s var(--spring) both; }
+.ch-card h1 { font-size: clamp(32px, 9vw, 42px); letter-spacing: -.035em; }
+.ch-card ul li { animation: gm-up .5s var(--ease-out) both; }
+.ch-card ul li:nth-child(1) { animation-delay: .25s; } .ch-card ul li:nth-child(2) { animation-delay: .35s; }
+.ch-card .ch-go { animation: gm-up .5s .45s var(--ease-out) both; border-radius: 16px; }
+@keyframes ch-in { from { opacity: 0; transform: translateY(30px) scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Knöpfe mit Gefühl */
+.btn { transition: transform .18s var(--spring), box-shadow .2s ease, background-color .2s ease, border-color .2s ease; position: relative; overflow: hidden; isolation: isolate; }
+.btn:active { transform: scale(.955); transition-duration: .08s; }
+.btn.primary { background: linear-gradient(in oklch 180deg, color-mix(in oklch, var(--ink) 88%, var(--bg)), var(--ink)); box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 6px 16px -8px rgb(20 20 20 / .6); }
+.btn.primary:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 10px 22px -10px rgb(20 20 20 / .7); }
+.btn.primary:active { transform: scale(.955); }
+.btn.warm { box-shadow: 0 6px 18px -8px oklch(0.63 0.14 62 / .8); }
+.btn:focus-visible, .chip:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--tungsten-2); outline-offset: 2px; }
+.chip { transition: transform .16s var(--spring), background-color .2s ease, color .2s ease, border-color .2s ease; }
+.chip:active { transform: scale(.93); }
+@keyframes chip-on { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+.icon-btn { transition: transform .16s var(--spring), background-color .2s ease; }
+.icon-btn:active { transform: scale(.88); }
+
+/* Karten: heben sich am Mac, drücken sich am Handy */
+.proj-card, .tile, .shot, .gear-row, .road-card, .vid-head, .person-row { transition: transform .2s var(--spring), box-shadow .25s ease, border-color .2s ease; }
+@media (hover: hover) {
+  .proj-card:hover, .tile:hover, .shot:hover, .gear-row:hover, .road-card:hover { transform: translateY(-2px); box-shadow: var(--lift-hover); }
+}
+.proj-card:active, .tile:active, .shot:active, .gear-row:active, .road-card:active { transform: scale(.985); transition-duration: .08s; }
+
+/* Leiste unten: Symbol hüpft beim Antippen, Dreh-Knopf glimmt */
+#tabbar a { transition: color .2s ease; }
+#tabbar a:active i { transform: scale(.85); }
+#tabbar a i { transition: transform .2s var(--spring); }
+#tabbar a.pop i .ic { animation: tab-pop .4s var(--spring); }
+@keyframes tab-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+#tabbar a.dreh i { animation: dreh-glow 3.2s ease-in-out infinite; }
+@keyframes dreh-glow { 0%, 100% { box-shadow: 0 6px 18px -6px oklch(0.63 0.14 62 / .7); } 50% { box-shadow: 0 6px 26px -2px oklch(0.75 0.14 67 / .75); } }
+.nav-link { transition: background-color .2s ease, color .2s ease, transform .16s var(--spring); }
+.nav-link:active { transform: scale(.97); }
+
+/* Blätter (Bottom-Sheets / Dialoge): federn rein, Hintergrund weich */
+.sheet { animation: sheet-in .38s var(--spring) both; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(26px) scale(.98); } to { opacity: 1; transform: none; } }
+.sheet-bg { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* Meldungen unten: federn hoch, mit warmem Punkt */
+#toast { transition: transform .38s var(--spring), opacity .25s ease; display: inline-flex; align-items: center; gap: 9px; }
+#toast::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tungsten-2); box-shadow: 0 0 0 4px oklch(0.75 0.14 67 / .25); flex: none; }
+
+/* Erfolgs-Moment: Abhaken poppt + kleiner Funkenregen (feinschliff.js) */
+.pop { animation: done-pop .42s var(--spring); }
+.chip.pop { animation: chip-on .32s var(--spring); }
+@keyframes done-pop { 0% { transform: scale(.85); } 55% { transform: scale(1.12); } 100% { transform: none; } }
+.spark { position: fixed; z-index: 9500; width: 7px; height: 7px; border-radius: 2px; pointer-events: none; background: var(--c);
+  animation: spark .7s var(--ease-out) forwards; }
+@keyframes spark { from { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.6); } }
+
+/* Welle beim Tippen – überall (nutzt .gm-ripple aus der Model-Ansicht) */
+.has-ripple { position: relative; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-head.hello::before, .chef-hello::before, #tabbar a.dreh i { animation: none !important; }
+  .spark { display: none; }
+  #btn-theme.swap-out .ic, #btn-theme.swap-in .ic { filter: none; transform: none; }
+}
