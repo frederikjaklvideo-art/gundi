@@ -43,7 +43,6 @@ function openMenu() {
     const s = openSheet('Menü', `<div class="menu-grid">
       <a class="menu-tile" href="#start" data-close><i>${ic('star')}</i><b>Meine Termine</b></a>
       <a class="menu-tile" href="#hilfe" data-close><i>${ic('help')}</i><b>Hilfe</b></a>
-      <button class="menu-tile" data-fx="paste-invite"><i>${ic('paste')}</i><b>Link einfügen</b></button>
       <button class="menu-tile" data-fx="tour" data-v="gast"><i>${ic('play')}</i><b>Tutorial</b></button>
       <button class="menu-tile" data-fx="profile-edit"><i>${ic('user')}</i><b>Mein Steckbrief</b></button></div>
       ${isPreview() ? '<button class="btn small" data-fx="preview-end" style="align-self:center">Zurück zur Planer-Ansicht</button>' : '<button class="btn ghost small" data-fx="upgrade" style="align-self:center">Mitarbeiter-Code eingeben</button>'}`);
@@ -132,7 +131,6 @@ const FAQ = {
   gast: [
     ['Wo finde ich meinen Termin?', 'Auf der Startseite unter „Meine Termine“. Tipp drauf für Zeit, Ort, Ablauf und Krankenhaus.'],
     ['Wo sind meine Bilder?', 'In deinem Dreh unter „Deine Bilder“, sobald sie fertig sind. Du bekommst dann einen neuen Link.'],
-    ['Der Link öffnet Safari statt im Planer?', 'Link kopieren → Planer öffnen → „Link einfügen“.'],
     ['Wen rufe ich an, wenn ich mich verspäte?', 'In deinem Dreh unter „Vor Ort“ bzw. „Wer ist dabei“ – einfach auf die Nummer tippen.'],
   ],
 };
@@ -156,8 +154,8 @@ function viewGastHome() {
       return `<a class="gast-card" href="#einladung/${i.id}"><div class="gc-top"><span class="pill ${n != null && n >= 0 && n <= 3 ? 'warm' : ''}">${n == null ? 'Termin folgt' : n < 0 ? 'Vorbei' : untilText(n)}</span>${(i.data.links || []).length ? '<span class="pill ok">Bilder da</span>' : ''}</div>
         <b>${h(i.data.project)}</b><span>${d0.date ? fmtDate(d0.date) : ''}${d0.call ? ' · ' + h(d0.call) + ' Uhr' : ''}</span><span class="faint">${h(d0.place || d0.address || '')}</span></a>`;
     }).join('')}</div>`
-      : `<div class="empty"><h3>Noch keine Einladung</h3><p>Sobald du für einen Dreh eingetragen bist, erscheint er hier von selbst.</p><button class="btn ghost small" data-fx="paste-invite">Ich habe einen Link</button></div>`}
-    <div class="row" style="margin-top:22px;justify-content:center">${list.length ? '<button class="btn ghost small" data-fx="paste-invite">Link einfügen</button>' : ''}<a class="btn ghost small" href="#hilfe">Hilfe</a></div>`;
+      : `<div class="empty"><h3>Noch keine Einladung</h3><p>Sobald du für einen Dreh eingetragen bist, erscheint er hier von selbst.</p></div>`}
+    <div class="row" style="margin-top:22px;justify-content:center"><a class="btn ghost small" href="#hilfe">Hilfe</a></div>`;
 }
 function renderGastNav() {
   const r = UI.route;

@@ -328,7 +328,7 @@ function viewInvite(id) {
     ${days.map(dayHtml).join('') || '<div class="empty"><h3>Termin folgt</h3></div>'}
     ${(d.team || []).length ? `<div class="card stack"><h2>Wer ist dabei</h2><div class="ppl">${d.team.map(x => `<div class="person"><div><b>${h(x.name)}</b><div class="faint">${h(x.task || x.role || '')}</div></div>${telLink(x.phone)}</div>`).join('')}</div></div>` : ''}
     ${isStandalone() ? '' : `<div class="card stack install-card" style="margin-top:16px"><h2>EXAKT Planer aufs Handy holen</h2>
-      <ol class="steps"><li>Unten auf <b>Teilen</b> <span class="key">⬆︎</span></li><li><b>Zum Home-Bildschirm</b></li><li><b>Als Web-App öffnen</b> an → Hinzufügen</li><li>EXAKT Planer öffnen. Fehlt der Dreh? <b>Link einfügen</b></li></ol>
+      <ol class="steps"><li>Unten auf <b>Teilen</b> <span class="key">⬆︎</span></li><li><b>Zum Home-Bildschirm</b></li><li><b>Als Web-App öffnen</b> an → Hinzufügen</li><li>EXAKT Planer öffnen.</li></ol>
       <button class="btn" data-fx="copy-self">Link kopieren (für Schritt 4)</button></div>`}
     <p class="faint" style="margin-top:14px">Stand: ${new Date(d.sent).toLocaleString('de-DE')} · Bei Änderungen bekommst du einen neuen Link.</p>
     <div class="row" style="margin-top:10px"><button class="btn danger small" data-fx="invite-del" data-id="${inv.id}">Einladung entfernen</button></div>`;
