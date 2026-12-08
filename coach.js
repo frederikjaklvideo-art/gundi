@@ -37,15 +37,15 @@ const COACH = {
   },
   gast: () => {
     const has = Store.all('invites').length;
-    const steps = [];
+    const steps = [{ sel: '.gm-prof', t: 'Dein Steckbrief', d: 'Einmal ausfüllen – dann wissen wir, wie wir dich erreichen und was du isst.', next: true, route: '#start' }];
     if (has) {
-      steps.push({ sel: '.gast-card', t: 'Dein Termin', d: 'Tipp drauf – Zeit, Ort, Ablauf.', route: '#start' });
+      steps.push({ sel: ['.gm-ticket', '.gast-card'], t: 'Dein Termin', d: 'Tipp drauf – Zeit, Ort, Ablauf.', route: '#start' });
       steps.push({ sel: '.invite-hero', t: 'Willkommen!', d: 'Hier ist alles zu deinem Dreh.', next: true });
       steps.push({ sel: ['.dispo-times', '.dispo'], t: 'Wann', d: 'Treffpunkt und ungefähres Ende.', next: true });
       steps.push({ sel: ['.dispo-grid section', '.dispo'], t: 'Wo', d: 'Adresse, Route, Parken und wen du anrufst.', next: true });
       steps.push({ sel: ['.sos'], t: 'Notfall', d: 'Notrufnummern und das nächste Krankenhaus.', next: true });
     } else {
-      steps.push({ sel: ['.gast-card', '.empty'], t: 'Deine Drehs', d: 'Sobald du eingetragen bist, erscheint dein Dreh hier von selbst.', next: true, route: '#start' });
+      steps.push({ sel: ['.gm-empty', '.gast-card', '.empty'], t: 'Deine Drehs', d: 'Sobald du eingetragen bist, erscheint dein Dreh hier von selbst.', next: true, route: '#start' });
     }
     steps.push({ sel: ['#tabbar a[href="#hilfe"]', '#side a.nav-link[href="#hilfe"]'], t: 'Hilfe', d: 'Fragen? Hier gibt es Antworten. Viel Spaß beim Dreh!', next: true, last: true });
     return steps;
